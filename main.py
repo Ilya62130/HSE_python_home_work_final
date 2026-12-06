@@ -1,8 +1,9 @@
-import pandas as pd
 from configparser import ConfigParser
 from dataclasses import dataclass, field
-from pathlib import Path
 from enum import Enum
+from pathlib import Path
+
+import pandas as pd
 
 
 @dataclass(frozen=True)
@@ -27,12 +28,13 @@ class VulnersConfiguration:
     url_software_audit: str = ""
     url_host_audit: str = ""
 
+
 @dataclass(frozen=True)
 class SuricataConfiguration:
     """Хранит путь до журнала Suricata."""
 
     path_to_eve_log: str = ""
-    
+
 
 class LogColumnName(str, Enum):
     """Перечисляет имена используемых столбцов журнала Suricata."""
@@ -49,6 +51,9 @@ class LogColumnName(str, Enum):
     ALERT = "alert"
     DNS = "dns"
     FLOW = "flow"
+    APP_PROTO = "app_proto"
+    INTERFACE_ID = "in_iface"
+    VLAN_ID = "vlan"
 
 
 @dataclass(frozen=True)
@@ -64,7 +69,7 @@ class Configuration:
     suricata: SuricataConfiguration = field(
         default_factory=SuricataConfiguration
     )
-    
+
     def __post_init__(self) -> None:
         """Загружает параметры из config.ini во время создания объекта."""
         config_path = Path(__file__).with_name("config.ini")
@@ -133,6 +138,7 @@ class Configuration:
             f"    EVE log: {self.suricata.path_to_eve_log}"
         )
 
+
 class SuricataLogReader:
     """Читает журнал и предоставляет исходные события."""
 
@@ -152,6 +158,32 @@ class SuricataLogReader:
         self._path_suricata_log = log_path
         self._dataframe_log = self._read_events()
 
+    @property
+    def event_types(self) -> list[str]:
+        """Возвращает список уникальных типов событий в журнале Suricata."""
+        column_name = LogColumnName.EVENT_TYPE.value
+        if column_name not in self.columns:
+            raise KeyError(
+                f"Столбец '{column_name}' отсутствует в журнале Suricata"
+            )
+
+        return self._dataframe_log[column_name].dropna().unique().tolist()
+
+    @property
+    def is_empty(self) -> bool:
+        """Проверяет, является ли журнал Suricata пустым."""
+        return self._dataframe_log.empty
+
+    @property
+    def columns(self) -> list[str]:
+        """Возвращает список имен столбцов журнала Suricata."""
+        return self._dataframe_log.columns.tolist()
+
+    @property
+    def event_count(self) -> int:
+        """Возвращает количество событий в журнале Suricata."""
+        return len(self._dataframe_log)
+
     def _read_events(self) -> pd.DataFrame:
         """Читает JSON Lines-журнал и возвращает таблицу pandas."""
         return pd.read_json(
@@ -169,7 +201,74 @@ class SuricataLogReader:
     def dataframe_log_copy(self) -> pd.DataFrame:
         """Возвращает копию журнала Suricata в виде таблицы pandas."""
         return self._dataframe_log.copy()
-    
+
+
+class SuricataLogAnalyzer:
+    """Анализирует журнал Suricata и предоставляет методы для получения
+    статистики и событий.
+    """
+
+    def __init__(self, dataframe: pd.DataFrame) -> None:
+        """Инициализирует анализатор с данными журнала."""
+        if not isinstance(dataframe, pd.DataFrame):
+            raise TypeError(
+                "Ожидается объект pandas DataFrame"
+            )
+        if dataframe.empty:
+            raise ValueError(
+                "Переданный DataFrame пуст"
+            )
+
+        self._dataframe = dataframe.copy()
+
+        self._validate_columns(
+            LogColumnName.EVENT_TYPE.value,
+            LogColumnName.TIMESTAMP.value,
+        )
+
+    def get_event_statistics(self) -> dict[str, int]:
+        """Возвращает статистику по типам событий в журнале Suricata.
+           Количество событий каждого типа."""
+        return (
+            self._dataframe[LogColumnName.EVENT_TYPE.value]
+            .value_counts()
+            .to_dict()
+        )
+
+    def get_events_by_type(self, event_type: str) -> pd.DataFrame:
+        """Возвращает события указанного типа в виде таблицы pandas."""
+        mask = self._dataframe[LogColumnName.EVENT_TYPE.value] == event_type
+        filtered_df = self._dataframe.loc[mask].copy()
+        return filtered_df
+
+    def get_alerts(self):
+        pass
+
+    def get_top_source_ips(self, limit: int = 5):
+        pass
+
+    def get_top_destination_ips(self, limit: int = 5):
+        pass
+
+    def detect_dns_anomalies(self):
+        pass
+
+    def detect_port_scanning(self):
+        pass
+
+    def _validate_columns(self, *columns: str) -> None:
+        """Проверяет наличие необходимых столбцов в DataFrame."""
+        missing_columns = [
+            col for col in columns
+            if col not in self._dataframe.columns
+        ]
+        if missing_columns:
+            raise KeyError(
+                "Отсутствуют необходимые столбцы: "
+                f"{', '.join(missing_columns)}"
+            )
+
+
 if __name__ == "__main__":
     config = Configuration()
     print(config)
