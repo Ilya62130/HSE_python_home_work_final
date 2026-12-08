@@ -5,8 +5,9 @@ from enum import Enum
 from pathlib import Path
 
 import pandas as pd
-
-
+import numpy as np
+import json
+from io import StringIO
 @dataclass(frozen=True)
 class VirusTotalConfiguration:
     """Параметры доступа и эндпоинты VirusTotal."""
@@ -229,11 +230,14 @@ class SuricataLogReader:
 
     def _read_events(self) -> pd.DataFrame:
         """Читает JSON Lines-журнал и возвращает таблицу pandas."""
-        return pd.read_json(
-            self._path_suricata_log,
-            lines=True,
-            encoding="utf-8",
-        )
+        events = []
+        with self._path_suricata_log.open(mode="r", encoding="utf-8") as file:
+            for line in file:
+                if not line.strip():
+                    continue
+                event = json.loads(line)
+                events.append(event)
+        return pd.DataFrame(events, dtype=object)
 
     @property
     def path_suricata_log(self) -> Path:
@@ -269,7 +273,8 @@ class SuricataLogNormalizer:
         """Подготавливает данные из журнала Suricata к анализу."""
         self._validate_dataframe(dataframe)
         flat_df = self._flatten_events(dataframe)
-        return self._remove_empty_columns(flat_df)
+        convert_df = self._normalize_data_types(flat_df)
+        return self._remove_empty_columns(convert_df)
 
     @staticmethod
     def _validate_dataframe(dataframe: pd.DataFrame) -> None:
@@ -294,9 +299,26 @@ class SuricataLogNormalizer:
         return dataframe.dropna(
             axis=1,
             how="all",
-            inplace=False,
         )
-
+    @staticmethod
+    def _validate_numeric_ranges(dataframe: pd.DataFrame, available_dtypes: dict[str, str],
+                                ) -> None:
+        """Проверяет допустимость преобразования числовых типов."""
+        for col, dtype in available_dtypes.items():
+            values = dataframe[col].dropna()
+            if values.empty:
+                continue
+            
+            if not pd.api.types.is_integer_dtype(values.dtype):
+                raise TypeError(f"Столбец '{col}' содержит недопустимые значения для преобразования в тип '{dtype}'")
+            pandas_dtype = pd.api.types.pandas_dtype(dtype)
+            numpy_dtype = pandas_dtype.numpy_dtype
+            limits = np.iinfo(numpy_dtype)
+            actual_min = int(values.min())
+            actual_max = int(values.max())
+            if actual_min < limits.min or actual_max > limits.max:
+                raise ValueError(f"Столбец '{col}' содержит значения вне диапазона для типа '{dtype}'")
+    
     def _normalize_data_types(self, dataframe: pd.DataFrame) -> pd.DataFrame:
         """Приводит столбцы журнала к подходящим типам данных."""
         convert_df = dataframe.convert_dtypes()
@@ -306,7 +328,7 @@ class SuricataLogNormalizer:
             for col, dtype in self.COLUMN_DTYPES.items()
             if col in convert_df.columns
         }
-
+        self._validate_numeric_ranges(convert_df, available_dtypes)
         convert_df = convert_df.astype(available_dtypes)
         return convert_df
 
@@ -392,9 +414,33 @@ if __name__ == "__main__":
     raw_df = reader.dataframe_log_copy
     normalized_df = normalizer.normalize(raw_df)
 
-    series = pd.Series(
-        [0, 1, 255, 256, 257],
-        dtype="Int64",
-    )
+    original_value = 2 ** 53 + 1
 
-    print(series.astype("UInt8"))
+    events = [
+        {
+            "event_type": "flow",
+            "flow_id": original_value,
+            "flow": {
+                "bytes_toserver": original_value
+            }
+        },
+        {
+            "event_type": "alert"
+        }
+    ]
+
+    raw_df = pd.DataFrame(events, dtype=object)
+
+    print(raw_df)
+    print(raw_df.dtypes)
+
+    print("\nТип flow_id:")
+    print(type(raw_df.loc[0, "flow_id"]))
+
+    print("\nПроверка точности flow_id:")
+    print(raw_df.loc[0, "flow_id"] == original_value)
+
+    print("\nПроверка точности bytes_toserver:")
+    print(
+        raw_df.loc[0, "flow"]["bytes_toserver"] == original_value
+    )
