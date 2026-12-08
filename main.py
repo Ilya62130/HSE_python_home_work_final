@@ -1,3 +1,4 @@
+
 from configparser import ConfigParser
 from dataclasses import dataclass, field
 from enum import Enum
@@ -54,15 +55,40 @@ class LogColumnName(str, Enum):
     APP_PROTO = "app_proto"
     INTERFACE_ID = "in_iface"
     VLAN_ID = "vlan"
+    HTTP_STATUS = "http.status"
+    ALERT_GID = "alert.gid"
+    ALERT_SIGNATURE_ID = "alert.signature_id"
+    ALERT_REVISION = "alert.rev"
+    ALERT_SEVERITY = "alert.severity"
+    DNS_VERSION = "dns.version"
+    FLOW_PKTS_TOSERVER = "flow.pkts_toserver"
+    FLOW_PKTS_TOCLIENT = "flow.pkts_toclient"
+    FLOW_BYTES_TOSERVER = "flow.bytes_toserver"
+    FLOW_BYTES_TOCLIENT = "flow.bytes_toclient"
+
+
+class EventType(str, Enum):
+    """Перечисляет типы событий журнала Suricata."""
+
+    ALERT = "alert"
+    DNS = "dns"
+    HTTP = "http"
+    FLOW = "flow"
 
 
 @dataclass(frozen=True)
 class Configuration:
     """Загружает и хранит неизменяемую конфигурацию приложения."""
 
-    virustotal: VirusTotalConfiguration = field(default_factory=VirusTotalConfiguration)
-    vulners: VulnersConfiguration = field(default_factory=VulnersConfiguration)
-    suricata: SuricataConfiguration = field(default_factory=SuricataConfiguration)
+    virustotal: VirusTotalConfiguration = field(
+        default_factory=VirusTotalConfiguration
+    )
+    vulners: VulnersConfiguration = field(
+        default_factory=VulnersConfiguration
+    )
+    suricata: SuricataConfiguration = field(
+        default_factory=SuricataConfiguration
+    )
 
     def __post_init__(self) -> None:
         """Загружает параметры из config.ini во время создания объекта."""
@@ -70,25 +96,53 @@ class Configuration:
         config = ConfigParser()
 
         if not config.read(config_path, encoding="utf-8"):
-            raise FileNotFoundError(f"Не найден файл конфигурации: {config_path}")
+            raise FileNotFoundError(
+                f"Не найден файл конфигурации: {config_path}"
+            )
 
         virustotal = VirusTotalConfiguration(
-            api_key=config.get("virustotal", "API_KEY_VIRUS_TOTAL"),
-            url_ip=config.get("virustotal", "URL_IP_VIRUS_TOTAL"),
-            url_hash=config.get("virustotal", "URL_HASH_VIRUS_TOTAL"),
-            url_domain=config.get("virustotal", "URL_DOMAIN_VIRUS_TOTAL"),
-            url_upload=config.get("virustotal", "URL_UPLOAD_VIRUS_TOTAL"),
+            api_key=config.get(
+                "virustotal", "API_KEY_VIRUS_TOTAL"
+            ),
+            url_ip=config.get(
+                "virustotal", "URL_IP_VIRUS_TOTAL"
+            ),
+            url_hash=config.get(
+                "virustotal", "URL_HASH_VIRUS_TOTAL"
+            ),
+            url_domain=config.get(
+                "virustotal", "URL_DOMAIN_VIRUS_TOTAL"
+            ),
+            url_upload=config.get(
+                "virustotal", "URL_UPLOAD_VIRUS_TOTAL"
+            ),
         )
+
         vulners = VulnersConfiguration(
-            api_key=config.get("vulners", "API_KEY_VULNERS"),
-            url_search=config.get("vulners", "URL_SEARCH_VULNERS"),
-            url_cve_audit=config.get("vulners", "URL_CVE_AUDIT_VULNERS"),
-            url_cves_audit=config.get("vulners", "URL_CVES_AUDIT_VULNERS"),
-            url_software_audit=config.get("vulners", "URL_SOFTWARE_AUDIT_VULNERS"),
-            url_host_audit=config.get("vulners", "URL_HOST_AUDIT_VULNERS"),
+            api_key=config.get(
+                "vulners", "API_KEY_VULNERS"
+            ),
+            url_search=config.get(
+                "vulners", "URL_SEARCH_VULNERS"
+            ),
+            url_cve_audit=config.get(
+                "vulners", "URL_CVE_AUDIT_VULNERS"
+            ),
+            url_cves_audit=config.get(
+                "vulners", "URL_CVES_AUDIT_VULNERS"
+            ),
+            url_software_audit=config.get(
+                "vulners", "URL_SOFTWARE_AUDIT_VULNERS"
+            ),
+            url_host_audit=config.get(
+                "vulners", "URL_HOST_AUDIT_VULNERS"
+            ),
         )
+
         suricata = SuricataConfiguration(
-            path_to_eve_log=config.get("suricata", "PATH_TO_EVE_LOG")
+            path_to_eve_log=config.get(
+                "suricata", "PATH_TO_EVE_LOG"
+            )
         )
 
         object.__setattr__(self, "virustotal", virustotal)
@@ -134,7 +188,9 @@ class SuricataLogReader:
             log_path = project_path / log_path
 
         if not log_path.is_file():
-            raise FileNotFoundError(f"Не найден журнал Suricata: {log_path}")
+            raise FileNotFoundError(
+                f"Не найден журнал Suricata: {log_path}"
+            )
 
         self._path_suricata_log = log_path
         self._dataframe_log = self._read_events()
@@ -143,10 +199,18 @@ class SuricataLogReader:
     def event_types(self) -> list[str]:
         """Возвращает список уникальных типов событий в журнале Suricata."""
         column_name = LogColumnName.EVENT_TYPE.value
-        if column_name not in self.columns:
-            raise KeyError(f"Столбец '{column_name}' отсутствует в журнале Suricata")
 
-        return self._dataframe_log[column_name].dropna().unique().tolist()
+        if column_name not in self.columns:
+            raise KeyError(
+                f"Столбец '{column_name}' отсутствует в журнале Suricata"
+            )
+
+        return (
+            self._dataframe_log[column_name]
+            .dropna()
+            .unique()
+            .tolist()
+        )
 
     @property
     def is_empty(self) -> bool:
@@ -165,7 +229,11 @@ class SuricataLogReader:
 
     def _read_events(self) -> pd.DataFrame:
         """Читает JSON Lines-журнал и возвращает таблицу pandas."""
-        return pd.read_json(self._path_suricata_log, lines=True, encoding="utf-8")
+        return pd.read_json(
+            self._path_suricata_log,
+            lines=True,
+            encoding="utf-8",
+        )
 
     @property
     def path_suricata_log(self) -> Path:
@@ -178,6 +246,71 @@ class SuricataLogReader:
         return self._dataframe_log.copy()
 
 
+class SuricataLogNormalizer:
+    """Подготавливает события журнала Suricata к анализу."""
+
+    COLUMN_DTYPES: dict[str, str] = {
+        LogColumnName.FLOW_ID.value: "UInt64",
+        LogColumnName.SOURCE_PORT.value: "UInt16",
+        LogColumnName.DESTINATION_PORT.value: "UInt16",
+        LogColumnName.HTTP_STATUS.value: "UInt16",
+        LogColumnName.ALERT_GID.value: "UInt32",
+        LogColumnName.ALERT_SIGNATURE_ID.value: "UInt32",
+        LogColumnName.ALERT_REVISION.value: "UInt32",
+        LogColumnName.ALERT_SEVERITY.value: "UInt8",
+        LogColumnName.DNS_VERSION.value: "UInt8",
+        LogColumnName.FLOW_PKTS_TOSERVER.value: "UInt64",
+        LogColumnName.FLOW_PKTS_TOCLIENT.value: "UInt64",
+        LogColumnName.FLOW_BYTES_TOSERVER.value: "UInt64",
+        LogColumnName.FLOW_BYTES_TOCLIENT.value: "UInt64",
+    }
+
+    def normalize(self, dataframe: pd.DataFrame) -> pd.DataFrame:
+        """Подготавливает данные из журнала Suricata к анализу."""
+        self._validate_dataframe(dataframe)
+        flat_df = self._flatten_events(dataframe)
+        return self._remove_empty_columns(flat_df)
+
+    @staticmethod
+    def _validate_dataframe(dataframe: pd.DataFrame) -> None:
+        """Проверяет корректность DataFrame."""
+        if not isinstance(dataframe, pd.DataFrame):
+            raise TypeError("Ожидается объект pandas DataFrame")
+
+        if dataframe.empty:
+            raise ValueError("Переданный DataFrame пуст")
+
+    @staticmethod
+    def _flatten_events(dataframe: pd.DataFrame) -> pd.DataFrame:
+        """Раскрывает вложенные словари журнала Suricata."""
+        return pd.json_normalize(
+            dataframe.to_dict(orient="records"),
+            sep=".",
+        )
+
+    @staticmethod
+    def _remove_empty_columns(dataframe: pd.DataFrame) -> pd.DataFrame:
+        """Удаляет столбцы, полностью состоящие из пропущенных значений."""
+        return dataframe.dropna(
+            axis=1,
+            how="all",
+            inplace=False,
+        )
+
+    def _normalize_data_types(self, dataframe: pd.DataFrame) -> pd.DataFrame:
+        """Приводит столбцы журнала к подходящим типам данных."""
+        convert_df = dataframe.convert_dtypes()
+
+        available_dtypes = {
+            col: dtype
+            for col, dtype in self.COLUMN_DTYPES.items()
+            if col in convert_df.columns
+        }
+
+        convert_df = convert_df.astype(available_dtypes)
+        return convert_df
+
+
 class SuricataLogAnalyzer:
     """Анализирует журнал Suricata и предоставляет методы для получения
     статистики и событий.
@@ -187,6 +320,7 @@ class SuricataLogAnalyzer:
         """Инициализирует анализатор с данными журнала."""
         if not isinstance(dataframe, pd.DataFrame):
             raise TypeError("Ожидается объект pandas DataFrame")
+
         if dataframe.empty:
             raise ValueError("Переданный DataFrame пуст")
 
@@ -199,17 +333,27 @@ class SuricataLogAnalyzer:
 
     def get_event_statistics(self) -> dict[str, int]:
         """Возвращает статистику по типам событий в журнале Suricata.
-        Количество событий каждого типа."""
-        return self._dataframe[LogColumnName.EVENT_TYPE.value].value_counts().to_dict()
+        Количество событий каждого типа.
+        """
+        return (
+            self._dataframe[LogColumnName.EVENT_TYPE.value]
+            .value_counts()
+            .to_dict()
+        )
 
     def get_events_by_type(self, event_type: str) -> pd.DataFrame:
         """Возвращает события указанного типа в виде таблицы pandas."""
-        mask = self._dataframe[LogColumnName.EVENT_TYPE.value] == event_type
+        mask = (
+            self._dataframe[LogColumnName.EVENT_TYPE.value]
+            == event_type
+        )
+
         filtered_df = self._dataframe.loc[mask].copy()
         return filtered_df
 
-    def get_alerts(self):
-        pass
+    def get_alerts(self) -> pd.DataFrame:
+        """Возвращает предупреждения Suricata."""
+        return self.get_events_by_type(EventType.ALERT.value)
 
     def get_top_source_ips(self, limit: int = 5):
         pass
@@ -225,7 +369,11 @@ class SuricataLogAnalyzer:
 
     def _validate_columns(self, *columns: str) -> None:
         """Проверяет наличие необходимых столбцов в DataFrame."""
-        missing_columns = [col for col in columns if col not in self._dataframe.columns]
+        missing_columns = [
+            col for col in columns
+            if col not in self._dataframe.columns
+        ]
+
         if missing_columns:
             raise KeyError(
                 f"Отсутствуют необходимые столбцы: {', '.join(missing_columns)}"
@@ -234,4 +382,19 @@ class SuricataLogAnalyzer:
 
 if __name__ == "__main__":
     config = Configuration()
-    print(config)
+
+    reader = SuricataLogReader(
+        config.suricata.path_to_eve_log
+    )
+
+    normalizer = SuricataLogNormalizer()
+
+    raw_df = reader.dataframe_log_copy
+    normalized_df = normalizer.normalize(raw_df)
+
+    series = pd.Series(
+        [0, 1, 255, 256, 257],
+        dtype="Int64",
+    )
+
+    print(series.astype("UInt8"))
