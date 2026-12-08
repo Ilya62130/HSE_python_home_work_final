@@ -7,7 +7,7 @@ from pathlib import Path
 import pandas as pd
 import numpy as np
 import json
-from io import StringIO
+
 @dataclass(frozen=True)
 class VirusTotalConfiguration:
     """Параметры доступа и эндпоинты VirusTotal."""
@@ -230,7 +230,7 @@ class SuricataLogReader:
 
     def _read_events(self) -> pd.DataFrame:
         """Читает JSON Lines-журнал и возвращает таблицу pandas."""
-        events = []
+        events: list[dict] = []
         with self._path_suricata_log.open(mode="r", encoding="utf-8") as file:
             for line in file:
                 if not line.strip():
@@ -288,11 +288,22 @@ class SuricataLogNormalizer:
     @staticmethod
     def _flatten_events(dataframe: pd.DataFrame) -> pd.DataFrame:
         """Раскрывает вложенные словари журнала Suricata."""
-        return pd.json_normalize(
-            dataframe.to_dict(orient="records"),
-            sep=".",
-        )
-
+        records = dataframe.to_dict(orient="records")
+        flattened_records = [SuricataLogNormalizer._flatten_dict(record) for record in records]
+        return pd.DataFrame(flattened_records, dtype=object)
+        
+    @staticmethod
+    def _flatten_dict(data: dict, parent_key: str = "") -> dict:
+        """Рекурсивно раскрывает вложенные словари."""
+        result = {}
+        for key, value in data.items():
+            new_key = f"{parent_key}.{key}" if parent_key else key
+            if isinstance(value, dict):
+                result.update(SuricataLogNormalizer._flatten_dict(value, new_key))
+            else:
+                result[new_key] = value
+        return result
+    
     @staticmethod
     def _remove_empty_columns(dataframe: pd.DataFrame) -> pd.DataFrame:
         """Удаляет столбцы, полностью состоящие из пропущенных значений."""
@@ -409,38 +420,28 @@ if __name__ == "__main__":
         config.suricata.path_to_eve_log
     )
 
-    normalizer = SuricataLogNormalizer()
-
     raw_df = reader.dataframe_log_copy
-    normalized_df = normalizer.normalize(raw_df)
-
-    original_value = 2 ** 53 + 1
-
-    events = [
-        {
-            "event_type": "flow",
-            "flow_id": original_value,
-            "flow": {
-                "bytes_toserver": original_value
-            }
-        },
-        {
-            "event_type": "alert"
-        }
+    normalizer = SuricataLogNormalizer()
+    test_cases = [
+    2 ** 53 - 1,
+    2 ** 53,
+    2 ** 53 + 1,
+    2 ** 63 - 1,
+    2 ** 63,
+    2 ** 64 - 1,
     ]
 
-    raw_df = pd.DataFrame(events, dtype=object)
+    for original_value in test_cases:
+        test_df = pd.DataFrame(
+            {"flow_id": [original_value, None]},
+            dtype=object,
+        )
 
-    print(raw_df)
-    print(raw_df.dtypes)
+        converted_df = test_df.convert_dtypes()
 
-    print("\nТип flow_id:")
-    print(type(raw_df.loc[0, "flow_id"]))
+        actual_value = int(converted_df.loc[0, "flow_id"])
 
-    print("\nПроверка точности flow_id:")
-    print(raw_df.loc[0, "flow_id"] == original_value)
-
-    print("\nПроверка точности bytes_toserver:")
-    print(
-        raw_df.loc[0, "flow"]["bytes_toserver"] == original_value
-    )
+        print(f"\nИсходное значение: {original_value}")
+        print(f"Полученное значение: {actual_value}")
+        print(f"Тип: {converted_df['flow_id'].dtype}")
+        print(f"Точность сохранена: {original_value == actual_value}")
