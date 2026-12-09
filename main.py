@@ -273,8 +273,11 @@ class SuricataLogNormalizer:
         """Подготавливает данные из журнала Suricata к анализу."""
         self._validate_dataframe(dataframe)
         flat_df = self._flatten_events(dataframe)
-        convert_df = self._normalize_data_types(flat_df)
-        return self._remove_empty_columns(convert_df)
+        clean_df = self._remove_empty_columns(flat_df)
+        normalized_df = self._normalize_data_types(clean_df)
+        normalized_df = self._normalize_string_columns(normalized_df)
+        normalized_df = self._normalize_timestamp(normalized_df)
+        return normalized_df
 
     @staticmethod
     def _validate_dataframe(dataframe: pd.DataFrame) -> None:
