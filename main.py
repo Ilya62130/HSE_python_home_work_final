@@ -358,7 +358,16 @@ class SuricataLogNormalizer:
         dataframe: pd.DataFrame,
     ) -> pd.DataFrame:
         """Преобразует строковые столбцы в тип string."""
-        ...
+        convert_df = dataframe.copy()
+        for col in convert_df.select_dtypes(include=["object"]).columns:
+            values = convert_df[col].dropna()
+            if values.empty:
+                continue
+            is_valid = values.map(lambda value: isinstance(value, str)).all()
+            if is_valid:
+                convert_df[col] = convert_df[col].astype("string")
+        
+        return convert_df
     
     
 class SuricataLogAnalyzer:
@@ -440,44 +449,35 @@ if __name__ == "__main__":
     raw_df = reader.dataframe_log_copy
     normalizer = SuricataLogNormalizer()
     
-    original_values = [
-    0,
-    2 ** 53 - 1,
-    2 ** 53,
-    2 ** 53 + 1,
-    2 ** 63 - 1,
-    2 ** 63,
-    2 ** 64 - 1,
-    None,
-]
-
     test_df = pd.DataFrame(
-        {"flow_id": original_values},
-        dtype=object,
+    {
+        "event_type": ["alert", "flow", "dns"],
+        "proto": ["TCP", None, "UDP"],
+        "unknown_numeric": [100, 200, 300],
+        "large_integer": [2 ** 64 - 1, None, 100],
+        "mixed": ["TCP", 443, None],
+        "vlan": [[100, 200], [300], None],
+        "empty": [None, None, None],
+    },
+    dtype=object,
     )
 
-    result = normalizer._normalize_data_types(test_df)
+    result = normalizer._normalize_string_columns(test_df)
 
-    print("Исходный DataFrame:")
-    print(test_df)
+    print("Исходные типы:")
+    print(test_df.dtypes)
 
-    print("\nПреобразованный DataFrame:")
+    print("\nПолученные типы:")
+    print(result.dtypes)
+
+    print("\nРезультат преобразования:")
     print(result)
 
-    print("\nИсходный тип:")
-    print(test_df["flow_id"].dtype)
+    print("\nПроверка точности большого числа:")
+    print(result.loc[0, "large_integer"] == 2 ** 64 - 1)
 
-    print("\nПолученный тип:")
-    print(result["flow_id"].dtype)
+    print("\nПроверка сохранения списков:")
+    print(isinstance(result.loc[0, "vlan"], list))
 
-    print("\nПроверка точности:")
-
-    for original, actual in zip(
-        original_values, result["flow_id"]
-    ):
-        if original is None:
-            is_valid = pd.isna(actual)
-        else:
-            is_valid = original == int(actual)
-
-        print(f"{original} -> {actual}: {is_valid}")
+    print("\nПроверка сохранения пропусков:")
+    print(pd.isna(result.loc[1, "proto"]))
