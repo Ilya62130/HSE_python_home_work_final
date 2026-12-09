@@ -1,4 +1,3 @@
-
 from configparser import ConfigParser
 from dataclasses import dataclass, field
 from enum import Enum
@@ -7,6 +6,7 @@ from pathlib import Path
 import pandas as pd
 import numpy as np
 import json
+
 
 @dataclass(frozen=True)
 class VirusTotalConfiguration:
@@ -81,15 +81,9 @@ class EventType(str, Enum):
 class Configuration:
     """Загружает и хранит неизменяемую конфигурацию приложения."""
 
-    virustotal: VirusTotalConfiguration = field(
-        default_factory=VirusTotalConfiguration
-    )
-    vulners: VulnersConfiguration = field(
-        default_factory=VulnersConfiguration
-    )
-    suricata: SuricataConfiguration = field(
-        default_factory=SuricataConfiguration
-    )
+    virustotal: VirusTotalConfiguration = field(default_factory=VirusTotalConfiguration)
+    vulners: VulnersConfiguration = field(default_factory=VulnersConfiguration)
+    suricata: SuricataConfiguration = field(default_factory=SuricataConfiguration)
 
     def __post_init__(self) -> None:
         """Загружает параметры из config.ini во время создания объекта."""
@@ -97,53 +91,27 @@ class Configuration:
         config = ConfigParser()
 
         if not config.read(config_path, encoding="utf-8"):
-            raise FileNotFoundError(
-                f"Не найден файл конфигурации: {config_path}"
-            )
+            raise FileNotFoundError(f"Не найден файл конфигурации: {config_path}")
 
         virustotal = VirusTotalConfiguration(
-            api_key=config.get(
-                "virustotal", "API_KEY_VIRUS_TOTAL"
-            ),
-            url_ip=config.get(
-                "virustotal", "URL_IP_VIRUS_TOTAL"
-            ),
-            url_hash=config.get(
-                "virustotal", "URL_HASH_VIRUS_TOTAL"
-            ),
-            url_domain=config.get(
-                "virustotal", "URL_DOMAIN_VIRUS_TOTAL"
-            ),
-            url_upload=config.get(
-                "virustotal", "URL_UPLOAD_VIRUS_TOTAL"
-            ),
+            api_key=config.get("virustotal", "API_KEY_VIRUS_TOTAL"),
+            url_ip=config.get("virustotal", "URL_IP_VIRUS_TOTAL"),
+            url_hash=config.get("virustotal", "URL_HASH_VIRUS_TOTAL"),
+            url_domain=config.get("virustotal", "URL_DOMAIN_VIRUS_TOTAL"),
+            url_upload=config.get("virustotal", "URL_UPLOAD_VIRUS_TOTAL"),
         )
 
         vulners = VulnersConfiguration(
-            api_key=config.get(
-                "vulners", "API_KEY_VULNERS"
-            ),
-            url_search=config.get(
-                "vulners", "URL_SEARCH_VULNERS"
-            ),
-            url_cve_audit=config.get(
-                "vulners", "URL_CVE_AUDIT_VULNERS"
-            ),
-            url_cves_audit=config.get(
-                "vulners", "URL_CVES_AUDIT_VULNERS"
-            ),
-            url_software_audit=config.get(
-                "vulners", "URL_SOFTWARE_AUDIT_VULNERS"
-            ),
-            url_host_audit=config.get(
-                "vulners", "URL_HOST_AUDIT_VULNERS"
-            ),
+            api_key=config.get("vulners", "API_KEY_VULNERS"),
+            url_search=config.get("vulners", "URL_SEARCH_VULNERS"),
+            url_cve_audit=config.get("vulners", "URL_CVE_AUDIT_VULNERS"),
+            url_cves_audit=config.get("vulners", "URL_CVES_AUDIT_VULNERS"),
+            url_software_audit=config.get("vulners", "URL_SOFTWARE_AUDIT_VULNERS"),
+            url_host_audit=config.get("vulners", "URL_HOST_AUDIT_VULNERS"),
         )
 
         suricata = SuricataConfiguration(
-            path_to_eve_log=config.get(
-                "suricata", "PATH_TO_EVE_LOG"
-            )
+            path_to_eve_log=config.get("suricata", "PATH_TO_EVE_LOG")
         )
 
         object.__setattr__(self, "virustotal", virustotal)
@@ -189,9 +157,7 @@ class SuricataLogReader:
             log_path = project_path / log_path
 
         if not log_path.is_file():
-            raise FileNotFoundError(
-                f"Не найден журнал Suricata: {log_path}"
-            )
+            raise FileNotFoundError(f"Не найден журнал Suricata: {log_path}")
 
         self._path_suricata_log = log_path
         self._dataframe_log = self._read_events()
@@ -202,16 +168,9 @@ class SuricataLogReader:
         column_name = LogColumnName.EVENT_TYPE.value
 
         if column_name not in self.columns:
-            raise KeyError(
-                f"Столбец '{column_name}' отсутствует в журнале Suricata"
-            )
+            raise KeyError(f"Столбец '{column_name}' отсутствует в журнале Suricata")
 
-        return (
-            self._dataframe_log[column_name]
-            .dropna()
-            .unique()
-            .tolist()
-        )
+        return self._dataframe_log[column_name].dropna().unique().tolist()
 
     @property
     def is_empty(self) -> bool:
@@ -292,9 +251,11 @@ class SuricataLogNormalizer:
     def _flatten_events(dataframe: pd.DataFrame) -> pd.DataFrame:
         """Раскрывает вложенные словари журнала Suricata."""
         records = dataframe.to_dict(orient="records")
-        flattened_records = [SuricataLogNormalizer._flatten_dict(record) for record in records]
+        flattened_records = [
+            SuricataLogNormalizer._flatten_dict(record) for record in records
+        ]
         return pd.DataFrame(flattened_records, dtype=object)
-        
+
     @staticmethod
     def _flatten_dict(data: dict, parent_key: str = "") -> dict:
         """Рекурсивно раскрывает вложенные словари."""
@@ -306,7 +267,7 @@ class SuricataLogNormalizer:
             else:
                 result[new_key] = value
         return result
-    
+
     @staticmethod
     def _remove_empty_columns(dataframe: pd.DataFrame) -> pd.DataFrame:
         """Удаляет столбцы, полностью состоящие из пропущенных значений."""
@@ -314,48 +275,57 @@ class SuricataLogNormalizer:
             axis=1,
             how="all",
         )
+
     @staticmethod
-    def _validate_numeric_ranges(dataframe: pd.DataFrame, available_dtypes: dict[str, str],
-                                ) -> None:
+    def _validate_numeric_ranges(
+        dataframe: pd.DataFrame,
+        available_dtypes: dict[str, str],
+    ) -> None:
         """Проверяет допустимость преобразования числовых типов."""
         for col, dtype in available_dtypes.items():
             values = dataframe[col].dropna()
             if values.empty:
                 continue
-            
+
             is_valid = values.map(
-                lambda value: isinstance(value, (int, np.integer))
-                and not isinstance(value, (bool, np.bool_))
+                lambda value: (
+                    isinstance(value, (int, np.integer))
+                    and not isinstance(value, (bool, np.bool_))
+                )
             ).all()
-            
+
             if not is_valid:
-                raise TypeError(f"Столбец '{col}' содержит недопустимые значения для числового типа '{dtype}'")
-            
+                raise TypeError(
+                    f"Столбец '{col}' содержит недопустимые значения для числового типа '{dtype}'"
+                )
+
             pandas_dtype = pd.api.types.pandas_dtype(dtype)
             numpy_dtype = pandas_dtype.numpy_dtype
             limits = np.iinfo(numpy_dtype)
             actual_min = min(map(int, values))
             actual_max = max(map(int, values))
             if actual_min < limits.min or actual_max > limits.max:
-                raise ValueError(f"Столбец '{col}' содержит значения вне диапазона для типа '{dtype}'")
-    
+                raise ValueError(
+                    f"Столбец '{col}' содержит значения вне диапазона для типа '{dtype}'"
+                )
+
     def _normalize_data_types(self, dataframe: pd.DataFrame) -> pd.DataFrame:
         """Приводит столбцы журнала к подходящим типам данных."""
         convert_df = dataframe.copy()
         available_dtypes = {
-                    col: dtype
-                    for col, dtype in self.COLUMN_DTYPES.items()
-                    if col in convert_df.columns
-                }
+            col: dtype
+            for col, dtype in self.COLUMN_DTYPES.items()
+            if col in convert_df.columns
+        }
         self._validate_numeric_ranges(convert_df, available_dtypes)
         for col, dtype in available_dtypes.items():
             values = convert_df[col].to_numpy(dtype=object)
             convert_df[col] = pd.array(
-                            values,
-                            dtype=dtype,
-                        )
+                values,
+                dtype=dtype,
+            )
         return convert_df
-    
+
     @staticmethod
     def _normalize_string_columns(
         dataframe: pd.DataFrame,
@@ -369,8 +339,9 @@ class SuricataLogNormalizer:
             is_valid = values.map(lambda value: isinstance(value, str)).all()
             if is_valid:
                 convert_df[col] = convert_df[col].astype("string")
-        
+
         return convert_df
+
     @staticmethod
     def _normalize_timestamp(
         dataframe: pd.DataFrame,
@@ -382,18 +353,29 @@ class SuricataLogNormalizer:
             raise KeyError(f"Столбец '{col}' отсутствует в DataFrame")
         has_missing_timestamps = convert_df[col].isna().any()
         if has_missing_timestamps:
-            raise ValueError(f"Столбец '{col}' содержит пропущенные значения временных меток")
-        all_timestamps_are_strings = convert_df[col].map(lambda value: isinstance(value, str)).all()
+            raise ValueError(
+                f"Столбец '{col}' содержит пропущенные значения временных меток"
+            )
+        all_timestamps_are_strings = (
+            convert_df[col].map(lambda value: isinstance(value, str)).all()
+        )
         if not all_timestamps_are_strings:
-            raise TypeError(f"Столбец '{col}' содержит временные метки без указания часового пояса")
-        timestamp_column_has_timezone = convert_df[col].str.contains(
-            r"(?:Z|[+-]\d{2}:?\d{2})$",
-            regex=True,
-        ).all()
+            raise TypeError(
+                f"Столбец '{col}' содержит временные метки без указания часового пояса"
+            )
+        timestamp_column_has_timezone = (
+            convert_df[col]
+            .str.contains(
+                r"(?:Z|[+-]\d{2}:?\d{2})$",
+                regex=True,
+            )
+            .all()
+        )
         if not timestamp_column_has_timezone:
-            raise ValueError(f"Столбец '{col}' содержит временные метки с часовыми поясами")
-                
-        
+            raise ValueError(
+                f"Столбец '{col}' содержит временные метки с часовыми поясами"
+            )
+
         convert_df[col] = pd.to_datetime(
             convert_df[col],
             utc=True,
@@ -401,7 +383,7 @@ class SuricataLogNormalizer:
             format="ISO8601",
         )
         return convert_df
-        
+
 
 class SuricataLogAnalyzer:
     """Анализирует журнал Suricata и предоставляет методы для получения
@@ -427,18 +409,11 @@ class SuricataLogAnalyzer:
         """Возвращает статистику по типам событий в журнале Suricata.
         Количество событий каждого типа.
         """
-        return (
-            self._dataframe[LogColumnName.EVENT_TYPE.value]
-            .value_counts()
-            .to_dict()
-        )
+        return self._dataframe[LogColumnName.EVENT_TYPE.value].value_counts().to_dict()
 
     def get_events_by_type(self, event_type: str) -> pd.DataFrame:
         """Возвращает события указанного типа в виде таблицы pandas."""
-        mask = (
-            self._dataframe[LogColumnName.EVENT_TYPE.value]
-            == event_type
-        )
+        mask = self._dataframe[LogColumnName.EVENT_TYPE.value] == event_type
 
         filtered_df = self._dataframe.loc[mask].copy()
         return filtered_df
@@ -447,11 +422,13 @@ class SuricataLogAnalyzer:
         """Возвращает предупреждения Suricata."""
         return self.get_events_by_type(EventType.ALERT.value)
 
-    def get_top_source_ips(self, limit: int = 5):
-        pass
+    def get_top_source_ips(self, limit: int = 5) -> dict[str, int]:
+        """Возвращает топ IP-адресов источников по количеству событий."""
+        return self._get_top_values(LogColumnName.SOURCE_IP.value, limit)
 
-    def get_top_destination_ips(self, limit: int = 5):
-        pass
+    def get_top_destination_ips(self, limit: int = 5) -> dict[str, int]:
+        """Возвращает топ IP-адресов назначения по количеству событий."""
+        return self._get_top_values(LogColumnName.DESTINATION_IP.value, limit)
 
     def detect_dns_anomalies(self):
         pass
@@ -461,57 +438,57 @@ class SuricataLogAnalyzer:
 
     def _validate_columns(self, *columns: str) -> None:
         """Проверяет наличие необходимых столбцов в DataFrame."""
-        missing_columns = [
-            col for col in columns
-            if col not in self._dataframe.columns
-        ]
+        missing_columns = [col for col in columns if col not in self._dataframe.columns]
 
         if missing_columns:
             raise KeyError(
                 f"Отсутствуют необходимые столбцы: {', '.join(missing_columns)}"
             )
 
+    @staticmethod
+    def _validate_limit(limit: int) -> None:
+        """Проверяет корректность ограничения количества результатов."""
+        if not isinstance(limit, int) or isinstance(limit, bool):
+            raise TypeError(
+                f"Ожидается число целого типа, а получено {type(limit).__name__}"
+            )
+        if limit <= 0:
+            raise ValueError("Параметр limit должен быть положительным целым числом.")
+
+    def _get_top_values(
+        self,
+        column: str,
+        limit: int,
+    ) -> dict[str, int]:
+        """Возвращает наиболее часто встречающиеся значения столбца."""
+        self._validate_columns(column)
+        self._validate_limit(limit)
+        return self._dataframe[column].value_counts().head(limit).to_dict()
+
 
 if __name__ == "__main__":
     config = Configuration()
 
-    reader = SuricataLogReader(
-        config.suricata.path_to_eve_log
-    )
+    reader = SuricataLogReader(config.suricata.path_to_eve_log)
 
     raw_df = reader.dataframe_log_copy
     normalizer = SuricataLogNormalizer()
-    
-    test_cases = [
-        [
-            "2026-12-09T15:00:00.123456+0300",
-            "2026-12-09T13:00:00.123456+0100",
-            "2026-12-09T12:00:00.123456Z",
-        ],
-        ["2026-12-09T12:00:00"],
-        ["2026-13-09T12:00:00Z"],
-        ["invalid_date"],
-        [1765278000],
-        [None],
-        [""],
-        [
-            "2026-12-09T15:00:00+0300",
-            "2026-12-09T15:00:00",
-        ],
-]
+    norm_df = normalizer.normalize(raw_df)
+    analyzer = SuricataLogAnalyzer(norm_df)
 
-    for values in test_cases:
-        test_df = pd.DataFrame(
-            {"timestamp": values},
-            dtype=object,
-        )
+    print("Топ-5 IP-адресов источников:")
+    print(analyzer.get_top_source_ips())
 
-        print(f"\nИсходные значения: {values}")
+    print("\nТоп-5 IP-адресов назначения:")
+    print(analyzer.get_top_destination_ips())
 
+    print("\nПроверка некорректного limit:")
+
+    for method in (
+        analyzer.get_top_source_ips,
+        analyzer.get_top_destination_ips,
+    ):
         try:
-            result = normalizer._normalize_timestamp(test_df)
-            print(result)
-            print("Тип:", result["timestamp"].dtype)
-
-        except (ValueError, TypeError, KeyError) as error:
-            print(f"{type(error).__name__}: {error}")
+            method(limit=-1)
+        except ValueError as error:
+            print(f"{method.__name__}: {error}")
