@@ -379,10 +379,10 @@ class SuricataLogNormalizer:
             raise KeyError(f"Столбец '{col}' отсутствует в DataFrame")
         has_missing_timestamps = convert_df[col].isna().any()
         if has_missing_timestamps:
-                    raise ValueError(f"Столбец '{col}' содержит пропущенные значения временных меток")
+            raise ValueError(f"Столбец '{col}' содержит пропущенные значения временных меток")
         all_timestamps_are_strings = convert_df[col].map(lambda value: isinstance(value, str)).all()
         if not all_timestamps_are_strings:
-                    raise TypeError(f"Столбец '{col}' содержит недопустимые значения временных меток")
+            raise TypeError(f"Столбец '{col}' содержит временные метки без указания часового пояса")
         timestamp_column_has_timezone = convert_df[col].str.contains(
             r"(?:Z|[+-]\d{2}:?\d{2})$",
             regex=True,
