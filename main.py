@@ -388,7 +388,8 @@ class SuricataLogNormalizer:
             regex=True,
         ).all()
         if not timestamp_column_has_timezone:
-                    raise ValueError(f"Столбец '{col}' содержит временные метки с часовыми поясами")
+            raise ValueError(f"Столбец '{col}' содержит временные метки с часовыми поясами")
+                
         
         convert_df[col] = pd.to_datetime(
             convert_df[col],
@@ -478,36 +479,36 @@ if __name__ == "__main__":
     raw_df = reader.dataframe_log_copy
     normalizer = SuricataLogNormalizer()
     
-    test_df = pd.DataFrame(
-    {
-        "event_type": ["alert", "flow", "dns"],
-        "proto": ["TCP", None, "UDP"],
-        "unknown_numeric": [100, 200, 300],
-        "large_integer": [2 ** 64 - 1, None, 100],
-        "mixed": ["TCP", 443, None],
-        "vlan": [[100, 200], [300], None],
-        "empty": [None, None, None],
-    },
-    dtype=object,
-    )
+    test_cases = [
+        [
+            "2026-12-09T15:00:00.123456+0300",
+            "2026-12-09T13:00:00.123456+0100",
+            "2026-12-09T12:00:00.123456Z",
+        ],
+        ["2026-12-09T12:00:00"],
+        ["2026-13-09T12:00:00Z"],
+        ["invalid_date"],
+        [1765278000],
+        [None],
+        [""],
+        [
+            "2026-12-09T15:00:00+0300",
+            "2026-12-09T15:00:00",
+        ],
+]
 
-    result = normalizer._normalize_string_columns(test_df)
+    for values in test_cases:
+        test_df = pd.DataFrame(
+            {"timestamp": values},
+            dtype=object,
+        )
 
-    values = pd.Series([
-    "2026-12-09T15:00:00.123456+0300",
-    "2026-12-09T13:00:00.123456+0100",
-    "2026-12-09T12:00:00.123456+0000",
-    None,
-    ])
+        print(f"\nИсходные значения: {values}")
 
-    result = pd.to_datetime(
-        values,
-        utc=True,
-        errors="raise",
-        format="ISO8601",
-    )
+        try:
+            result = normalizer._normalize_timestamp(test_df)
+            print(result)
+            print("Тип:", result["timestamp"].dtype)
 
-    print(result)
-    print(result.dtype)
-    print(result.iloc[0] == result.iloc[1])
-    print(result.iloc[1] == result.iloc[2])
+        except (ValueError, TypeError, KeyError) as error:
+            print(f"{type(error).__name__}: {error}")
