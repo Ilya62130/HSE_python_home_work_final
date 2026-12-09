@@ -368,8 +368,37 @@ class SuricataLogNormalizer:
                 convert_df[col] = convert_df[col].astype("string")
         
         return convert_df
-    
-    
+    @staticmethod
+    def _normalize_timestamp(
+        dataframe: pd.DataFrame,
+    ) -> pd.DataFrame:
+        """Нормализует временные метки событий в UTC."""
+        convert_df = dataframe.copy()
+        col = LogColumnName.TIMESTAMP.value
+        if col not in convert_df.columns:
+            raise KeyError(f"Столбец '{col}' отсутствует в DataFrame")
+        has_missing_timestamps = convert_df[col].isna().any()
+        if has_missing_timestamps:
+                    raise ValueError(f"Столбец '{col}' содержит пропущенные значения временных меток")
+        all_timestamps_are_strings = convert_df[col].map(lambda value: isinstance(value, str)).all()
+        if not all_timestamps_are_strings:
+                    raise TypeError(f"Столбец '{col}' содержит недопустимые значения временных меток")
+        timestamp_column_has_timezone = convert_df[col].str.contains(
+            r"(?:Z|[+-]\d{2}:?\d{2})$",
+            regex=True,
+        ).all()
+        if not timestamp_column_has_timezone:
+                    raise ValueError(f"Столбец '{col}' содержит временные метки с часовыми поясами")
+        
+        convert_df[col] = pd.to_datetime(
+            convert_df[col],
+            utc=True,
+            errors="raise",
+            format="ISO8601",
+        )
+        return convert_df
+        
+
 class SuricataLogAnalyzer:
     """Анализирует журнал Suricata и предоставляет методы для получения
     статистики и событий.
@@ -464,20 +493,21 @@ if __name__ == "__main__":
 
     result = normalizer._normalize_string_columns(test_df)
 
-    print("Исходные типы:")
-    print(test_df.dtypes)
+    values = pd.Series([
+    "2026-12-09T15:00:00.123456+0300",
+    "2026-12-09T13:00:00.123456+0100",
+    "2026-12-09T12:00:00.123456+0000",
+    None,
+    ])
 
-    print("\nПолученные типы:")
-    print(result.dtypes)
+    result = pd.to_datetime(
+        values,
+        utc=True,
+        errors="raise",
+        format="ISO8601",
+    )
 
-    print("\nРезультат преобразования:")
     print(result)
-
-    print("\nПроверка точности большого числа:")
-    print(result.loc[0, "large_integer"] == 2 ** 64 - 1)
-
-    print("\nПроверка сохранения списков:")
-    print(isinstance(result.loc[0, "vlan"], list))
-
-    print("\nПроверка сохранения пропусков:")
-    print(pd.isna(result.loc[1, "proto"]))
+    print(result.dtype)
+    print(result.iloc[0] == result.iloc[1])
+    print(result.iloc[1] == result.iloc[2])
