@@ -320,30 +320,47 @@ class SuricataLogNormalizer:
             if values.empty:
                 continue
             
-            if not pd.api.types.is_integer_dtype(values.dtype):
-                raise TypeError(f"Столбец '{col}' содержит недопустимые значения для преобразования в тип '{dtype}'")
+            is_valid = values.map(
+                lambda value: isinstance(value, (int, np.integer))
+                and not isinstance(value, (bool, np.bool_))
+            ).all()
+            
+            if not is_valid:
+                raise TypeError(f"Столбец '{col}' содержит недопустимые значения для числового типа '{dtype}'")
+            
             pandas_dtype = pd.api.types.pandas_dtype(dtype)
             numpy_dtype = pandas_dtype.numpy_dtype
             limits = np.iinfo(numpy_dtype)
-            actual_min = int(values.min())
-            actual_max = int(values.max())
+            actual_min = min(map(int, values))
+            actual_max = max(map(int, values))
             if actual_min < limits.min or actual_max > limits.max:
                 raise ValueError(f"Столбец '{col}' содержит значения вне диапазона для типа '{dtype}'")
     
     def _normalize_data_types(self, dataframe: pd.DataFrame) -> pd.DataFrame:
         """Приводит столбцы журнала к подходящим типам данных."""
-        convert_df = dataframe.convert_dtypes()
-
+        convert_df = dataframe.copy()
         available_dtypes = {
-            col: dtype
-            for col, dtype in self.COLUMN_DTYPES.items()
-            if col in convert_df.columns
-        }
+                    col: dtype
+                    for col, dtype in self.COLUMN_DTYPES.items()
+                    if col in convert_df.columns
+                }
         self._validate_numeric_ranges(convert_df, available_dtypes)
-        convert_df = convert_df.astype(available_dtypes)
+        for col, dtype in available_dtypes.items():
+            values = convert_df[col].to_numpy(dtype=object)
+            convert_df[col] = pd.array(
+                            values,
+                            dtype=dtype,
+                        )
         return convert_df
-
-
+    
+    @staticmethod
+    def _normalize_string_columns(
+        dataframe: pd.DataFrame,
+    ) -> pd.DataFrame:
+        """Преобразует строковые столбцы в тип string."""
+        ...
+    
+    
 class SuricataLogAnalyzer:
     """Анализирует журнал Suricata и предоставляет методы для получения
     статистики и событий.
@@ -422,26 +439,45 @@ if __name__ == "__main__":
 
     raw_df = reader.dataframe_log_copy
     normalizer = SuricataLogNormalizer()
-    test_cases = [
+    
+    original_values = [
+    0,
     2 ** 53 - 1,
     2 ** 53,
     2 ** 53 + 1,
     2 ** 63 - 1,
     2 ** 63,
     2 ** 64 - 1,
-    ]
+    None,
+]
 
-    for original_value in test_cases:
-        test_df = pd.DataFrame(
-            {"flow_id": [original_value, None]},
-            dtype=object,
-        )
+    test_df = pd.DataFrame(
+        {"flow_id": original_values},
+        dtype=object,
+    )
 
-        converted_df = test_df.convert_dtypes()
+    result = normalizer._normalize_data_types(test_df)
 
-        actual_value = int(converted_df.loc[0, "flow_id"])
+    print("Исходный DataFrame:")
+    print(test_df)
 
-        print(f"\nИсходное значение: {original_value}")
-        print(f"Полученное значение: {actual_value}")
-        print(f"Тип: {converted_df['flow_id'].dtype}")
-        print(f"Точность сохранена: {original_value == actual_value}")
+    print("\nПреобразованный DataFrame:")
+    print(result)
+
+    print("\nИсходный тип:")
+    print(test_df["flow_id"].dtype)
+
+    print("\nПолученный тип:")
+    print(result["flow_id"].dtype)
+
+    print("\nПроверка точности:")
+
+    for original, actual in zip(
+        original_values, result["flow_id"]
+    ):
+        if original is None:
+            is_valid = pd.isna(actual)
+        else:
+            is_valid = original == int(actual)
+
+        print(f"{original} -> {actual}: {is_valid}")
