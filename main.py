@@ -9,6 +9,7 @@ import json
 from collections import Counter
 import math
 
+
 @dataclass(frozen=True)
 class VirusTotalConfiguration:
     """Параметры доступа и эндпоинты VirusTotal."""
@@ -80,11 +81,13 @@ class EventType(str, Enum):
     HTTP = "http"
     FLOW = "flow"
 
+
 class DnsMessageType(str, Enum):
     """Типы DNS-сообщений."""
 
     QUERY = "query"
     ANSWER = "answer"
+
 
 @dataclass(frozen=True)
 class Configuration:
@@ -473,7 +476,7 @@ class SuricataLogAnalyzer:
         self._validate_columns(column)
         self._validate_limit(limit)
         return self._dataframe[column].value_counts().head(limit).to_dict()
-    
+
     @staticmethod
     def _detect_long_dns_names(
         dataframe: pd.DataFrame,
@@ -483,7 +486,9 @@ class SuricataLogAnalyzer:
         if not isinstance(threshold, int) or isinstance(threshold, bool):
             raise TypeError("Параметр threshold должен быть целым числом.")
         if threshold <= 0:
-            raise ValueError("Параметр threshold должен быть положительным целым числом.")
+            raise ValueError(
+                "Параметр threshold должен быть положительным целым числом."
+            )
         col = LogColumnName.DNS_RRNAME.value
         if col not in dataframe.columns:
             raise KeyError(f"Столбец '{col}' отсутствует в DataFrame")
@@ -492,7 +497,7 @@ class SuricataLogAnalyzer:
         result_df = dataframe.loc[mask].copy()
         result_df["domain_length"] = domain_lengths.loc[mask]
         return result_df
-    
+
     @staticmethod
     def _calculate_entropy(value: str) -> float:
         """Вычисляет энтропию Шеннона для строки."""
@@ -507,7 +512,7 @@ class SuricataLogAnalyzer:
             prob = count / len_str
             entropy += prob * math.log2(prob)
         return -entropy
-    
+
     @staticmethod
     def _detect_high_entropy_domains(
         dataframe: pd.DataFrame,
@@ -525,19 +530,141 @@ class SuricataLogAnalyzer:
         col = LogColumnName.DNS_RRNAME.value
         if col not in dataframe.columns:
             raise KeyError(f"Столбец '{col}' отсутствует в DataFrame")
-        
+
         labels = dataframe[col].str.lower().str.split(".", n=1).str[0]
-        entropy_values = labels.map(SuricataLogAnalyzer._calculate_entropy,
-                                    na_action="ignore",
-                                )
+        entropy_values = labels.map(
+            SuricataLogAnalyzer._calculate_entropy,
+            na_action="ignore",
+        )
         mask = (entropy_values >= threshold).fillna(False)
         result_df = dataframe.loc[mask].copy()
         result_df["dns_label"] = labels.loc[mask]
         result_df["domain_entropy"] = entropy_values.loc[mask]
         return result_df
-        
-        
-        
+
+    @staticmethod
+    def _detect_dns_flood_fixed_window(
+        dataframe: pd.DataFrame,
+        threshold: int = 100,
+        window: str = "1min",
+    ) -> pd.DataFrame:
+        """Выявляет аномальную интенсивность DNS-запросов."""
+        if not isinstance(dataframe, pd.DataFrame):
+            raise TypeError("Ожидается объект pandas DataFrame")
+        if not isinstance(threshold, int) or isinstance(threshold, bool):
+            raise TypeError("Параметр threshold должен быть целым числом.")
+        if not isinstance(window, str):
+            raise TypeError("Параметр window должен быть строкой.")
+        if threshold <= 0:
+            raise ValueError(
+                "Параметр threshold должен быть положительным целым числом."
+            )
+        required_columns = [
+            LogColumnName.SOURCE_IP.value,
+            LogColumnName.TIMESTAMP.value,
+        ]
+        missing_columns = [
+            column for column in required_columns if column not in dataframe.columns
+        ]
+        if missing_columns:
+            raise KeyError(
+                f"Отсутствуют необходимые столбцы: {', '.join(missing_columns)}"
+            )
+
+        window = window.strip()
+        if not window:
+            raise ValueError("Параметр window не может быть пустой строкой.")
+        time_delta_window = pd.Timedelta(window)
+        if pd.isna(time_delta_window):
+            raise ValueError(
+                "Параметр window должен быть корректным временным интервалом."
+            )
+        if time_delta_window <= pd.Timedelta(0):
+            raise ValueError(
+                "Параметр window должен быть положительным временным интервалом."
+            )
+        grouped = (
+            dataframe.groupby(
+                [
+                    LogColumnName.SOURCE_IP.value,
+                    pd.Grouper(
+                        key=LogColumnName.TIMESTAMP.value,
+                        freq=time_delta_window,
+                    ),
+                ]
+            )
+            .size()
+            .reset_index(name="request_count")
+        )
+        mask = grouped["request_count"] >= threshold
+        requests_df = grouped.loc[mask].copy()
+        return requests_df
+
+    @staticmethod
+    def _detect_dns_flood_sliding_window(
+        dataframe: pd.DataFrame,
+        threshold: int = 100,
+        window: str = "1min",
+    ) -> pd.DataFrame:
+        """Выявляет аномальную интенсивность DNS-запросов
+        с использованием скользящего временного окна.
+        """
+        if not isinstance(dataframe, pd.DataFrame):
+            raise TypeError("Ожидается объект pandas DataFrame")
+        if not isinstance(threshold, int) or isinstance(threshold, bool):
+            raise TypeError("Параметр threshold должен быть целым числом.")
+        if not isinstance(window, str):
+            raise TypeError("Параметр window должен быть строкой.")
+        if threshold <= 0:
+            raise ValueError(
+                "Параметр threshold должен быть положительным целым числом."
+            )
+        required_columns = [
+            LogColumnName.SOURCE_IP.value,
+            LogColumnName.TIMESTAMP.value,
+        ]
+        missing_columns = [
+            column for column in required_columns if column not in dataframe.columns
+        ]
+        if missing_columns:
+            raise KeyError(
+                f"Отсутствуют необходимые столбцы: {', '.join(missing_columns)}"
+            )
+
+        window = window.strip()
+        if not window:
+            raise ValueError("Параметр window не может быть пустой строкой.")
+        time_delta_window = pd.Timedelta(window)
+        if pd.isna(time_delta_window):
+            raise ValueError(
+                "Параметр window должен быть корректным временным интервалом."
+            )
+        if time_delta_window <= pd.Timedelta(0):
+            raise ValueError(
+                "Параметр window должен быть положительным временным интервалом."
+            )
+        sorted_df = dataframe.sort_values(
+            by=[
+                LogColumnName.SOURCE_IP.value,
+                LogColumnName.TIMESTAMP.value,
+            ]
+        ).copy()
+        sorted_df["request"] = 1
+        grouped = sorted_df.groupby(LogColumnName.SOURCE_IP.value)
+
+
+        rolling_counts = grouped.rolling(window=time_delta_window,
+                        on=LogColumnName.TIMESTAMP.value,
+                        min_periods=1,
+                        closed="right"
+        )["request"].sum()
+        rolling_counts = rolling_counts.reset_index(name="request_count")
+        rolling_counts["request_count"] = rolling_counts["request_count"].astype("int64")
+        mask = rolling_counts["request_count"] >= threshold
+        rolling_counts = rolling_counts.loc[mask].copy()
+        return rolling_counts
+
+
 if __name__ == "__main__":
     config = Configuration()
 
@@ -548,6 +675,8 @@ if __name__ == "__main__":
     norm_df = normalizer.normalize(raw_df)
     analyzer = SuricataLogAnalyzer(norm_df)
 
+   
+
     dns_df = analyzer.get_events_by_type(EventType.DNS.value)
 
     dns_queries = dns_df.loc[
@@ -555,43 +684,87 @@ if __name__ == "__main__":
         == DnsMessageType.QUERY.value
     ].copy()
 
-    suspicious_dns = analyzer._detect_high_entropy_domains(
+    original_df = dns_queries.copy()
+
+    result = analyzer._detect_dns_flood_sliding_window(
         dns_queries,
-        threshold=4.0,
+        threshold=100,
+        window="1min",
     )
 
     print("Всего DNS-запросов:")
     print(len(dns_queries))
 
-    print("\nКоличество подозрительных запросов:")
-    print(len(suspicious_dns))
+    print("\nКоличество срабатываний:")
+    print(len(result))
 
-    print("\nПодозрительные IP-адреса источников:")
-    print(suspicious_dns["src_ip"].value_counts())
+    print("\nКоличество подозрительных источников:")
+    print(result["src_ip"].nunique())
 
-    print("\nСтатистика энтропии:")
-    print(suspicious_dns["domain_entropy"].describe())
+    print("\nСрабатывания по IP-адресам:")
+    print(result["src_ip"].value_counts())
 
-    print("\nПервые 10 подозрительных запросов:")
-    print(
-        suspicious_dns[
-            ["src_ip", "dns_label", "domain_entropy"]
-        ].head(10).to_string(index=False)
-    )
+    print("\nМаксимальное количество запросов в окне по IP:")
+    print(result.groupby("src_ip")["request_count"].max())
+
+    print("\nПервые 10 срабатываний:")
+    print(result.head(10).to_string(index=False))
+
+    print("\nТипы данных:")
+    print(result.dtypes)
 
     print("\nИсходный DataFrame не изменён:")
-    print(
-        "dns_label" not in dns_queries.columns
-        and "domain_entropy" not in dns_queries.columns
-    )
-    for threshold in (2.5, 3.0, 3.5, 4.0, 4.5, 5.0):
-        result = analyzer._detect_high_entropy_domains(
+    print(dns_queries.equals(original_df))
+
+    for threshold in (50, 100, 150, 200, 300, 400):
+        fixed = analyzer._detect_dns_flood_fixed_window(
             dns_queries,
             threshold=threshold,
+            window="1min",
+        )
+
+        sliding = analyzer._detect_dns_flood_sliding_window(
+            dns_queries,
+            threshold=threshold,
+            window="1min",
         )
 
         print(
-            f"Порог: {threshold:.1f} | "
-            f"Событий: {len(result)} | "
-            f"Источников: {result['src_ip'].nunique()}"
+            f"Порог: {threshold:3} | "
+            f"Fixed: {len(fixed):3} | "
+            f"Sliding: {len(sliding):3} | "
+            f"Fixed IP: {fixed['src_ip'].nunique()} | "
+            f"Sliding IP: {sliding['src_ip'].nunique()}"
         )
+        
+        test_df = pd.DataFrame({
+        LogColumnName.SOURCE_IP.value: ["10.0.0.1"] * 120,
+        LogColumnName.TIMESTAMP.value: pd.date_range(
+            start="2026-12-01 10:00:54",
+            periods=120,
+            freq="100ms",
+            tz="UTC",
+        ),
+    })
+
+    fixed = analyzer._detect_dns_flood_fixed_window(
+        test_df,
+        threshold=100,
+        window="1min",
+    )
+
+    sliding = analyzer._detect_dns_flood_sliding_window(
+        test_df,
+        threshold=100,
+        window="1min",
+    )
+
+    print("Фиксированное окно:")
+    print(fixed)
+
+    print("\nСкользящее окно:")
+    print(sliding)
+
+    print("\nКоличество срабатываний:")
+    print(f"Fixed: {len(fixed)}")
+    print(f"Sliding: {len(sliding)}")
