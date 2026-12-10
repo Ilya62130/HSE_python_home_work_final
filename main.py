@@ -508,6 +508,36 @@ class SuricataLogAnalyzer:
             entropy += prob * math.log2(prob)
         return -entropy
     
+    @staticmethod
+    def _detect_high_entropy_domains(
+        dataframe: pd.DataFrame,
+        threshold: float = 4.0,
+    ) -> pd.DataFrame:
+        """Выявляет DNS-запросы с высокой энтропией доменных меток."""
+        if not isinstance(threshold, (int, float)) or isinstance(threshold, bool):
+            raise TypeError("Параметр threshold должен быть числом.")
+        if threshold <= 0:
+            raise ValueError("Параметр threshold должен быть положительным числом.")
+        if not math.isfinite(threshold):
+            raise ValueError("Параметр threshold должен быть конечным числом.")
+        if not isinstance(dataframe, pd.DataFrame):
+            raise TypeError("Ожидается объект pandas DataFrame")
+        col = LogColumnName.DNS_RRNAME.value
+        if col not in dataframe.columns:
+            raise KeyError(f"Столбец '{col}' отсутствует в DataFrame")
+        
+        labels = dataframe[col].str.lower().str.split(".", n=1).str[0]
+        entropy_values = labels.map(SuricataLogAnalyzer._calculate_entropy,
+                                    na_action="ignore",
+                                )
+        mask = (entropy_values >= threshold).fillna(False)
+        result_df = dataframe.loc[mask].copy()
+        result_df["dns_label"] = labels.loc[mask]
+        result_df["domain_entropy"] = entropy_values.loc[mask]
+        return result_df
+        
+        
+        
 if __name__ == "__main__":
     config = Configuration()
 
@@ -518,23 +548,50 @@ if __name__ == "__main__":
     norm_df = normalizer.normalize(raw_df)
     analyzer = SuricataLogAnalyzer(norm_df)
 
-    test_cases = [
-    "",
-    "aaaa",
-    "aabb",
-    "abcd",
-    "abcdefgh",
-    "aaaabbcd",
-    "asset-0001",
-    "0gsvy9lgf1jynn142gqys7wwa2soxd42jge9gklkcs1qqyb1fltmek1yl6si",
-    123,
-    None,
-    ]
+    dns_df = analyzer.get_events_by_type(EventType.DNS.value)
 
-    for value in test_cases:
-        try:
-            entropy = analyzer._calculate_entropy(value)
-            print(f"{value!r} | Энтропия: {entropy:.4f}")
+    dns_queries = dns_df.loc[
+        dns_df[LogColumnName.DNS_TYPE.value]
+        == DnsMessageType.QUERY.value
+    ].copy()
 
-        except TypeError as error:
-            print(f"{value!r} | TypeError: {error}")
+    suspicious_dns = analyzer._detect_high_entropy_domains(
+        dns_queries,
+        threshold=4.0,
+    )
+
+    print("Всего DNS-запросов:")
+    print(len(dns_queries))
+
+    print("\nКоличество подозрительных запросов:")
+    print(len(suspicious_dns))
+
+    print("\nПодозрительные IP-адреса источников:")
+    print(suspicious_dns["src_ip"].value_counts())
+
+    print("\nСтатистика энтропии:")
+    print(suspicious_dns["domain_entropy"].describe())
+
+    print("\nПервые 10 подозрительных запросов:")
+    print(
+        suspicious_dns[
+            ["src_ip", "dns_label", "domain_entropy"]
+        ].head(10).to_string(index=False)
+    )
+
+    print("\nИсходный DataFrame не изменён:")
+    print(
+        "dns_label" not in dns_queries.columns
+        and "domain_entropy" not in dns_queries.columns
+    )
+    for threshold in (2.5, 3.0, 3.5, 4.0, 4.5, 5.0):
+        result = analyzer._detect_high_entropy_domains(
+            dns_queries,
+            threshold=threshold,
+        )
+
+        print(
+            f"Порог: {threshold:.1f} | "
+            f"Событий: {len(result)} | "
+            f"Источников: {result['src_ip'].nunique()}"
+        )
