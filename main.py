@@ -678,24 +678,44 @@ class SuricataLogAnalyzer:
         """
         if not isinstance(dataframe, pd.DataFrame):
             raise TypeError("Ожидается объект pandas DataFrame")
+
         if not isinstance(min_unique_domains, int) or isinstance(
             min_unique_domains, bool
         ):
             raise TypeError("Параметр min_unique_domains должен быть целым числом.")
+
         if not isinstance(unique_ratio_threshold, (int, float)) or isinstance(
             unique_ratio_threshold, bool
         ):
             raise TypeError("Параметр unique_ratio_threshold должен быть числом.")
+
         if not isinstance(window, str):
             raise TypeError("Параметр window должен быть строкой.")
+
         if min_unique_domains <= 0:
             raise ValueError(
                 "Параметр min_unique_domains должен быть положительным целым числом."
             )
-        if unique_ratio_threshold <= 0 or unique_ratio_threshold > 1:
+
+        if not 0 < unique_ratio_threshold <= 1:
             raise ValueError(
                 "Параметр unique_ratio_threshold должен быть в диапазоне (0, 1]."
             )
+
+        window = window.strip()
+        if not window:
+            raise ValueError("Параметр window не может быть пустой строкой.")
+
+        time_delta_window = pd.Timedelta(window)
+        if pd.isna(time_delta_window):
+            raise ValueError(
+                "Параметр window должен быть корректным временным интервалом."
+            )
+        if time_delta_window <= pd.Timedelta(0):
+            raise ValueError(
+                "Параметр window должен быть положительным временным интервалом."
+            )
+
         required_columns = [
             LogColumnName.SOURCE_IP.value,
             LogColumnName.TIMESTAMP.value,
@@ -708,13 +728,37 @@ class SuricataLogAnalyzer:
             raise KeyError(
                 f"Отсутствуют необходимые столбцы: {', '.join(missing_columns)}"
             )
-        col = LogColumnName.DNS_RRNAME.value
-        domains = dataframe[col].str.lower().str.rstrip(".")
+
+        domains = dataframe[LogColumnName.DNS_RRNAME.value].str.lower().str.rstrip(".")
         valid_domains = domains.notna() & domains.ne("")
         valid_df = dataframe.loc[valid_domains].copy()
-        domain_names = valid_df[LogColumnName.DNS_RRNAME.value]
-        
-        return pd.DataFrame()
+        valid_df[LogColumnName.DNS_RRNAME.value] = domains.loc[valid_domains]
+
+        grouped_src_ip = (
+            valid_df.groupby(
+                [
+                    LogColumnName.SOURCE_IP.value,
+                    pd.Grouper(
+                        key=LogColumnName.TIMESTAMP.value, freq=time_delta_window
+                    ),
+                ]
+            )
+            .agg(
+                request_count=(LogColumnName.DNS_RRNAME.value, "size"),
+                unique_domain_count=(LogColumnName.DNS_RRNAME.value, "nunique"),
+            )
+            .reset_index()
+        )
+        grouped_src_ip["unique_domain_ratio"] = (
+            grouped_src_ip["unique_domain_count"] / grouped_src_ip["request_count"]
+        )
+        dga_mask = (
+            (grouped_src_ip["unique_domain_count"] >= min_unique_domains)
+            & (grouped_src_ip["unique_domain_ratio"] >= unique_ratio_threshold)
+        )
+        dga_df = grouped_src_ip.loc[dga_mask].copy()
+
+        return dga_df
 
 
 if __name__ == "__main__":
@@ -729,93 +773,52 @@ if __name__ == "__main__":
 
     dns_df = analyzer.get_events_by_type(EventType.DNS.value)
 
+
+
     dns_queries = dns_df.loc[
-        dns_df[LogColumnName.DNS_TYPE.value] == DnsMessageType.QUERY.value
+        dns_df[LogColumnName.DNS_TYPE.value]
+        == DnsMessageType.QUERY.value
     ].copy()
 
     original_df = dns_queries.copy()
 
-    result = analyzer._detect_dns_flood_sliding_window(
+    result = analyzer._detect_dns_dga(
         dns_queries,
-        threshold=100,
+        min_unique_domains=50,
+        unique_ratio_threshold=0.8,
         window="1min",
     )
 
     print("Всего DNS-запросов:")
     print(len(dns_queries))
 
-    print("\nКоличество срабатываний:")
+    print("\nКоличество подозрительных интервалов:")
     print(len(result))
 
     print("\nКоличество подозрительных источников:")
     print(result["src_ip"].nunique())
 
-    print("\nСрабатывания по IP-адресам:")
-    print(result["src_ip"].value_counts())
-
-    print("\nМаксимальное количество запросов в окне по IP:")
-    print(result.groupby("src_ip")["request_count"].max())
-
-    print("\nПервые 10 срабатываний:")
-    print(result.head(10).to_string(index=False))
+    print("\nРезультаты обнаружения:")
+    print(result.to_string(index=False))
 
     print("\nТипы данных:")
     print(result.dtypes)
 
     print("\nИсходный DataFrame не изменён:")
     print(dns_queries.equals(original_df))
+    
+    for min_domains in (10, 25, 50, 75, 100):
+        for ratio in (0.5, 0.8, 0.9, 1.0):
+            result = analyzer._detect_dns_dga(
+                dns_queries,
+                min_unique_domains=min_domains,
+                unique_ratio_threshold=ratio,
+                window="1min",
+            )
 
-    for threshold in (50, 100, 150, 200, 300, 400):
-        fixed = analyzer._detect_dns_flood_fixed_window(
-            dns_queries,
-            threshold=threshold,
-            window="1min",
-        )
-
-        sliding = analyzer._detect_dns_flood_sliding_window(
-            dns_queries,
-            threshold=threshold,
-            window="1min",
-        )
-
-        print(
-            f"Порог: {threshold:3} | "
-            f"Fixed: {len(fixed):3} | "
-            f"Sliding: {len(sliding):3} | "
-            f"Fixed IP: {fixed['src_ip'].nunique()} | "
-            f"Sliding IP: {sliding['src_ip'].nunique()}"
-        )
-
-        test_df = pd.DataFrame(
-            {
-                LogColumnName.SOURCE_IP.value: ["10.0.0.1"] * 120,
-                LogColumnName.TIMESTAMP.value: pd.date_range(
-                    start="2026-12-01 10:00:54",
-                    periods=120,
-                    freq="100ms",
-                    tz="UTC",
-                ),
-            }
-        )
-
-    fixed = analyzer._detect_dns_flood_fixed_window(
-        test_df,
-        threshold=100,
-        window="1min",
-    )
-
-    sliding = analyzer._detect_dns_flood_sliding_window(
-        test_df,
-        threshold=100,
-        window="1min",
-    )
-
-    print("Фиксированное окно:")
-    print(fixed)
-
-    print("\nСкользящее окно:")
-    print(sliding)
-
-    print("\nКоличество срабатываний:")
-    print(f"Fixed: {len(fixed)}")
-    print(f"Sliding: {len(sliding)}")
+            print(
+                f"Минимум доменов: {min_domains:3} | "
+                f"Доля: {ratio:.1f} | "
+                f"Интервалов: {len(result):3} | "
+                f"Источников: {result['src_ip'].nunique()}"
+            )
