@@ -165,6 +165,7 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 
 - `requests` — HTTP-запросы к API;
 - `pandas` — обработка и анализ данных;
+- `numpy` — числовые операции и типы данных для анализа;
 - `matplotlib` — построение графиков;
 - `seaborn` — дополнительная визуализация.
 

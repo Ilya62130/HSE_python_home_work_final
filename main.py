@@ -6,7 +6,8 @@ from pathlib import Path
 import pandas as pd
 import numpy as np
 import json
-
+from collections import Counter
+import math
 
 @dataclass(frozen=True)
 class VirusTotalConfiguration:
@@ -66,6 +67,9 @@ class LogColumnName(str, Enum):
     FLOW_PKTS_TOCLIENT = "flow.pkts_toclient"
     FLOW_BYTES_TOSERVER = "flow.bytes_toserver"
     FLOW_BYTES_TOCLIENT = "flow.bytes_toclient"
+    DNS_TYPE = "dns.type"
+    DNS_RRNAME = "dns.rrname"
+    DNS_RRTYPE = "dns.rrtype"
 
 
 class EventType(str, Enum):
@@ -76,6 +80,11 @@ class EventType(str, Enum):
     HTTP = "http"
     FLOW = "flow"
 
+class DnsMessageType(str, Enum):
+    """Типы DNS-сообщений."""
+
+    QUERY = "query"
+    ANSWER = "answer"
 
 @dataclass(frozen=True)
 class Configuration:
@@ -361,7 +370,7 @@ class SuricataLogNormalizer:
         )
         if not all_timestamps_are_strings:
             raise TypeError(
-                f"Столбец '{col}' содержит временные метки без указания часового пояса"
+                f"Столбец '{col}' содержит недопустимый тип временной метки"
             )
         timestamp_column_has_timezone = (
             convert_df[col]
@@ -373,7 +382,7 @@ class SuricataLogNormalizer:
         )
         if not timestamp_column_has_timezone:
             raise ValueError(
-                f"Столбец '{col}' содержит временные метки с часовыми поясами"
+                f"Столбец '{col}' содержит временные метки без указания часового пояса"
             )
 
         convert_df[col] = pd.to_datetime(
@@ -464,8 +473,41 @@ class SuricataLogAnalyzer:
         self._validate_columns(column)
         self._validate_limit(limit)
         return self._dataframe[column].value_counts().head(limit).to_dict()
-
-
+    
+    @staticmethod
+    def _detect_long_dns_names(
+        dataframe: pd.DataFrame,
+        threshold: int = 50,
+    ) -> pd.DataFrame:
+        """Выявляет DNS-запросы с длинными доменными именами."""
+        if not isinstance(threshold, int) or isinstance(threshold, bool):
+            raise TypeError("Параметр threshold должен быть целым числом.")
+        if threshold <= 0:
+            raise ValueError("Параметр threshold должен быть положительным целым числом.")
+        col = LogColumnName.DNS_RRNAME.value
+        if col not in dataframe.columns:
+            raise KeyError(f"Столбец '{col}' отсутствует в DataFrame")
+        domain_lengths = dataframe[col].str.len()
+        mask = (domain_lengths >= threshold).fillna(False)
+        result_df = dataframe.loc[mask].copy()
+        result_df["domain_length"] = domain_lengths.loc[mask]
+        return result_df
+    
+    @staticmethod
+    def _calculate_entropy(value: str) -> float:
+        """Вычисляет энтропию Шеннона для строки."""
+        entropy = 0.0
+        if not isinstance(value, str):
+            raise TypeError("Ожидается строка для вычисления энтропии.")
+        if not value:
+            return 0.0
+        len_str = len(value)
+        char_counts = Counter(value)
+        for count in char_counts.values():
+            prob = count / len_str
+            entropy += prob * math.log2(prob)
+        return -entropy
+    
 if __name__ == "__main__":
     config = Configuration()
 
@@ -476,19 +518,23 @@ if __name__ == "__main__":
     norm_df = normalizer.normalize(raw_df)
     analyzer = SuricataLogAnalyzer(norm_df)
 
-    print("Топ-5 IP-адресов источников:")
-    print(analyzer.get_top_source_ips())
+    test_cases = [
+    "",
+    "aaaa",
+    "aabb",
+    "abcd",
+    "abcdefgh",
+    "aaaabbcd",
+    "asset-0001",
+    "0gsvy9lgf1jynn142gqys7wwa2soxd42jge9gklkcs1qqyb1fltmek1yl6si",
+    123,
+    None,
+    ]
 
-    print("\nТоп-5 IP-адресов назначения:")
-    print(analyzer.get_top_destination_ips())
-
-    print("\nПроверка некорректного limit:")
-
-    for method in (
-        analyzer.get_top_source_ips,
-        analyzer.get_top_destination_ips,
-    ):
+    for value in test_cases:
         try:
-            method(limit=-1)
-        except ValueError as error:
-            print(f"{method.__name__}: {error}")
+            entropy = analyzer._calculate_entropy(value)
+            print(f"{value!r} | Энтропия: {entropy:.4f}")
+
+        except TypeError as error:
+            print(f"{value!r} | TypeError: {error}")
