@@ -652,17 +652,69 @@ class SuricataLogAnalyzer:
         sorted_df["request"] = 1
         grouped = sorted_df.groupby(LogColumnName.SOURCE_IP.value)
 
-
-        rolling_counts = grouped.rolling(window=time_delta_window,
-                        on=LogColumnName.TIMESTAMP.value,
-                        min_periods=1,
-                        closed="right"
+        rolling_counts = grouped.rolling(
+            window=time_delta_window,
+            on=LogColumnName.TIMESTAMP.value,
+            min_periods=1,
+            closed="right",
         )["request"].sum()
         rolling_counts = rolling_counts.reset_index(name="request_count")
-        rolling_counts["request_count"] = rolling_counts["request_count"].astype("int64")
+        rolling_counts["request_count"] = rolling_counts["request_count"].astype(
+            "int64"
+        )
         mask = rolling_counts["request_count"] >= threshold
         rolling_counts = rolling_counts.loc[mask].copy()
         return rolling_counts
+
+    @staticmethod
+    def _detect_dns_dga(
+        dataframe: pd.DataFrame,
+        min_unique_domains: int = 50,
+        unique_ratio_threshold: float = 0.8,
+        window: str = "1min",
+    ) -> pd.DataFrame:
+        """Выявляет признаки алгоритмической генерации
+        доменных имён в DNS-запросах.
+        """
+        if not isinstance(dataframe, pd.DataFrame):
+            raise TypeError("Ожидается объект pandas DataFrame")
+        if not isinstance(min_unique_domains, int) or isinstance(
+            min_unique_domains, bool
+        ):
+            raise TypeError("Параметр min_unique_domains должен быть целым числом.")
+        if not isinstance(unique_ratio_threshold, (int, float)) or isinstance(
+            unique_ratio_threshold, bool
+        ):
+            raise TypeError("Параметр unique_ratio_threshold должен быть числом.")
+        if not isinstance(window, str):
+            raise TypeError("Параметр window должен быть строкой.")
+        if min_unique_domains <= 0:
+            raise ValueError(
+                "Параметр min_unique_domains должен быть положительным целым числом."
+            )
+        if unique_ratio_threshold <= 0 or unique_ratio_threshold > 1:
+            raise ValueError(
+                "Параметр unique_ratio_threshold должен быть в диапазоне (0, 1]."
+            )
+        required_columns = [
+            LogColumnName.SOURCE_IP.value,
+            LogColumnName.TIMESTAMP.value,
+            LogColumnName.DNS_RRNAME.value,
+        ]
+        missing_columns = [
+            column for column in required_columns if column not in dataframe.columns
+        ]
+        if missing_columns:
+            raise KeyError(
+                f"Отсутствуют необходимые столбцы: {', '.join(missing_columns)}"
+            )
+        col = LogColumnName.DNS_RRNAME.value
+        domains = dataframe[col].str.lower().str.rstrip(".")
+        valid_domains = domains.notna() & domains.ne("")
+        valid_df = dataframe.loc[valid_domains].copy()
+        domain_names = valid_df[LogColumnName.DNS_RRNAME.value]
+        
+        return pd.DataFrame()
 
 
 if __name__ == "__main__":
@@ -675,13 +727,10 @@ if __name__ == "__main__":
     norm_df = normalizer.normalize(raw_df)
     analyzer = SuricataLogAnalyzer(norm_df)
 
-   
-
     dns_df = analyzer.get_events_by_type(EventType.DNS.value)
 
     dns_queries = dns_df.loc[
-        dns_df[LogColumnName.DNS_TYPE.value]
-        == DnsMessageType.QUERY.value
+        dns_df[LogColumnName.DNS_TYPE.value] == DnsMessageType.QUERY.value
     ].copy()
 
     original_df = dns_queries.copy()
@@ -736,16 +785,18 @@ if __name__ == "__main__":
             f"Fixed IP: {fixed['src_ip'].nunique()} | "
             f"Sliding IP: {sliding['src_ip'].nunique()}"
         )
-        
-        test_df = pd.DataFrame({
-        LogColumnName.SOURCE_IP.value: ["10.0.0.1"] * 120,
-        LogColumnName.TIMESTAMP.value: pd.date_range(
-            start="2026-12-01 10:00:54",
-            periods=120,
-            freq="100ms",
-            tz="UTC",
-        ),
-    })
+
+        test_df = pd.DataFrame(
+            {
+                LogColumnName.SOURCE_IP.value: ["10.0.0.1"] * 120,
+                LogColumnName.TIMESTAMP.value: pd.date_range(
+                    start="2026-12-01 10:00:54",
+                    periods=120,
+                    freq="100ms",
+                    tz="UTC",
+                ),
+            }
+        )
 
     fixed = analyzer._detect_dns_flood_fixed_window(
         test_df,
