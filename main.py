@@ -830,15 +830,45 @@ class SuricataLogAnalyzer:
             raise KeyError(
                 f"Отсутствуют необходимые столбцы: {', '.join(missing_columns)}"
             )
-        is_nxdomain = (
-            dataframe[LogColumnName.DNS_RCODE.value]
+        
+        response_codes = dataframe[LogColumnName.DNS_RCODE.value]
+
+        valid_mask = response_codes.notna() & response_codes.ne("")
+        valid_df = dataframe.loc[valid_mask].copy()
+        
+        valid_df["is_nxdomain"] = (
+            valid_df[LogColumnName.DNS_RCODE.value]
             == DnsResponseCode.NXDOMAIN.value
         )
-        nxdomain_df = dataframe["is_nxdomain"].copy()
-        nxdomain_df = is_nxdomain.astype("bool")
         
+        grouped_client_ip = (
+            valid_df.groupby(
+                [
+                    LogColumnName.DESTINATION_IP.value,
+                    pd.Grouper(
+                        key=LogColumnName.TIMESTAMP.value, freq=time_delta_window
+                    ),
+                ]
+            )
+            .agg(
+                response_count=(LogColumnName.DNS_RCODE.value, "size"),
+                nxdomain_count=("is_nxdomain", "sum"),
+            )
+            .reset_index()
+        )
         
-        return pd.DataFrame()
+        grouped_client_ip["nxdomain_ratio"] = (
+            grouped_client_ip ["nxdomain_count"] 
+            / grouped_client_ip["response_count"]
+        )
+        
+        nxdomain_mask = (
+                    (grouped_client_ip["nxdomain_count"] >= min_nxdomain_count)
+                    & (grouped_client_ip["nxdomain_ratio"] >= nxdomain_ratio_threshold)
+                )
+        nxdomain_df = grouped_client_ip.loc[nxdomain_mask].copy()
+        
+        return nxdomain_df
 
 if __name__ == "__main__":
     config = Configuration()
@@ -853,30 +883,54 @@ if __name__ == "__main__":
     dns_df = analyzer.get_events_by_type(EventType.DNS.value)
 
     dns_answers = dns_df.loc[
-        dns_df[LogColumnName.DNS_TYPE.value]
-        == DnsMessageType.ANSWER.value
+        dns_df[LogColumnName.DNS_TYPE.value] == "response"
     ].copy()
 
-    rcode_col = LogColumnName.DNS_RCODE.value
-    destination_col = LogColumnName.DESTINATION_IP.value
+    original_df = dns_answers.copy()
 
-    print("Количество DNS-ответов:")
+    result = analyzer._detect_dns_nxdomain(
+        dns_answers,
+        min_nxdomain_count=20,
+        nxdomain_ratio_threshold=0.5,
+        window="1min",
+    )
+
+    print("Всего DNS-ответов:")
     print(len(dns_answers))
 
     print("\nРаспределение кодов ответов:")
-    print(dns_answers[rcode_col].value_counts(dropna=False))
-
-    dns_answers["is_nxdomain"] = (
-        dns_answers[rcode_col] == DnsResponseCode.NXDOMAIN.value
-    )
-
-    print("\nКоличество NXDOMAIN:")
-    print(dns_answers["is_nxdomain"].sum())
-
-    print("\nРаспределение NXDOMAIN по клиентам:")
     print(
-        dns_answers.groupby(destination_col)["is_nxdomain"]
-        .sum()
-        .sort_values(ascending=False)
-        .head(10)
+        dns_answers[LogColumnName.DNS_RCODE.value]
+        .value_counts(dropna=False)
     )
+
+    print("\nКоличество подозрительных интервалов:")
+    print(len(result))
+
+    print("\nКоличество подозрительных клиентов:")
+    print(result["dest_ip"].nunique())
+
+    print("\nРезультаты обнаружения:")
+    print(result.to_string(index=False))
+
+    print("\nТипы данных:")
+    print(result.dtypes)
+
+    print("\nИсходный DataFrame не изменён:")
+    print(dns_answers.equals(original_df))
+    
+    for count in (5, 10, 20, 50, 100):
+        for ratio in (0.25, 0.5, 0.75, 0.9):
+            result = analyzer._detect_dns_nxdomain(
+                dns_answers,
+                min_nxdomain_count=count,
+                nxdomain_ratio_threshold=ratio,
+                window="1min",
+            )
+
+            print(
+                f"Минимум NXDOMAIN: {count:3} | "
+                f"Доля: {ratio:.2f} | "
+                f"Интервалов: {len(result):3} | "
+                f"Клиентов: {result['dest_ip'].nunique()}"
+            )
