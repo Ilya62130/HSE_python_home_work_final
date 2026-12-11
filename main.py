@@ -71,6 +71,7 @@ class LogColumnName(str, Enum):
     DNS_TYPE = "dns.type"
     DNS_RRNAME = "dns.rrname"
     DNS_RRTYPE = "dns.rrtype"
+    DNS_RCODE = "dns.rcode"
 
 
 class EventType(str, Enum):
@@ -88,6 +89,15 @@ class DnsMessageType(str, Enum):
     QUERY = "query"
     ANSWER = "answer"
 
+
+class DnsResponseCode(str, Enum):
+    """Коды ответов DNS."""
+
+    NOERROR = "NOERROR"
+    NXDOMAIN = "NXDOMAIN"
+    SERVFAIL = "SERVFAIL"
+    REFUSED = "REFUSED"
+    FORMERR = "FORMERR"
 
 @dataclass(frozen=True)
 class Configuration:
@@ -239,6 +249,7 @@ class SuricataLogNormalizer:
         LogColumnName.FLOW_BYTES_TOSERVER.value: "UInt64",
         LogColumnName.FLOW_BYTES_TOCLIENT.value: "UInt64",
     }
+
 
     def normalize(self, dataframe: pd.DataFrame) -> pd.DataFrame:
         """Подготавливает данные из журнала Suricata к анализу."""
@@ -760,6 +771,74 @@ class SuricataLogAnalyzer:
 
         return dga_df
 
+    @staticmethod
+    def _detect_dns_nxdomain(
+        dataframe: pd.DataFrame,
+        min_nxdomain_count: int = 20,
+        nxdomain_ratio_threshold: float = 0.5,
+        window: str = "1min",
+    ) -> pd.DataFrame:
+        """Выявляет аномально высокую долю ответов NXDOMAIN."""
+        if not isinstance(dataframe, pd.DataFrame):
+            raise TypeError("Ожидается объект pandas DataFrame")
+        if not isinstance(min_nxdomain_count, int) or isinstance(
+            min_nxdomain_count, bool
+        ):
+            raise TypeError("Параметр min_nxdomain_count должен быть целым числом.")
+
+        if not isinstance(nxdomain_ratio_threshold, (int, float)) or isinstance(
+            nxdomain_ratio_threshold, bool
+        ):
+            raise TypeError("Параметр nxdomain_ratio_threshold должен быть числом.")
+
+        if not isinstance(window, str):
+            raise TypeError("Параметр window должен быть строкой.")
+
+        if min_nxdomain_count <= 0:
+            raise ValueError(
+                "Параметр min_nxdomain_count должен быть положительным целым числом."
+            )
+
+        if not 0 < nxdomain_ratio_threshold <= 1:
+            raise ValueError(
+                "Параметр nxdomain_ratio_threshold должен быть в диапазоне (0, 1]."
+            )
+
+        window = window.strip()
+        if not window:
+            raise ValueError("Параметр window не может быть пустой строкой.")
+
+        time_delta_window = pd.Timedelta(window)
+        if pd.isna(time_delta_window):
+            raise ValueError(
+                "Параметр window должен быть корректным временным интервалом."
+            )
+        if time_delta_window <= pd.Timedelta(0):
+            raise ValueError(
+                "Параметр window должен быть положительным временным интервалом."
+            )
+
+        required_columns = [
+            LogColumnName.DESTINATION_IP.value,
+            LogColumnName.TIMESTAMP.value,
+            LogColumnName.DNS_RCODE.value,
+        ]
+        missing_columns = [
+            column for column in required_columns if column not in dataframe.columns
+        ]
+        if missing_columns:
+            raise KeyError(
+                f"Отсутствуют необходимые столбцы: {', '.join(missing_columns)}"
+            )
+        is_nxdomain = (
+            dataframe[LogColumnName.DNS_RCODE.value]
+            == DnsResponseCode.NXDOMAIN.value
+        )
+        nxdomain_df = dataframe["is_nxdomain"].copy()
+        nxdomain_df = is_nxdomain.astype("bool")
+        
+        
+        return pd.DataFrame()
 
 if __name__ == "__main__":
     config = Configuration()
@@ -773,52 +852,31 @@ if __name__ == "__main__":
 
     dns_df = analyzer.get_events_by_type(EventType.DNS.value)
 
-
-
-    dns_queries = dns_df.loc[
+    dns_answers = dns_df.loc[
         dns_df[LogColumnName.DNS_TYPE.value]
-        == DnsMessageType.QUERY.value
+        == DnsMessageType.ANSWER.value
     ].copy()
 
-    original_df = dns_queries.copy()
+    rcode_col = LogColumnName.DNS_RCODE.value
+    destination_col = LogColumnName.DESTINATION_IP.value
 
-    result = analyzer._detect_dns_dga(
-        dns_queries,
-        min_unique_domains=50,
-        unique_ratio_threshold=0.8,
-        window="1min",
+    print("Количество DNS-ответов:")
+    print(len(dns_answers))
+
+    print("\nРаспределение кодов ответов:")
+    print(dns_answers[rcode_col].value_counts(dropna=False))
+
+    dns_answers["is_nxdomain"] = (
+        dns_answers[rcode_col] == DnsResponseCode.NXDOMAIN.value
     )
 
-    print("Всего DNS-запросов:")
-    print(len(dns_queries))
+    print("\nКоличество NXDOMAIN:")
+    print(dns_answers["is_nxdomain"].sum())
 
-    print("\nКоличество подозрительных интервалов:")
-    print(len(result))
-
-    print("\nКоличество подозрительных источников:")
-    print(result["src_ip"].nunique())
-
-    print("\nРезультаты обнаружения:")
-    print(result.to_string(index=False))
-
-    print("\nТипы данных:")
-    print(result.dtypes)
-
-    print("\nИсходный DataFrame не изменён:")
-    print(dns_queries.equals(original_df))
-    
-    for min_domains in (10, 25, 50, 75, 100):
-        for ratio in (0.5, 0.8, 0.9, 1.0):
-            result = analyzer._detect_dns_dga(
-                dns_queries,
-                min_unique_domains=min_domains,
-                unique_ratio_threshold=ratio,
-                window="1min",
-            )
-
-            print(
-                f"Минимум доменов: {min_domains:3} | "
-                f"Доля: {ratio:.1f} | "
-                f"Интервалов: {len(result):3} | "
-                f"Источников: {result['src_ip'].nunique()}"
-            )
+    print("\nРаспределение NXDOMAIN по клиентам:")
+    print(
+        dns_answers.groupby(destination_col)["is_nxdomain"]
+        .sum()
+        .sort_values(ascending=False)
+        .head(10)
+    )

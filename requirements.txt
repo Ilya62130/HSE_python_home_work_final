@@ -1,6 +1,5 @@
 requests
-pandas
-numpy
+pandas>=2.0
+numpy>=1.21.6
 matplotlib
 seaborn
-pandas-stubs
