@@ -52,13 +52,23 @@ class SuricataLogAnalyzer:
         """Возвращает наиболее частые IP-адреса назначения."""
         return self._get_top_values(LogColumnName.DESTINATION_IP.value, limit)
 
-    def detect_dns_anomalies(self) -> None:
-        """Зарезервировано для общего анализа аномалий DNS."""
-        pass
-
+    def detect_dns_anomalies(self) -> dict[str, pd.DataFrame]:
+        """Выявляет аномалии DNS-трафика и возвращает результаты всех детекторов."""
+        dns_df = self.get_events_by_type(EventType.DNS.value)
+        return {
+            "long_dns_names": self._detect_long_dns_names(dns_df),
+            "high_entropy_domains": self._detect_high_entropy_domains(dns_df),
+            "dns_flood_fixed_window": self._detect_dns_flood_fixed_window(dns_df),
+            "dns_flood_sliding_window": self._detect_dns_flood_sliding_window(dns_df),
+            "dns_dga": self._detect_dns_dga(dns_df),
+            "dns_nxdomain": self._detect_dns_nxdomain(dns_df),
+            "dns_beaconing": self._detect_dns_beaconing(dns_df),    
+        }
+        
     def detect_port_scanning(self) -> None:
         """Зарезервировано для анализа сканирования портов."""
         pass
+        
 
     @staticmethod
     def _validate_dataframe(dataframe: pd.DataFrame) -> None:
@@ -413,7 +423,7 @@ class SuricataLogAnalyzer:
         min_mean_interval: float = 5.0,
         max_coefficient_variation: float = 0.1,
     ) -> pd.DataFrame:
-        """Подготавливает DNS-вопросы для анализа периодичности."""
+        """Выявляет периодические DNS-запросы по коэффициенту вариации интервалов."""
         cls._validate_integer(
             "min_request_count",
             min_request_count,
@@ -471,9 +481,10 @@ class SuricataLogAnalyzer:
             / aggregated_df["mean_interval"].where(aggregated_df["mean_interval"] > 0)
         )
         
-        matches = (aggregated_df["request_count"].ge(min_request_count)
-        & aggregated_df["mean_interval"].ge(min_mean_interval)
-        & aggregated_df["coefficient_variation"].le(max_coefficient_variation)
+        matches = (
+            aggregated_df["request_count"].ge(min_request_count)
+            & aggregated_df["mean_interval"].ge(min_mean_interval)
+            & aggregated_df["coefficient_variation"].le(max_coefficient_variation)
         )
         
         return aggregated_df.loc[matches].copy()
