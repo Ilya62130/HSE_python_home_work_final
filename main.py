@@ -325,7 +325,7 @@ class SuricataLogNormalizer:
         """Подготавливает данные из журнала Suricata к анализу."""
         self._validate_dataframe(dataframe)
         flattened = self._flatten_events(dataframe)
-        normalized_df = flattened.dropna(axis=1, how="all")
+        normalized_df = flattened.dropna(axis=1, how="all").copy()
         self._normalize_data_types(normalized_df)
         self._normalize_string_columns(normalized_df)
         self._normalize_timestamp(normalized_df)
