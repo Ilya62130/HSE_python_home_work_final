@@ -22,7 +22,8 @@ class SuricataLogAnalyzer:
             raise ValueError("Переданный DataFrame пуст")
 
         self._validate_columns(
-            dataframe, LogColumnName.EVENT_TYPE.value,
+            dataframe,
+            LogColumnName.EVENT_TYPE.value,
             LogColumnName.TIMESTAMP.value,
         )
         self._dataframe = dataframe.copy()
@@ -76,7 +77,8 @@ class SuricataLogAnalyzer:
     def _validate_integer(name: str, value: int, minimum: int = 1) -> None:
         """Проверяет тип и нижнюю границу целого параметра."""
         if isinstance(value, (bool, np.bool_)) or not isinstance(
-            value, (int, np.integer),
+            value,
+            (int, np.integer),
         ):
             raise TypeError(f"Параметр {name} должен быть целым числом")
         if value < minimum:
@@ -86,7 +88,8 @@ class SuricataLogAnalyzer:
     def _validate_real(name: str, value: float) -> None:
         """Проверяет, что параметр является конечным числом."""
         if isinstance(value, (bool, np.bool_)) or not isinstance(
-            value, (int, float, np.integer, np.floating),
+            value,
+            (int, float, np.integer, np.floating),
         ):
             raise TypeError(f"Параметр {name} должен быть числом")
         if isinstance(value, (float, np.floating)) and not np.isfinite(value):
@@ -123,7 +126,9 @@ class SuricataLogAnalyzer:
 
     @classmethod
     def _select_dns_messages(
-        cls, dataframe: pd.DataFrame, message_type: DnsMessageType,
+        cls,
+        dataframe: pd.DataFrame,
+        message_type: DnsMessageType,
     ) -> pd.DataFrame:
         """Отбирает самостоятельные DNS-сообщения v3 заданного направления."""
         cls._validate_dataframe(dataframe)
@@ -196,7 +201,9 @@ class SuricataLogAnalyzer:
 
     @classmethod
     def _timed_dns_rows(
-        cls, messages: pd.DataFrame, client_column: str,
+        cls,
+        messages: pd.DataFrame,
+        client_column: str,
     ) -> pd.DataFrame:
         """Отбирает сообщения с указанными временем и адресом клиента."""
         timestamp = LogColumnName.TIMESTAMP.value
@@ -216,7 +223,9 @@ class SuricataLogAnalyzer:
 
     @classmethod
     def _detect_long_dns_names(
-        cls, dataframe: pd.DataFrame, threshold: int = 50,
+        cls,
+        dataframe: pd.DataFrame,
+        threshold: int = 50,
     ) -> pd.DataFrame:
         """Выявляет DNS-запросы с длинными доменными именами."""
         cls._validate_integer("threshold", threshold)
@@ -242,7 +251,9 @@ class SuricataLogAnalyzer:
 
     @classmethod
     def _detect_high_entropy_domains(
-        cls, dataframe: pd.DataFrame, threshold: float = 4.0,
+        cls,
+        dataframe: pd.DataFrame,
+        threshold: float = 4.0,
     ) -> pd.DataFrame:
         """Выявляет DNS-запросы с высокой энтропией первой метки имени."""
         cls._validate_real("threshold", threshold)
@@ -255,7 +266,8 @@ class SuricataLogAnalyzer:
         labels = domains.str.split(".", n=1).str[0]
         entropies = labels.map(cls._calculate_entropy).astype("float64")
         return questions.assign(
-            dns_label=labels, domain_entropy=entropies,
+            dns_label=labels,
+            domain_entropy=entropies,
         ).loc[entropies.ge(threshold)]
 
     @classmethod
@@ -302,7 +314,10 @@ class SuricataLogAnalyzer:
         )
         sorted_requests["request"] = 1
         rolling = sorted_requests.groupby(client).rolling(
-            window=interval, on=timestamp, min_periods=1, closed="right",
+            window=interval,
+            on=timestamp,
+            min_periods=1,
+            closed="right",
         )
         counts = rolling["request"].sum().reset_index(name="request_count")
         counts["request_count"] = counts["request_count"].astype("int64")
@@ -354,19 +369,22 @@ class SuricataLogAnalyzer:
         """Выявляет аномально высокую долю ответов NXDOMAIN."""
         cls._validate_integer("min_nxdomain_count", min_nxdomain_count)
         cls._validate_ratio(
-            "nxdomain_ratio_threshold", nxdomain_ratio_threshold,
+            "nxdomain_ratio_threshold",
+            nxdomain_ratio_threshold,
         )
         interval = cls._parse_window(window)
         client = LogColumnName.DESTINATION_IP.value
         timestamp = LogColumnName.TIMESTAMP.value
         rcode = LogColumnName.DNS_RCODE.value
         responses = cls._select_dns_messages(
-            dataframe, DnsMessageType.RESPONSE,
+            dataframe,
+            DnsMessageType.RESPONSE,
         )
         responses = cls._timed_dns_rows(responses, client)
 
         response_codes = responses.get(
-            rcode, pd.Series(pd.NA, index=responses.index, dtype="string"),
+            rcode,
+            pd.Series(pd.NA, index=responses.index, dtype="string"),
         ).map(lambda value: value.strip() if isinstance(value, str) else "")
         valid_responses = responses.assign(
             **{rcode: response_codes},
@@ -382,9 +400,7 @@ class SuricataLogAnalyzer:
             )
             .reset_index()
         )
-        counts["nxdomain_ratio"] = (
-            counts["nxdomain_count"] / counts["response_count"]
-        )
+        counts["nxdomain_ratio"] = counts["nxdomain_count"] / counts["response_count"]
         matches = counts["nxdomain_count"].ge(min_nxdomain_count)
         matches &= counts["nxdomain_ratio"].ge(nxdomain_ratio_threshold)
         return counts.loc[matches].copy()
@@ -399,11 +415,14 @@ class SuricataLogAnalyzer:
     ) -> pd.DataFrame:
         """Подготавливает DNS-вопросы для анализа периодичности."""
         cls._validate_integer(
-            "min_request_count", min_request_count, minimum=3,
+            "min_request_count",
+            min_request_count,
+            minimum=3,
         )
         cls._validate_real("min_mean_interval", min_mean_interval)
         cls._validate_real(
-            "max_coefficient_variation", max_coefficient_variation,
+            "max_coefficient_variation",
+            max_coefficient_variation,
         )
         if min_mean_interval <= 0:
             raise ValueError("Параметр min_mean_interval должен быть > 0")
@@ -413,7 +432,48 @@ class SuricataLogAnalyzer:
             )
 
         timestamp = LogColumnName.TIMESTAMP.value
+        src_ip = LogColumnName.SOURCE_IP.value
+        dns_rrname = LogColumnName.DNS_RRNAME.value
         requests = cls._select_dns_messages(dataframe, DnsMessageType.REQUEST)
         cls._validate_columns(requests, timestamp)
-        questions = cls._prepare_dns_questions(requests)
-        return questions.sort_values(timestamp, kind="stable")
+        filtered_df = (
+            cls._timed_dns_rows(requests, src_ip)
+            .reset_index(drop=True)
+            .reset_index(names="message_id")
+        )
+
+        prepared_df = cls._prepare_dns_questions(filtered_df).drop_duplicates(
+            subset=["message_id", dns_rrname]
+        )
+
+        sorted_df = prepared_df.sort_values(
+            [src_ip, dns_rrname, timestamp],
+            kind="stable",
+        )
+
+        grouped_df = sorted_df.groupby([src_ip, dns_rrname])
+        intervals_total_seconds = grouped_df[timestamp].diff().dt.total_seconds()
+        sorted_df = sorted_df.assign(interval_seconds=intervals_total_seconds)
+
+        aggregated_df = (
+            sorted_df.groupby([src_ip, dns_rrname])
+            .agg(
+                request_count=(timestamp, "size"),
+                interval_count=("interval_seconds", "count"),
+                mean_interval=("interval_seconds", "mean"),
+                std_interval=("interval_seconds", "std"),
+            )
+            .reset_index()
+        )
+
+        aggregated_df = aggregated_df.assign(
+            coefficient_variation=aggregated_df["std_interval"]
+            / aggregated_df["mean_interval"].where(aggregated_df["mean_interval"] > 0)
+        )
+        
+        matches = (aggregated_df["request_count"].ge(min_request_count)
+        & aggregated_df["mean_interval"].ge(min_mean_interval)
+        & aggregated_df["coefficient_variation"].le(max_coefficient_variation)
+        )
+        
+        return aggregated_df.loc[matches].copy()

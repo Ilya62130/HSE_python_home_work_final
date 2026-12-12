@@ -55,6 +55,7 @@ def main() -> None:
         ),
         ("DNS DGA", analyzer._detect_dns_dga, None),
         ("DNS NXDOMAIN", analyzer._detect_dns_nxdomain, None),
+        ("DNS Beaconing", analyzer._detect_dns_beaconing, None),
     )
     for name, detect, columns in detectors:
         result = detect(dns_events)
