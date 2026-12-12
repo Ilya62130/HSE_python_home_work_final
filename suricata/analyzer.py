@@ -1,0 +1,419 @@
+"""Статистика событий Suricata и детекторы аномалий DNS."""
+
+import math
+import re
+from collections import Counter
+
+import numpy as np
+import pandas as pd
+
+from enums import DnsMessageType, DnsResponseCode, EventType, LogColumnName
+
+
+class SuricataLogAnalyzer:
+    """Предоставляет статистику и выявляет аномалии в журнале Suricata."""
+
+    _DOMAIN_LABEL = re.compile(r"[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9_])?")
+
+    def __init__(self, dataframe: pd.DataFrame) -> None:
+        """Сохраняет копию нормализованного журнала."""
+        self._validate_dataframe(dataframe)
+        if dataframe.empty:
+            raise ValueError("Переданный DataFrame пуст")
+
+        self._validate_columns(
+            dataframe, LogColumnName.EVENT_TYPE.value,
+            LogColumnName.TIMESTAMP.value,
+        )
+        self._dataframe = dataframe.copy()
+
+    def get_event_statistics(self) -> dict[str, int]:
+        """Возвращает количество событий каждого типа."""
+        event_types = self._dataframe[LogColumnName.EVENT_TYPE.value]
+        return event_types.value_counts().to_dict()
+
+    def get_events_by_type(self, event_type: str) -> pd.DataFrame:
+        """Возвращает события указанного типа."""
+        if not isinstance(event_type, str):
+            raise TypeError("Параметр event_type должен быть строкой")
+        mask = self._dataframe[LogColumnName.EVENT_TYPE.value].eq(event_type)
+        return self._dataframe.loc[mask].copy()
+
+    def get_alerts(self) -> pd.DataFrame:
+        """Возвращает предупреждения Suricata."""
+        return self.get_events_by_type(EventType.ALERT.value)
+
+    def get_top_source_ips(self, limit: int = 5) -> dict[str, int]:
+        """Возвращает наиболее частые IP-адреса источников."""
+        return self._get_top_values(LogColumnName.SOURCE_IP.value, limit)
+
+    def get_top_destination_ips(self, limit: int = 5) -> dict[str, int]:
+        """Возвращает наиболее частые IP-адреса назначения."""
+        return self._get_top_values(LogColumnName.DESTINATION_IP.value, limit)
+
+    def detect_dns_anomalies(self) -> None:
+        """Зарезервировано для общего анализа аномалий DNS."""
+        pass
+
+    def detect_port_scanning(self) -> None:
+        """Зарезервировано для анализа сканирования портов."""
+        pass
+
+    @staticmethod
+    def _validate_dataframe(dataframe: pd.DataFrame) -> None:
+        """Проверяет тип входной таблицы."""
+        if not isinstance(dataframe, pd.DataFrame):
+            raise TypeError("Ожидается объект pandas DataFrame")
+
+    @staticmethod
+    def _validate_columns(dataframe: pd.DataFrame, *columns: str) -> None:
+        """Проверяет наличие обязательных столбцов."""
+        missing = [column for column in columns if column not in dataframe]
+        if missing:
+            raise KeyError(f"Отсутствуют столбцы: {', '.join(missing)}")
+
+    @staticmethod
+    def _validate_integer(name: str, value: int, minimum: int = 1) -> None:
+        """Проверяет тип и нижнюю границу целого параметра."""
+        if isinstance(value, (bool, np.bool_)) or not isinstance(
+            value, (int, np.integer),
+        ):
+            raise TypeError(f"Параметр {name} должен быть целым числом")
+        if value < minimum:
+            raise ValueError(f"Минимальное значение {name} равно {minimum}")
+
+    @staticmethod
+    def _validate_real(name: str, value: float) -> None:
+        """Проверяет, что параметр является конечным числом."""
+        if isinstance(value, (bool, np.bool_)) or not isinstance(
+            value, (int, float, np.integer, np.floating),
+        ):
+            raise TypeError(f"Параметр {name} должен быть числом")
+        if isinstance(value, (float, np.floating)) and not np.isfinite(value):
+            raise ValueError(f"Параметр {name} должен быть конечным числом")
+
+    @classmethod
+    def _validate_ratio(cls, name: str, value: float) -> None:
+        """Проверяет порог доли в диапазоне (0, 1]."""
+        cls._validate_real(name, value)
+        if not 0 < value <= 1:
+            raise ValueError(f"Параметр {name} должен быть в диапазоне (0, 1]")
+
+    @staticmethod
+    def _parse_window(window: str) -> pd.Timedelta:
+        """Преобразует строку в положительный временной интервал."""
+        if not isinstance(window, str):
+            raise TypeError("Параметр window должен быть строкой")
+        window = window.strip()
+        if not window:
+            raise ValueError("Параметр window не может быть пустой строкой")
+        try:
+            interval = pd.Timedelta(window)
+        except (OverflowError, ValueError) as error:
+            raise ValueError(f"Некорректный window: {window!r}") from error
+        if pd.isna(interval) or interval <= pd.Timedelta(0):
+            raise ValueError("Параметр window должен быть больше нуля")
+        return interval
+
+    def _get_top_values(self, column: str, limit: int) -> dict[str, int]:
+        """Возвращает наиболее частые значения столбца."""
+        self._validate_columns(self._dataframe, column)
+        self._validate_integer("limit", limit)
+        return self._dataframe[column].value_counts().head(limit).to_dict()
+
+    @classmethod
+    def _select_dns_messages(
+        cls, dataframe: pd.DataFrame, message_type: DnsMessageType,
+    ) -> pd.DataFrame:
+        """Отбирает самостоятельные DNS-сообщения v3 заданного направления."""
+        cls._validate_dataframe(dataframe)
+        version = LogColumnName.DNS_VERSION.value
+        dns_type = LogColumnName.DNS_TYPE.value
+        if version not in dataframe or dns_type not in dataframe:
+            return dataframe.iloc[:0]
+
+        mask = dataframe[version].eq(3)
+        mask &= dataframe[dns_type].eq(message_type.value)
+        event_type = LogColumnName.EVENT_TYPE.value
+        if event_type in dataframe:
+            mask &= dataframe[event_type].eq(EventType.DNS.value)
+        return dataframe.loc[mask]
+
+    @classmethod
+    def _normalize_domain_name(cls, value: object) -> str | None:
+        """Приводит DNS-имя к нижнему регистру и убирает конечную точку."""
+        if not isinstance(value, str):
+            return None
+
+        domain = value.removesuffix(".").lower()
+        if not domain.isascii():
+            try:
+                domain = domain.encode("idna").decode("ascii")
+            except UnicodeError:
+                return None
+
+        if len(domain) > 253:
+            return None
+        labels = domain.split(".")
+        if not all(cls._DOMAIN_LABEL.fullmatch(label) for label in labels):
+            return None
+        return domain
+
+    @classmethod
+    def _prepare_dns_questions(cls, dataframe: pd.DataFrame) -> pd.DataFrame:
+        """Разворачивает вопросы, сохраняя индекс и поля исходного события."""
+        cls._validate_dataframe(dataframe)
+        queries_column = LogColumnName.DNS_QUERIES.value
+        name_column = LogColumnName.DNS_RRNAME.value
+        type_column = LogColumnName.DNS_RRTYPE.value
+
+        if dataframe.empty or queries_column not in dataframe:
+            empty_fields = {
+                name_column: pd.Series(dtype="string"),
+                type_column: pd.Series(dtype="string"),
+            }
+            return dataframe.iloc[:0].assign(**empty_fields)
+
+        queries = dataframe[queries_column].map(
+            lambda value: value if isinstance(value, list) else [],
+        )
+        question_column = "_dns_question"
+        exploded = dataframe.assign(**{question_column: queries}).explode(
+            question_column,
+        )
+        questions = exploded.pop(question_column)
+        questions = questions.map(
+            lambda question: question if isinstance(question, dict) else {},
+        )
+        names = questions.str.get("rrname").map(cls._normalize_domain_name)
+        names = names.astype("string")
+        types = questions.str.get("rrtype")
+        types = types.where(types.map(lambda value: isinstance(value, str)))
+        prepared = exploded.assign(
+            **{name_column: names, type_column: types.astype("string")},
+        )
+        return prepared.loc[names.notna()]
+
+    @classmethod
+    def _timed_dns_rows(
+        cls, messages: pd.DataFrame, client_column: str,
+    ) -> pd.DataFrame:
+        """Отбирает сообщения с указанными временем и адресом клиента."""
+        timestamp = LogColumnName.TIMESTAMP.value
+        cls._validate_columns(messages, timestamp)
+        if client_column not in messages:
+            empty = messages.iloc[:0].copy()
+            empty[client_column] = pd.Series(dtype="string")
+            return empty
+        if messages.empty:
+            return messages
+
+        client_ips = messages[client_column]
+        valid_client = client_ips.map(
+            lambda ip: isinstance(ip, str) and bool(ip.strip()),
+        )
+        return messages.loc[valid_client & messages[timestamp].notna()]
+
+    @classmethod
+    def _detect_long_dns_names(
+        cls, dataframe: pd.DataFrame, threshold: int = 50,
+    ) -> pd.DataFrame:
+        """Выявляет DNS-запросы с длинными доменными именами."""
+        cls._validate_integer("threshold", threshold)
+        requests = cls._select_dns_messages(dataframe, DnsMessageType.REQUEST)
+        questions = cls._prepare_dns_questions(requests)
+        lengths = questions[LogColumnName.DNS_RRNAME.value].str.len()
+        matches = lengths.ge(threshold)
+        return questions.assign(domain_length=lengths).loc[matches]
+
+    @staticmethod
+    def _calculate_entropy(value: str) -> float:
+        """Вычисляет энтропию Шеннона для строки."""
+        if not isinstance(value, str):
+            raise TypeError("Для вычисления энтропии ожидается строка")
+        if not value:
+            return 0.0
+
+        entropy = 0.0
+        for count in Counter(value).values():
+            probability = count / len(value)
+            entropy -= probability * math.log2(probability)
+        return entropy
+
+    @classmethod
+    def _detect_high_entropy_domains(
+        cls, dataframe: pd.DataFrame, threshold: float = 4.0,
+    ) -> pd.DataFrame:
+        """Выявляет DNS-запросы с высокой энтропией первой метки имени."""
+        cls._validate_real("threshold", threshold)
+        if threshold <= 0:
+            raise ValueError("Параметр threshold должен быть положительным")
+
+        requests = cls._select_dns_messages(dataframe, DnsMessageType.REQUEST)
+        questions = cls._prepare_dns_questions(requests)
+        domains = questions[LogColumnName.DNS_RRNAME.value]
+        labels = domains.str.split(".", n=1).str[0]
+        entropies = labels.map(cls._calculate_entropy).astype("float64")
+        return questions.assign(
+            dns_label=labels, domain_entropy=entropies,
+        ).loc[entropies.ge(threshold)]
+
+    @classmethod
+    def _detect_dns_flood_fixed_window(
+        cls,
+        dataframe: pd.DataFrame,
+        threshold: int = 100,
+        window: str = "1min",
+    ) -> pd.DataFrame:
+        """Выявляет всплески числа DNS-запросов в фиксированных окнах."""
+        cls._validate_integer("threshold", threshold)
+        interval = cls._parse_window(window)
+        client = LogColumnName.SOURCE_IP.value
+        timestamp = LogColumnName.TIMESTAMP.value
+        requests = cls._select_dns_messages(dataframe, DnsMessageType.REQUEST)
+        requests = cls._timed_dns_rows(requests, client)
+
+        window_start = pd.Grouper(key=timestamp, freq=interval)
+        counts = requests.groupby([client, window_start]).size()
+        counts = counts.reset_index(name="request_count")
+        return counts.loc[counts["request_count"].ge(threshold)].copy()
+
+    @classmethod
+    def _detect_dns_flood_sliding_window(
+        cls,
+        dataframe: pd.DataFrame,
+        threshold: int = 100,
+        window: str = "1min",
+    ) -> pd.DataFrame:
+        """Выявляет всплески числа DNS-запросов в скользящем окне."""
+        cls._validate_integer("threshold", threshold)
+        interval = cls._parse_window(window)
+        client = LogColumnName.SOURCE_IP.value
+        timestamp = LogColumnName.TIMESTAMP.value
+        requests = cls._select_dns_messages(dataframe, DnsMessageType.REQUEST)
+        requests = cls._timed_dns_rows(requests, client)
+        if requests.empty:
+            return requests[[client, timestamp]].assign(
+                request_count=pd.Series(dtype="int64"),
+            )
+
+        sorted_requests = requests[[client, timestamp]].sort_values(
+            [client, timestamp],
+        )
+        sorted_requests["request"] = 1
+        rolling = sorted_requests.groupby(client).rolling(
+            window=interval, on=timestamp, min_periods=1, closed="right",
+        )
+        counts = rolling["request"].sum().reset_index(name="request_count")
+        counts["request_count"] = counts["request_count"].astype("int64")
+        return counts.loc[counts["request_count"].ge(threshold)].copy()
+
+    @classmethod
+    def _detect_dns_dga(
+        cls,
+        dataframe: pd.DataFrame,
+        min_unique_domains: int = 50,
+        unique_ratio_threshold: float = 0.8,
+        window: str = "1min",
+    ) -> pd.DataFrame:
+        """Выявляет окна с высокой долей уникальных доменных имён."""
+        cls._validate_integer("min_unique_domains", min_unique_domains)
+        cls._validate_ratio("unique_ratio_threshold", unique_ratio_threshold)
+        interval = cls._parse_window(window)
+        client = LogColumnName.SOURCE_IP.value
+        timestamp = LogColumnName.TIMESTAMP.value
+        domain = LogColumnName.DNS_RRNAME.value
+        requests = cls._select_dns_messages(dataframe, DnsMessageType.REQUEST)
+        requests = cls._timed_dns_rows(requests, client)
+        questions = cls._prepare_dns_questions(requests)
+
+        window_start = pd.Grouper(key=timestamp, freq=interval)
+        counts = (
+            questions.groupby([client, window_start])
+            .agg(
+                question_count=(domain, "size"),
+                unique_domain_count=(domain, "nunique"),
+            )
+            .reset_index()
+        )
+        counts["unique_domain_ratio"] = (
+            counts["unique_domain_count"] / counts["question_count"]
+        )
+        matches = counts["unique_domain_count"].ge(min_unique_domains)
+        matches &= counts["unique_domain_ratio"].ge(unique_ratio_threshold)
+        return counts.loc[matches].copy()
+
+    @classmethod
+    def _detect_dns_nxdomain(
+        cls,
+        dataframe: pd.DataFrame,
+        min_nxdomain_count: int = 20,
+        nxdomain_ratio_threshold: float = 0.5,
+        window: str = "1min",
+    ) -> pd.DataFrame:
+        """Выявляет аномально высокую долю ответов NXDOMAIN."""
+        cls._validate_integer("min_nxdomain_count", min_nxdomain_count)
+        cls._validate_ratio(
+            "nxdomain_ratio_threshold", nxdomain_ratio_threshold,
+        )
+        interval = cls._parse_window(window)
+        client = LogColumnName.DESTINATION_IP.value
+        timestamp = LogColumnName.TIMESTAMP.value
+        rcode = LogColumnName.DNS_RCODE.value
+        responses = cls._select_dns_messages(
+            dataframe, DnsMessageType.RESPONSE,
+        )
+        responses = cls._timed_dns_rows(responses, client)
+
+        response_codes = responses.get(
+            rcode, pd.Series(pd.NA, index=responses.index, dtype="string"),
+        ).map(lambda value: value.strip() if isinstance(value, str) else "")
+        valid_responses = responses.assign(
+            **{rcode: response_codes},
+            is_nxdomain=response_codes.eq(DnsResponseCode.NXDOMAIN.value),
+        ).loc[response_codes.ne("")]
+
+        window_start = pd.Grouper(key=timestamp, freq=interval)
+        counts = (
+            valid_responses.groupby([client, window_start])
+            .agg(
+                response_count=(rcode, "size"),
+                nxdomain_count=("is_nxdomain", "sum"),
+            )
+            .reset_index()
+        )
+        counts["nxdomain_ratio"] = (
+            counts["nxdomain_count"] / counts["response_count"]
+        )
+        matches = counts["nxdomain_count"].ge(min_nxdomain_count)
+        matches &= counts["nxdomain_ratio"].ge(nxdomain_ratio_threshold)
+        return counts.loc[matches].copy()
+
+    @classmethod
+    def _detect_dns_beaconing(
+        cls,
+        dataframe: pd.DataFrame,
+        min_request_count: int = 10,
+        min_mean_interval: float = 5.0,
+        max_coefficient_variation: float = 0.1,
+    ) -> pd.DataFrame:
+        """Подготавливает DNS-вопросы для анализа периодичности."""
+        cls._validate_integer(
+            "min_request_count", min_request_count, minimum=3,
+        )
+        cls._validate_real("min_mean_interval", min_mean_interval)
+        cls._validate_real(
+            "max_coefficient_variation", max_coefficient_variation,
+        )
+        if min_mean_interval <= 0:
+            raise ValueError("Параметр min_mean_interval должен быть > 0")
+        if max_coefficient_variation < 0:
+            raise ValueError(
+                "Параметр max_coefficient_variation не может быть меньше нуля"
+            )
+
+        timestamp = LogColumnName.TIMESTAMP.value
+        requests = cls._select_dns_messages(dataframe, DnsMessageType.REQUEST)
+        cls._validate_columns(requests, timestamp)
+        questions = cls._prepare_dns_questions(requests)
+        return questions.sort_values(timestamp, kind="stable")
