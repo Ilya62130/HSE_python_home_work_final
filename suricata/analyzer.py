@@ -62,13 +62,12 @@ class SuricataLogAnalyzer:
             "dns_flood_sliding_window": self._detect_dns_flood_sliding_window(dns_df),
             "dns_dga": self._detect_dns_dga(dns_df),
             "dns_nxdomain": self._detect_dns_nxdomain(dns_df),
-            "dns_beaconing": self._detect_dns_beaconing(dns_df),    
+            "dns_beaconing": self._detect_dns_beaconing(dns_df),
         }
-        
+
     def detect_port_scanning(self) -> None:
         """Зарезервировано для анализа сканирования портов."""
         pass
-        
 
     @staticmethod
     def _validate_dataframe(dataframe: pd.DataFrame) -> None:
@@ -480,11 +479,76 @@ class SuricataLogAnalyzer:
             coefficient_variation=aggregated_df["std_interval"]
             / aggregated_df["mean_interval"].where(aggregated_df["mean_interval"] > 0)
         )
-        
+
         matches = (
             aggregated_df["request_count"].ge(min_request_count)
             & aggregated_df["mean_interval"].ge(min_mean_interval)
             & aggregated_df["coefficient_variation"].le(max_coefficient_variation)
         )
+
+        return aggregated_df.loc[matches].copy()
+
+    @classmethod
+    def _detect_vertical_port_scan(
+        cls,
+        dataframe: pd.DataFrame,
+        min_unique_ports: int = 20,
+        window: str = "1min",
+    ) -> pd.DataFrame:
+        """Выявляет признаки вертикального сканирования портов."""
+        cls._validate_dataframe(dataframe=dataframe)
+        cls._validate_integer(
+            name="min_unique_ports", value=min_unique_ports, minimum=2
+        )
+        interval = cls._parse_window(window=window)
+        col_src_ip = LogColumnName.SOURCE_IP.value
+        col_dest_ip = LogColumnName.DESTINATION_IP.value
+        col_dest_port = LogColumnName.DESTINATION_PORT.value
+        col_event_type = LogColumnName.EVENT_TYPE.value
+        col_proto = LogColumnName.PROTOCOL.value
+        col_flow_start = LogColumnName.FLOW_START.value
+        
+
+        columns = [
+            col_src_ip,
+            col_dest_ip,
+            col_dest_port,
+            col_proto,
+            col_flow_start,
+        ]
+        cls._validate_columns(dataframe, col_event_type)
+        mask = dataframe[col_event_type].eq(EventType.FLOW.value)
+        flow_df = dataframe.loc[mask].copy()
+        
+        if flow_df.empty:
+            return pd.DataFrame(
+                columns=[
+                    col_src_ip,
+                    col_dest_ip,
+                    col_flow_start,
+                    "flow_count",
+                    "unique_port_count",
+                ]
+            )
+        cls._validate_columns(flow_df, *columns)
+        mask_tcp = flow_df[col_proto].eq("TCP")
+        tcp_df = flow_df.loc[mask_tcp].copy()
+        tcp_df = tcp_df.dropna(subset=[col_src_ip, col_dest_ip, col_dest_port, col_flow_start])
+        mask_ip = (
+            tcp_df[col_src_ip].str.strip().ne("")
+            & tcp_df[col_dest_ip].str.strip().ne("")
+        )
+        tcp_df = tcp_df.loc[mask_ip].copy() 
+        window_start = pd.Grouper(key=col_flow_start, freq=interval)
+        aggregated_df = (
+            tcp_df.groupby([col_src_ip, col_dest_ip, window_start])
+            .agg(
+                flow_count=(col_dest_port, "size"),
+                unique_port_count=(col_dest_port, "nunique"),
+            )
+            .reset_index()
+        )
+        
+        matches = aggregated_df["unique_port_count"].ge(min_unique_ports)  
         
         return aggregated_df.loc[matches].copy()

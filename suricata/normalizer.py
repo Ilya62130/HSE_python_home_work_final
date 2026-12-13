@@ -60,12 +60,15 @@ class SuricataLogNormalizer:
             SuricataLogNormalizer._flatten_dict(record) for record in records
         ]
         return pd.DataFrame(
-            flattened_records, index=dataframe.index, dtype=object,
+            flattened_records,
+            index=dataframe.index,
+            dtype=object,
         )
 
     @staticmethod
     def _flatten_dict(
-        data: dict[str, Any], parent_key: str = "",
+        data: dict[str, Any],
+        parent_key: str = "",
     ) -> dict[str, Any]:
         """Рекурсивно раскрывает вложенные словари."""
         result = {}
@@ -99,13 +102,9 @@ class SuricataLogNormalizer:
 
             limits = np.iinfo(dtype.lower())
             integers = map(int, values)
-            in_range = all(
-                limits.min <= number <= limits.max for number in integers
-            )
+            in_range = all(limits.min <= number <= limits.max for number in integers)
             if not in_range:
-                raise ValueError(
-                    f"Числа в '{column}' выходят за диапазон {dtype}"
-                )
+                raise ValueError(f"Числа в '{column}' выходят за диапазон {dtype}")
             dataframe[column] = pd.array(
                 dataframe[column].to_numpy(dtype=object),
                 dtype=dtype,
@@ -116,22 +115,24 @@ class SuricataLogNormalizer:
         """Преобразует строковые столбцы в тип string."""
         for column in dataframe.select_dtypes(include=["object"]).columns:
             values = dataframe[column].dropna()
-            if not values.empty and values.map(
-                lambda value: isinstance(value, str),
-            ).all():
+            if (
+                not values.empty
+                and values.map(
+                    lambda value: isinstance(value, str),
+                ).all()
+            ):
                 dataframe[column] = dataframe[column].astype("string")
 
     @staticmethod
     def _normalize_timestamp(dataframe: pd.DataFrame) -> None:
         """Нормализует указанные временные метки в UTC, сохраняя пропуски."""
-        
+
         column_timestamp = LogColumnName.TIMESTAMP.value
         column_flow_start = LogColumnName.FLOW_START.value
         column_flow_end = LogColumnName.FLOW_END.value
         columns_to_check = [column_timestamp, column_flow_start, column_flow_end]
         timezone_suffix = r"(?:Z|[+-]\d{2}:?\d{2})$"
-        
-        
+
         for column in columns_to_check:
             if column not in dataframe.columns:
                 continue
@@ -139,14 +140,16 @@ class SuricataLogNormalizer:
             present = timestamps.dropna()
             if not all(isinstance(value, str) for value in present):
                 raise TypeError(f"Временные метки '{column}' должны быть строками")
-            
+
             if not present.astype("string").str.contains(timezone_suffix).all():
                 raise ValueError(
                     f"Временные метки '{column}' должны содержать часовой пояс"
                 )
 
             dataframe[column] = pd.to_datetime(
-                timestamps, utc=True, format="ISO8601",
+                timestamps,
+                utc=True,
+                format="ISO8601",
             )
 
     @staticmethod
@@ -158,7 +161,11 @@ class SuricataLogNormalizer:
         dns_version = LogColumnName.DNS_VERSION.value
         dns_type = LogColumnName.DNS_TYPE.value
         columns = [
-            source_ip, destination_ip, event_type, dns_version, dns_type,
+            source_ip,
+            destination_ip,
+            event_type,
+            dns_version,
+            dns_type,
         ]
         fields = dataframe.reindex(columns=columns)
         is_dns_v3 = fields[event_type].eq(EventType.DNS.value)
@@ -174,8 +181,14 @@ class SuricataLogNormalizer:
             lambda ip: ip if isinstance(ip, str) and ip.strip() else pd.NA,
         )
         dataframe[LogColumnName.DNS_CLIENT_IP.value] = source.where(
-            is_request, destination.where(is_response),
+            is_request,
+            destination.where(is_response),
         ).astype("string")
         dataframe[LogColumnName.DNS_SERVER_IP.value] = destination.where(
-            is_request, source.where(is_response),
+            is_request,
+            source.where(is_response),
         ).astype("string")
+
+    
+        
+        
