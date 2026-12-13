@@ -124,22 +124,30 @@ class SuricataLogNormalizer:
     @staticmethod
     def _normalize_timestamp(dataframe: pd.DataFrame) -> None:
         """Нормализует указанные временные метки в UTC, сохраняя пропуски."""
-        column = LogColumnName.TIMESTAMP.value
-        timestamps = dataframe.get(
-            column, pd.Series(pd.NA, index=dataframe.index, dtype="string"),
-        )
-        present = timestamps.dropna()
-        if not all(isinstance(value, str) for value in present):
-            raise TypeError(f"Временные метки '{column}' должны быть строками")
+        
+        column_timestamp = LogColumnName.TIMESTAMP.value
+        column_flow_start = LogColumnName.FLOW_START.value
+        column_flow_end = LogColumnName.FLOW_END.value
+        columns_to_check = [column_timestamp, column_flow_start, column_flow_end]
         timezone_suffix = r"(?:Z|[+-]\d{2}:?\d{2})$"
-        if not present.astype("string").str.contains(timezone_suffix).all():
-            raise ValueError(
-                f"Временные метки '{column}' должны содержать часовой пояс"
-            )
+        
+        
+        for column in columns_to_check:
+            if column not in dataframe.columns:
+                continue
+            timestamps = dataframe[column]
+            present = timestamps.dropna()
+            if not all(isinstance(value, str) for value in present):
+                raise TypeError(f"Временные метки '{column}' должны быть строками")
+            
+            if not present.astype("string").str.contains(timezone_suffix).all():
+                raise ValueError(
+                    f"Временные метки '{column}' должны содержать часовой пояс"
+                )
 
-        dataframe[column] = pd.to_datetime(
-            timestamps, utc=True, format="ISO8601",
-        )
+            dataframe[column] = pd.to_datetime(
+                timestamps, utc=True, format="ISO8601",
+            )
 
     @staticmethod
     def _normalize_dns_endpoints(dataframe: pd.DataFrame) -> None:

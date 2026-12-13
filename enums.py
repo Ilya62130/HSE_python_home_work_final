@@ -41,6 +41,8 @@ class LogColumnName(str, Enum):
     DNS_ANSWERS = "dns.answers"
     DNS_CLIENT_IP = "dns_client_ip"
     DNS_SERVER_IP = "dns_server_ip"
+    FLOW_START = "flow.start"
+    FLOW_END = "flow.end"
 
     # Производные столбцы представления DNS-вопросов.
     DNS_RRNAME = "dns.rrname"
