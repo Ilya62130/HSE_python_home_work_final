@@ -36,9 +36,7 @@ class SuricataLogReader:
         column_name = LogColumnName.EVENT_TYPE.value
 
         if column_name not in self.columns:
-            raise KeyError(
-                f"Столбец '{column_name}' отсутствует в журнале Suricata"
-            )
+            raise KeyError(f"Столбец '{column_name}' отсутствует в журнале Suricata")
 
         return self._dataframe_log[column_name].dropna().unique().tolist()
 
@@ -67,7 +65,9 @@ class SuricataLogReader:
         """Возвращает копию журнала Suricata в виде таблицы pandas."""
         records = deepcopy(self._dataframe_log.to_dict(orient="records"))
         return pd.DataFrame(
-            records, index=self._dataframe_log.index, dtype=object,
+            records,
+            index=self._dataframe_log.index,
+            dtype=object,
         )
 
     @staticmethod
@@ -97,11 +97,14 @@ class SuricataLogReader:
 
                 try:
                     event = json.loads(
-                        line, parse_constant=self._reject_json_constant,
+                        line,
+                        parse_constant=self._reject_json_constant,
                     )
                 except json.JSONDecodeError as error:
                     raise json.JSONDecodeError(
-                        f"{location}: {error.msg}", error.doc, error.pos,
+                        f"{location}: {error.msg}",
+                        error.doc,
+                        error.pos,
                     ) from error
                 except ValueError as error:
                     raise ValueError(f"{location}: {error}") from error

@@ -188,7 +188,3 @@ class SuricataLogNormalizer:
             is_request,
             source.where(is_response),
         ).astype("string")
-
-    
-        
-        

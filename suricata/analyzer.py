@@ -489,38 +489,29 @@ class SuricataLogAnalyzer:
         return aggregated_df.loc[matches].copy()
 
     @classmethod
-    def _detect_vertical_port_scan(
+    def _prepare_tcp_flows(
         cls,
         dataframe: pd.DataFrame,
-        min_unique_ports: int = 20,
-        window: str = "1min",
     ) -> pd.DataFrame:
-        """Выявляет признаки вертикального сканирования портов."""
+        """Отбирает и подготавливает TCP-потоки для анализа."""
         cls._validate_dataframe(dataframe=dataframe)
-        cls._validate_integer(
-            name="min_unique_ports", value=min_unique_ports, minimum=2
-        )
-        interval = cls._parse_window(window=window)
         col_src_ip = LogColumnName.SOURCE_IP.value
         col_dest_ip = LogColumnName.DESTINATION_IP.value
         col_dest_port = LogColumnName.DESTINATION_PORT.value
         col_event_type = LogColumnName.EVENT_TYPE.value
         col_proto = LogColumnName.PROTOCOL.value
         col_flow_start = LogColumnName.FLOW_START.value
-        
 
-        columns = [
-            col_src_ip,
-            col_dest_ip,
-            col_dest_port,
-            col_proto,
-            col_flow_start,
-        ]
         cls._validate_columns(dataframe, col_event_type)
         mask = dataframe[col_event_type].eq(EventType.FLOW.value)
         flow_df = dataframe.loc[mask].copy()
-        
         if flow_df.empty:
+            return flow_df
+
+        cls._validate_columns(flow_df, col_proto)
+        mask_tcp = flow_df[col_proto].eq("TCP")
+        tcp_df = flow_df.loc[mask_tcp].copy()
+        if tcp_df.empty:
             return pd.DataFrame(
                 columns=[
                     col_src_ip,
@@ -530,15 +521,48 @@ class SuricataLogAnalyzer:
                     "unique_port_count",
                 ]
             )
-        cls._validate_columns(flow_df, *columns)
-        mask_tcp = flow_df[col_proto].eq("TCP")
-        tcp_df = flow_df.loc[mask_tcp].copy()
-        tcp_df = tcp_df.dropna(subset=[col_src_ip, col_dest_ip, col_dest_port, col_flow_start])
-        mask_ip = (
-            tcp_df[col_src_ip].str.strip().ne("")
-            & tcp_df[col_dest_ip].str.strip().ne("")
+        cls._validate_columns(
+            tcp_df, col_src_ip, col_dest_ip, col_dest_port, col_flow_start
         )
-        tcp_df = tcp_df.loc[mask_ip].copy() 
+        tcp_df = tcp_df.dropna(
+            subset=[col_src_ip, col_dest_ip, col_dest_port, col_flow_start]
+        )
+        mask_ip = tcp_df[col_src_ip].str.strip().ne("") & tcp_df[
+            col_dest_ip
+        ].str.strip().ne("")
+        tcp_df = tcp_df.loc[mask_ip].copy()
+        return tcp_df
+
+    @classmethod
+    def _detect_vertical_port_scan(
+        cls,
+        dataframe: pd.DataFrame,
+        min_unique_ports: int = 20,
+        window: str = "1min",
+    ) -> pd.DataFrame:
+        """Выявляет признаки вертикального сканирования портов."""
+
+        cls._validate_integer(
+            name="min_unique_ports", value=min_unique_ports, minimum=2
+        )
+        interval = cls._parse_window(window=window)
+        col_src_ip = LogColumnName.SOURCE_IP.value
+        col_dest_ip = LogColumnName.DESTINATION_IP.value
+        col_dest_port = LogColumnName.DESTINATION_PORT.value
+        col_flow_start = LogColumnName.FLOW_START.value
+
+        tcp_df = cls._prepare_tcp_flows(dataframe)
+        if tcp_df.empty:
+            return pd.DataFrame(
+                columns=[
+                    col_src_ip,
+                    col_dest_ip,
+                    col_flow_start,
+                    "flow_count",
+                    "unique_port_count",
+                ]
+            )
+
         window_start = pd.Grouper(key=col_flow_start, freq=interval)
         aggregated_df = (
             tcp_df.groupby([col_src_ip, col_dest_ip, window_start])
@@ -548,7 +572,47 @@ class SuricataLogAnalyzer:
             )
             .reset_index()
         )
-        
-        matches = aggregated_df["unique_port_count"].ge(min_unique_ports)  
-        
+
+        matches = aggregated_df["unique_port_count"].ge(min_unique_ports)
+
+        return aggregated_df.loc[matches].copy()
+
+    @classmethod
+    def _detect_horizontal_port_scan(
+        cls,
+        dataframe: pd.DataFrame,
+        min_unique_hosts: int = 20,
+        window: str = "1min",
+    ) -> pd.DataFrame:
+        """Выявляет признаки горизонтального сканирования портов."""
+        col_src_ip = LogColumnName.SOURCE_IP.value
+        col_dest_ip = LogColumnName.DESTINATION_IP.value
+        col_dest_port = LogColumnName.DESTINATION_PORT.value
+        col_flow_start = LogColumnName.FLOW_START.value
+
+        cls._validate_integer("min_unique_hosts", min_unique_hosts, minimum=2)
+        interval = cls._parse_window(window)
+        tcp_df = cls._prepare_tcp_flows(dataframe)
+        if tcp_df.empty:
+            return pd.DataFrame(
+                columns=[
+                    col_src_ip,
+                    col_dest_port,
+                    col_flow_start,
+                    "flow_count",
+                    "unique_host_count",
+                ]
+            )
+        window_start = pd.Grouper(key=col_flow_start, freq=interval)
+        aggregated_df = (
+            tcp_df.groupby([col_src_ip, col_dest_port, window_start])
+            .agg(
+                flow_count=(col_dest_port, "size"),
+                unique_host_count=(col_dest_ip, "nunique"),
+            )
+            .reset_index()
+        )
+
+        matches = aggregated_df["unique_host_count"].ge(min_unique_hosts)
+
         return aggregated_df.loc[matches].copy()
