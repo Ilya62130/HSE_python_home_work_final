@@ -512,15 +512,8 @@ class SuricataLogAnalyzer:
         mask_tcp = flow_df[col_proto].eq("TCP")
         tcp_df = flow_df.loc[mask_tcp].copy()
         if tcp_df.empty:
-            return pd.DataFrame(
-                columns=[
-                    col_src_ip,
-                    col_dest_ip,
-                    col_flow_start,
-                    "flow_count",
-                    "unique_port_count",
-                ]
-            )
+            return tcp_df
+            
         cls._validate_columns(
             tcp_df, col_src_ip, col_dest_ip, col_dest_port, col_flow_start
         )
