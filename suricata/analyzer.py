@@ -65,9 +65,12 @@ class SuricataLogAnalyzer:
             "dns_beaconing": self._detect_dns_beaconing(dns_df),
         }
 
-    def detect_port_scanning(self) -> None:
-        """Зарезервировано для анализа сканирования портов."""
-        pass
+    def detect_port_scanning(self) -> dict[str, pd.DataFrame]:
+        """Выявляет признаки вертикального и горизонтального сканирования портов."""
+        return {
+            "vertical_port_scan": self._detect_vertical_port_scan(self._dataframe),
+            "horizontal_port_scan": self._detect_horizontal_port_scan(self._dataframe),
+        }
 
     @staticmethod
     def _validate_dataframe(dataframe: pd.DataFrame) -> None:
