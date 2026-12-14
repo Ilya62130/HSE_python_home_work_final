@@ -2,6 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from enums import TransportProtocol
 from suricata import SuricataLogAnalyzer as Analyzer
 
 VERTICAL_COLUMNS = [
@@ -52,7 +53,8 @@ def test_prepare_tcp_flows_filters_event_type_protocol_and_incomplete_rows(flow_
         {"src_ip": "2001:db8::1", "dest_ip": "2001:db8::2", "dest_port": 443},
         {"event_type": "dns"},
         {"event_type": pd.NA},
-        {"proto": "UDP"},
+        {"proto": TransportProtocol.UDP},
+        {"proto": "tcp"},
         {"proto": None},
         {"src_ip": ""},
         {"src_ip": " \t"},
@@ -76,6 +78,17 @@ def test_prepare_tcp_flows_excludes_non_string_ip_addresses(flow_frame):
     pd.testing.assert_frame_equal(Analyzer._prepare_tcp_flows(frame), frame.iloc[:1])
 
 
+@pytest.mark.parametrize("dtype", ["object", "string", "category"])
+def test_prepare_tcp_flows_supports_text_dtypes_and_protocol_enum(flow_frame, dtype):
+    frame = flow_frame(
+        {"proto": TransportProtocol.TCP},
+        {"dest_ip": " \t"},
+        {"src_ip": ""},
+    ).astype({"src_ip": dtype, "dest_ip": dtype})
+
+    pd.testing.assert_frame_equal(Analyzer._prepare_tcp_flows(frame), frame.iloc[:1])
+
+
 @pytest.mark.parametrize("data", [None, []])
 def test_prepare_tcp_flows_rejects_non_dataframe(data):
     with pytest.raises(TypeError, match="pandas DataFrame"):
@@ -92,7 +105,9 @@ def test_prepare_tcp_flows_validates_columns_needed_for_tcp(flow_frame, column):
     assert column in str(error.value)
 
 
-@pytest.mark.parametrize("case", ["empty", "no_flows", "udp_only", "filtered_tcp"])
+@pytest.mark.parametrize(
+    "case", ["empty", "no_flows", "udp_only", "filtered_tcp", "numeric_tcp"]
+)
 def test_port_detectors_return_empty_results_without_eligible_tcp(flow_frame, case):
     if case == "empty":
         frame = flow_frame().loc[:, ["event_type"]]
@@ -100,6 +115,8 @@ def test_port_detectors_return_empty_results_without_eligible_tcp(flow_frame, ca
         frame = flow_frame({"event_type": "alert"}).loc[:, ["event_type"]]
     elif case == "udp_only":
         frame = flow_frame({"proto": "UDP"}).loc[:, ["event_type", "proto"]]
+    elif case == "numeric_tcp":
+        frame = flow_frame({"src_ip": 123, "dest_ip": 456})
     else:
         frame = flow_frame({"flow.start": None}, {"src_ip": ""})
     pd.testing.assert_frame_equal(Analyzer._prepare_tcp_flows(frame), frame.iloc[:0])

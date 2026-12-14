@@ -5,6 +5,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+from enums import EventType
 from suricata import SuricataLogAnalyzer, SuricataLogNormalizer, SuricataLogReader
 
 TRAINING_LOG = Path(__file__).resolve().parents[1] / "data" / "eve_training_v3.json"
@@ -152,6 +153,10 @@ def test_training_log_analyzer_reports_event_types_counts_and_alerts(training_an
     assert len(alerts) == EVENT_COUNTS["alert"]
     assert alerts["event_type"].eq("alert").all()
     assert training_analyzer.get_events_by_type("other").empty
+    pd.testing.assert_frame_equal(
+        training_analyzer.get_events_by_type(EventType.DNS),
+        training_analyzer.get_events_by_type(EventType.DNS.value),
+    )
 
 
 @pytest.mark.parametrize(
@@ -173,7 +178,13 @@ def test_training_log_analyzer_reports_event_types_counts_and_alerts(training_an
         ("dns_flood_sliding_window", ["src_ip", "timestamp"], "request_count", 100),
         (
             "dns_dga",
-            ["src_ip", "timestamp", "question_count", "unique_domain_ratio"],
+            [
+                "src_ip",
+                "timestamp",
+                "request_count",
+                "question_count",
+                "unique_domain_ratio",
+            ],
             "unique_domain_count",
             50,
         ),
@@ -207,6 +218,10 @@ def test_training_log_dns_detector_results(dns_results, key, columns, metric, mi
     assert pd.api.types.is_numeric_dtype(result[metric])
     if "timestamp" in columns:
         assert str(result["timestamp"].dt.tz) == "UTC"
+    if key == "dns_flood_sliding_window":
+        assert not result.duplicated(subset=["src_ip", "timestamp"]).any()
+    if key == "dns_dga":
+        assert result["request_count"].tolist() == [86, 120]
 
 
 @pytest.mark.parametrize(

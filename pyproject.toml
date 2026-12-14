@@ -1,0 +1,14 @@
+[project]
+name = "hse-python-homework-final"
+version = "0.1.0"
+requires-python = ">=3.15"
+
+[tool.setuptools]
+packages = ["suricata"]
+py-modules = ["configuration", "enums", "main"]
+
+[tool.ruff]
+target-version = "py315"
+
+[tool.ruff.lint]
+extend-select = ["I", "RUF012", "RUF022", "TRY004"]

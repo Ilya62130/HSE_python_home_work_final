@@ -7,7 +7,13 @@ from collections import Counter
 import numpy as np
 import pandas as pd
 
-from enums import DnsMessageType, DnsResponseCode, EventType, LogColumnName
+from enums import (
+    DnsMessageType,
+    DnsResponseCode,
+    EventType,
+    LogColumnName,
+    TransportProtocol,
+)
 
 
 class SuricataLogAnalyzer:
@@ -23,42 +29,39 @@ class SuricataLogAnalyzer:
 
         self._validate_columns(
             dataframe,
-            LogColumnName.EVENT_TYPE.value,
-            LogColumnName.TIMESTAMP.value,
+            LogColumnName.EVENT_TYPE,
+            LogColumnName.TIMESTAMP,
         )
         self._dataframe = dataframe.copy()
 
     def get_event_statistics(self) -> dict[str, int]:
         """Возвращает количество событий каждого типа."""
-        event_types = self._dataframe[LogColumnName.EVENT_TYPE.value]
+        event_types = self._dataframe[LogColumnName.EVENT_TYPE]
         return event_types.value_counts().to_dict()
 
-    def get_events_by_type(self, event_type: str | EventType) -> pd.DataFrame:
-        """Возвращает события указанного типа."""
+    def get_events_by_type(self, event_type: str) -> pd.DataFrame:
+        """Возвращает копию событий по строке или элементу EventType."""
         if not isinstance(event_type, str):
-            raise TypeError("Параметр event_type должен быть строкой или значением перечисления EventType")
-        
-        if isinstance(event_type, EventType):
-            event_type = event_type.value
-        
-        mask = self._dataframe[LogColumnName.EVENT_TYPE.value].eq(event_type)
+            raise TypeError("Параметр event_type должен быть строкой")
+
+        mask = self._dataframe[LogColumnName.EVENT_TYPE].eq(event_type)
         return self._dataframe.loc[mask].copy()
 
     def get_alerts(self) -> pd.DataFrame:
         """Возвращает предупреждения Suricata."""
-        return self.get_events_by_type(EventType.ALERT.value)
+        return self.get_events_by_type(EventType.ALERT)
 
     def get_top_source_ips(self, limit: int = 5) -> dict[str, int]:
         """Возвращает наиболее частые IP-адреса источников."""
-        return self._get_top_values(LogColumnName.SOURCE_IP.value, limit)
+        return self._get_top_values(LogColumnName.SOURCE_IP, limit)
 
     def get_top_destination_ips(self, limit: int = 5) -> dict[str, int]:
         """Возвращает наиболее частые IP-адреса назначения."""
-        return self._get_top_values(LogColumnName.DESTINATION_IP.value, limit)
+        return self._get_top_values(LogColumnName.DESTINATION_IP, limit)
 
     def detect_dns_anomalies(self) -> dict[str, pd.DataFrame]:
         """Выявляет аномалии DNS-трафика и возвращает результаты всех детекторов."""
-        dns_df = self.get_events_by_type(EventType.DNS.value)
+        dns_df = self.get_events_by_type(EventType.DNS)
         return {
             "long_dns_names": self._detect_long_dns_names(dns_df),
             "high_entropy_domains": self._detect_high_entropy_domains(dns_df),
@@ -148,16 +151,16 @@ class SuricataLogAnalyzer:
     ) -> pd.DataFrame:
         """Отбирает самостоятельные DNS-сообщения v3 заданного направления."""
         cls._validate_dataframe(dataframe)
-        version = LogColumnName.DNS_VERSION.value
-        dns_type = LogColumnName.DNS_TYPE.value
+        version = LogColumnName.DNS_VERSION
+        dns_type = LogColumnName.DNS_TYPE
         if version not in dataframe or dns_type not in dataframe:
             return dataframe.iloc[:0]
 
         mask = dataframe[version].eq(3)
-        mask &= dataframe[dns_type].eq(message_type.value)
-        event_type = LogColumnName.EVENT_TYPE.value
+        mask &= dataframe[dns_type].eq(message_type)
+        event_type = LogColumnName.EVENT_TYPE
         if event_type in dataframe:
-            mask &= dataframe[event_type].eq(EventType.DNS.value)
+            mask &= dataframe[event_type].eq(EventType.DNS)
         return dataframe.loc[mask]
 
     @classmethod
@@ -184,7 +187,7 @@ class SuricataLogAnalyzer:
     def _prepare_dns_questions(cls, dataframe: pd.DataFrame) -> pd.DataFrame:
         """Разворачивает вопросы, сохраняя индекс и поля исходного события."""
         cls._validate_dataframe(dataframe)
-        queries_column = LogColumnName.DNS_QUERIES.value
+        queries_column = LogColumnName.DNS_QUERIES
         name_column = LogColumnName.DNS_RRNAME.value
         type_column = LogColumnName.DNS_RRTYPE.value
 
@@ -222,7 +225,7 @@ class SuricataLogAnalyzer:
         client_column: str,
     ) -> pd.DataFrame:
         """Отбирает сообщения с указанными временем и адресом клиента."""
-        timestamp = LogColumnName.TIMESTAMP.value
+        timestamp = LogColumnName.TIMESTAMP
         cls._validate_columns(messages, timestamp)
         if client_column not in messages:
             empty = messages.iloc[:0].copy()
@@ -231,11 +234,15 @@ class SuricataLogAnalyzer:
         if messages.empty:
             return messages
 
-        client_ips = messages[client_column]
-        valid_client = client_ips.map(
-            lambda ip: isinstance(ip, str) and bool(ip.strip()),
-        )
+        valid_client = cls._nonblank_strings(messages[client_column])
         return messages.loc[valid_client & messages[timestamp].notna()]
+
+    @staticmethod
+    def _nonblank_strings(values: pd.Series) -> pd.Series:
+        """Строит булеву маску непустых строк, включая категориальные столбцы."""
+        return values.map(
+            lambda value: isinstance(value, str) and bool(value.strip())
+        ).eq(True)
 
     @classmethod
     def _detect_long_dns_names(
@@ -247,7 +254,7 @@ class SuricataLogAnalyzer:
         cls._validate_integer("threshold", threshold)
         requests = cls._select_dns_messages(dataframe, DnsMessageType.REQUEST)
         questions = cls._prepare_dns_questions(requests)
-        lengths = questions[LogColumnName.DNS_RRNAME.value].str.len()
+        lengths = questions[LogColumnName.DNS_RRNAME].str.len()
         matches = lengths.ge(threshold)
         return questions.assign(domain_length=lengths).loc[matches]
 
@@ -278,7 +285,7 @@ class SuricataLogAnalyzer:
 
         requests = cls._select_dns_messages(dataframe, DnsMessageType.REQUEST)
         questions = cls._prepare_dns_questions(requests)
-        domains = questions[LogColumnName.DNS_RRNAME.value]
+        domains = questions[LogColumnName.DNS_RRNAME]
         labels = domains.str.split(".", n=1).str[0]
         entropies = labels.map(cls._calculate_entropy).astype("float64")
         return questions.assign(
@@ -325,17 +332,18 @@ class SuricataLogAnalyzer:
                 request_count=pd.Series(dtype="int64"),
             )
 
-        sorted_requests = requests[[client, timestamp]].sort_values(
-            [client, timestamp],
+        requests_at_timestamp = (
+            requests.groupby([client, timestamp], sort=True)
+            .size()
+            .reset_index(name="request_count")
         )
-        sorted_requests["request"] = 1
-        rolling = sorted_requests.groupby(client).rolling(
+        rolling = requests_at_timestamp.groupby(client).rolling(
             window=interval,
             on=timestamp,
             min_periods=1,
             closed="right",
         )
-        counts = rolling["request"].sum().reset_index(name="request_count")
+        counts = rolling["request_count"].sum().reset_index()
         counts["request_count"] = counts["request_count"].astype("int64")
         return counts.loc[counts["request_count"].ge(threshold)].copy()
 
@@ -356,16 +364,20 @@ class SuricataLogAnalyzer:
         domain = LogColumnName.DNS_RRNAME.value
         requests = cls._select_dns_messages(dataframe, DnsMessageType.REQUEST)
         requests = cls._timed_dns_rows(requests, client)
+        request_counts = (
+            requests.groupby([client, pd.Grouper(key=timestamp, freq=interval)])
+            .size()
+            .rename("request_count")
+        )
         questions = cls._prepare_dns_questions(requests)
 
         window_start = pd.Grouper(key=timestamp, freq=interval)
+        question_counts = questions.groupby([client, window_start]).agg(
+            question_count=(domain, "size"),
+            unique_domain_count=(domain, "nunique"),
+        )
         counts = (
-            questions.groupby([client, window_start])
-            .agg(
-                question_count=(domain, "size"),
-                unique_domain_count=(domain, "nunique"),
-            )
-            .reset_index()
+            request_counts.to_frame().join(question_counts, how="inner").reset_index()
         )
         counts["unique_domain_ratio"] = (
             counts["unique_domain_count"] / counts["question_count"]
@@ -404,7 +416,7 @@ class SuricataLogAnalyzer:
         ).map(lambda value: value.strip() if isinstance(value, str) else "")
         valid_responses = responses.assign(
             **{rcode: response_codes},
-            is_nxdomain=response_codes.eq(DnsResponseCode.NXDOMAIN.value),
+            is_nxdomain=response_codes.eq(DnsResponseCode.NXDOMAIN),
         ).loc[response_codes.ne("")]
 
         window_start = pd.Grouper(key=timestamp, freq=interval)
@@ -451,7 +463,6 @@ class SuricataLogAnalyzer:
         src_ip = LogColumnName.SOURCE_IP.value
         dns_rrname = LogColumnName.DNS_RRNAME.value
         requests = cls._select_dns_messages(dataframe, DnsMessageType.REQUEST)
-        cls._validate_columns(requests, timestamp)
         filtered_df = (
             cls._timed_dns_rows(requests, src_ip)
             .reset_index(drop=True)
@@ -501,37 +512,35 @@ class SuricataLogAnalyzer:
         dataframe: pd.DataFrame,
     ) -> pd.DataFrame:
         """Отбирает и подготавливает TCP-потоки для анализа."""
-        cls._validate_dataframe(dataframe=dataframe)
+        cls._validate_dataframe(dataframe)
         col_src_ip = LogColumnName.SOURCE_IP.value
         col_dest_ip = LogColumnName.DESTINATION_IP.value
         col_dest_port = LogColumnName.DESTINATION_PORT.value
-        col_event_type = LogColumnName.EVENT_TYPE.value
-        col_proto = LogColumnName.PROTOCOL.value
+        col_event_type = LogColumnName.EVENT_TYPE
+        col_proto = LogColumnName.PROTOCOL
         col_flow_start = LogColumnName.FLOW_START.value
 
         cls._validate_columns(dataframe, col_event_type)
-        mask = dataframe[col_event_type].eq(EventType.FLOW.value)
-        flow_df = dataframe.loc[mask].copy()
+        mask = dataframe[col_event_type].eq(EventType.FLOW)
+        flow_df = dataframe.loc[mask]
         if flow_df.empty:
-            return flow_df
+            return flow_df.copy()
 
         cls._validate_columns(flow_df, col_proto)
-        mask_tcp = flow_df[col_proto].eq("TCP")
-        tcp_df = flow_df.loc[mask_tcp].copy()
+        mask_tcp = flow_df[col_proto].eq(TransportProtocol.TCP)
+        tcp_df = flow_df.loc[mask_tcp]
         if tcp_df.empty:
-            return tcp_df
-            
+            return tcp_df.copy()
+
         cls._validate_columns(
             tcp_df, col_src_ip, col_dest_ip, col_dest_port, col_flow_start
         )
         tcp_df = tcp_df.dropna(
             subset=[col_src_ip, col_dest_ip, col_dest_port, col_flow_start]
         )
-        mask_ip = tcp_df[col_src_ip].str.strip().ne("") & tcp_df[
-            col_dest_ip
-        ].str.strip().ne("")
-        tcp_df = tcp_df.loc[mask_ip].copy()
-        return tcp_df
+        valid_source = cls._nonblank_strings(tcp_df[col_src_ip])
+        valid_destination = cls._nonblank_strings(tcp_df[col_dest_ip])
+        return tcp_df.loc[valid_source & valid_destination].copy()
 
     @classmethod
     def _detect_vertical_port_scan(

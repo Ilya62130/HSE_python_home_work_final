@@ -306,5 +306,37 @@ def test_normalize_reports_unsupported_legacy_dns_version(version):
             }
         ]
     )
-    with pytest.raises(ValueError):
+    with pytest.raises(
+        ValueError, match=rf"Неподдерживаемый формат EVE DNS v{version}.*EVE DNS v3"
+    ):
         Normalizer().normalize(raw)
+
+
+@pytest.mark.parametrize("direction", ["query", "answer"])
+def test_normalize_reports_legacy_dns_message_without_version(direction):
+    raw = pd.DataFrame(
+        [{"event_type": "dns", "dns": {"type": direction, "rrname": "example.test"}}]
+    )
+    with pytest.raises(ValueError, match=rf"EVE DNS v1/v2.*{direction}.*EVE DNS v3"):
+        Normalizer().normalize(raw)
+
+
+def test_normalize_limits_legacy_dns_validation_to_standalone_dns_events():
+    raw = pd.DataFrame(
+        [
+            {"event_type": "alert", "dns": {"type": "answer", "version": 1}},
+            {"event_type": "flow", "dns": {"type": "query", "version": 2}},
+            {"event_type": "alert", "dns": {"type": "query"}},
+            {"event_type": "dns", "dns": {"type": "request"}},
+            {"event_type": "dns", "dns": {"type": "request", "version": 4}},
+            {"event_type": "dns", "dns": {"type": "request", "version": 3}},
+        ],
+        dtype=object,
+    ).assign(src_ip="192.0.2.1", dest_ip="192.0.2.53")
+
+    result = Normalizer().normalize(raw)
+
+    assert result["dns.version"].tolist() == [1, 2, pd.NA, pd.NA, 4, 3]
+    assert result["dns_client_ip"].iloc[:-1].isna().all()
+    assert result["dns_client_ip"].iloc[-1] == "192.0.2.1"
+    assert result["dns_server_ip"].iloc[-1] == "192.0.2.53"

@@ -45,18 +45,24 @@ def test_get_events_by_type_and_get_alerts_return_independent_selections(event_f
     pd.testing.assert_frame_equal(analyzer.get_alerts(), event_frame.loc[[1]])
 
 
-def test_get_events_by_type_accepts_string_enum_member(event_frame):
+@pytest.mark.parametrize("dtype", ["object", "string", "str", "category"])
+def test_get_events_by_type_accepts_string_and_enum_member(event_frame, dtype):
+    event_frame["event_type"] = event_frame["event_type"].astype(dtype)
     analyzer = Analyzer(event_frame)
-    pd.testing.assert_frame_equal(
-        analyzer.get_events_by_type(EventType.DNS),
-        event_frame.loc[[0, 2]],
-    )
+    expected = event_frame.loc[[0, 2]]
+    for event_type in ("dns", EventType.DNS, EventType.DNS.value):
+        pd.testing.assert_frame_equal(analyzer.get_events_by_type(event_type), expected)
 
 
 def test_analyzer_returns_empty_selections_for_missing_events(event_frame):
     frame = event_frame.drop(index=1)
     analyzer = Analyzer(frame)
-    for selection in (analyzer.get_events_by_type(""), analyzer.get_alerts()):
+    for selection in (
+        analyzer.get_events_by_type(""),
+        analyzer.get_events_by_type("unknown"),
+        analyzer.get_events_by_type("DNS"),
+        analyzer.get_alerts(),
+    ):
         pd.testing.assert_frame_equal(selection, frame.iloc[:0])
 
 

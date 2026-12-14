@@ -4,4 +4,4 @@ from .analyzer import SuricataLogAnalyzer
 from .normalizer import SuricataLogNormalizer
 from .reader import SuricataLogReader
 
-__all__ = ["SuricataLogReader", "SuricataLogNormalizer", "SuricataLogAnalyzer"]
+__all__ = ["SuricataLogAnalyzer", "SuricataLogNormalizer", "SuricataLogReader"]

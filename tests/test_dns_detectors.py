@@ -221,6 +221,30 @@ def test_sliding_flood_collapses_equal_client_timestamps_and_counts_all_messages
     ]
 
 
+def test_sliding_flood_handles_simultaneous_requests_at_window_boundaries(dns_frame):
+    other_client = "192.0.2.20"
+    frame = dns_frame(
+        {"timestamp": 60},
+        {"timestamp": 0},
+        {"timestamp": 60, "src_ip": other_client},
+        {"timestamp": 1},
+        {"timestamp": 60},
+        {"timestamp": 0},
+        {"timestamp": 59, "src_ip": other_client},
+        {"timestamp": 60, "src_ip": other_client},
+        {"timestamp": 61},
+    )
+    result = Analyzer._detect_dns_flood_sliding_window(
+        frame, threshold=3, window="1min"
+    )
+    assert list(result.itertuples(index=False, name=None)) == [
+        ("192.0.2.10", pd.Timestamp(1, unit="s", tz="UTC"), 3),
+        ("192.0.2.10", pd.Timestamp(60, unit="s", tz="UTC"), 3),
+        ("192.0.2.10", pd.Timestamp(61, unit="s", tz="UTC"), 3),
+        (other_client, pd.Timestamp(60, unit="s", tz="UTC"), 3),
+    ]
+
+
 @pytest.mark.parametrize(
     ("min_domains", "ratio", "expected_times"),
     [(2, 0.5, [0, 60]), (2, 0.51, [60]), (3, 0.5, [])],
@@ -247,6 +271,7 @@ def test_dga_counts_normalized_unique_names_per_client_and_window(
         pd.Timestamp(time, unit="s", tz="UTC") for time in expected_times
     ]
     assert result["src_ip"].tolist() == ["192.0.2.10"] * len(expected_times)
+    assert result["request_count"].tolist() == [1] * len(expected_times)
     assert result["question_count"].tolist() == [
         4 if time == 0 else 2 for time in expected_times
     ]
@@ -271,6 +296,48 @@ def test_dga_reports_request_count_including_requests_without_questions(dns_fram
     }
     assert "request_count" in result.columns
     assert result["request_count"].tolist() == [2]
+
+
+def test_dga_joins_request_counts_by_client_and_window(dns_frame):
+    other_client = "192.0.2.20"
+    frame = dns_frame(
+        {"timestamp": 60, "dns.queries": []},
+        {},
+        {"src_ip": other_client, "dns.queries": []},
+        {"timestamp": 60},
+        {"src_ip": other_client},
+        {"src_ip": other_client, "dns.queries": [{"rrname": "-bad.test"}]},
+        {"timestamp": 60, "src_ip": other_client, "dns.queries": []},
+    )
+    result = Analyzer._detect_dns_dga(frame, min_unique_domains=1)
+    assert list(result.itertuples(index=False, name=None)) == [
+        ("192.0.2.10", pd.Timestamp(0, unit="s", tz="UTC"), 1, 1, 1, 1.0),
+        ("192.0.2.10", pd.Timestamp(60, unit="s", tz="UTC"), 2, 1, 1, 1.0),
+        (other_client, pd.Timestamp(0, unit="s", tz="UTC"), 3, 1, 1, 1.0),
+    ]
+
+
+@pytest.mark.parametrize("queries", [[], [{"rrname": "-bad.test"}], None])
+def test_dga_preserves_empty_result_schema_without_valid_questions(dns_frame, queries):
+    frame = dns_frame({"dns.queries": queries})
+    result = Analyzer._detect_dns_dga(frame, min_unique_domains=1)
+
+    assert result.empty
+    assert list(result) == [
+        "src_ip",
+        "timestamp",
+        "request_count",
+        "question_count",
+        "unique_domain_count",
+        "unique_domain_ratio",
+    ]
+    assert all(type(column) is str for column in result)
+    assert str(result["timestamp"].dt.tz) == "UTC"
+    assert all(
+        pd.api.types.is_integer_dtype(result[column])
+        for column in ("request_count", "question_count", "unique_domain_count")
+    )
+    assert pd.api.types.is_float_dtype(result["unique_domain_ratio"])
 
 
 @pytest.mark.parametrize(

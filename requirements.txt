@@ -1,8 +1,8 @@
 requests
-pandas>=2.0
-numpy>=1.21.6
+pandas>=3.1.1
+numpy>=2.5.4
 matplotlib
 seaborn
 pandas-stubs
-ruff>=0.9
+ruff>=0.17.7
 pytest

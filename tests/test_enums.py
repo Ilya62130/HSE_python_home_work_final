@@ -1,9 +1,17 @@
 import json
+from enum import StrEnum
 
+import pandas as pd
 import pytest
 
 import suricata
-from enums import DnsMessageType, DnsResponseCode, EventType, LogColumnName
+from enums import (
+    DnsMessageType,
+    DnsResponseCode,
+    EventType,
+    LogColumnName,
+    TransportProtocol,
+)
 from suricata.analyzer import SuricataLogAnalyzer
 from suricata.normalizer import SuricataLogNormalizer
 from suricata.reader import SuricataLogReader
@@ -24,6 +32,7 @@ from suricata.reader import SuricataLogReader
                 "FILEINFO": "fileinfo",
             },
         ),
+        (TransportProtocol, {"TCP": "TCP", "UDP": "UDP"}),
         (DnsMessageType, {"REQUEST": "request", "RESPONSE": "response"}),
         (
             DnsResponseCode,
@@ -83,13 +92,32 @@ from suricata.reader import SuricataLogReader
     ],
 )
 def test_eve_enum_members_are_string_values(enum, members):
+    assert issubclass(enum, StrEnum)
     assert {name: member.value for name, member in enum.__members__.items()} == members
     for name, value in members.items():
         member = enum[name]
         assert isinstance(member, str)
         assert member == value
+        assert str(member) == f"{member}" == value
+        assert type(member.value) is str
+        assert {member: name}[value] == name
         assert enum(value) is member
         assert json.loads(json.dumps(member)) == value
+        assert json.loads(json.dumps({member: member})) == {value: value}
+
+
+@pytest.mark.parametrize("dtype", ["object", "string", "str", "category"])
+def test_pandas_looks_up_existing_columns_and_compares_enum_values(dtype):
+    column = LogColumnName.EVENT_TYPE
+    member = EventType.DNS
+    raw = pd.Series(["dns", "alert", None], dtype=dtype)
+    frame = pd.DataFrame({column.value: raw})
+
+    pd.testing.assert_series_equal(frame[column], frame.loc[:, column.value])
+    mask = frame[column].eq(member)
+    pd.testing.assert_series_equal(mask, frame[column.value].eq(member.value))
+    assert frame.loc[mask, column].tolist() == ["dns"]
+    assert frame[column].value_counts().get(member) == 1
 
 
 def test_suricata_package_exports_public_classes():

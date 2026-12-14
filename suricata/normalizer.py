@@ -1,7 +1,7 @@
 """Нормализация событий журнала Suricata."""
 
 from copy import deepcopy
-from typing import Any
+from typing import Any, ClassVar
 
 import numpy as np
 import pandas as pd
@@ -12,7 +12,7 @@ from enums import DnsMessageType, EventType, LogColumnName
 class SuricataLogNormalizer:
     """Подготавливает события журнала Suricata к анализу."""
 
-    COLUMN_DTYPES: dict[str, str] = {
+    COLUMN_DTYPES: ClassVar[dict[str, str]] = {
         LogColumnName.FLOW_ID.value: "UInt64",
         LogColumnName.TX_ID.value: "UInt64",
         LogColumnName.SOURCE_PORT.value: "UInt16",
@@ -38,6 +38,7 @@ class SuricataLogNormalizer:
         flattened = self._flatten_events(dataframe)
         normalized_df = flattened.dropna(axis=1, how="all").copy()
         self._normalize_data_types(normalized_df)
+        self._validate_dns_version(normalized_df)
         self._normalize_string_columns(normalized_df)
         self._normalize_timestamp(normalized_df)
         self._normalize_dns_endpoints(normalized_df)
@@ -111,6 +112,34 @@ class SuricataLogNormalizer:
             )
 
     @staticmethod
+    def _validate_dns_version(dataframe: pd.DataFrame) -> None:
+        """Отклоняет события DNS в устаревшем формате v1 или v2."""
+        event_type = LogColumnName.EVENT_TYPE.value
+        version = LogColumnName.DNS_VERSION.value
+        message_type = LogColumnName.DNS_TYPE.value
+        fields = dataframe.reindex(columns=[event_type, version, message_type])
+        is_dns = fields[event_type].eq(EventType.DNS)
+        versions = fields[version]
+        legacy_versions = versions[is_dns & versions.isin((1, 2))]
+        if not legacy_versions.empty:
+            raise ValueError(
+                f"Неподдерживаемый формат EVE DNS v{legacy_versions.iloc[0]}. "
+                "Требуется EVE DNS v3."
+            )
+
+        # У старых DNS-сообщений поле version может отсутствовать.
+        directions = fields[message_type]
+        legacy_directions = directions[
+            is_dns & versions.isna() & directions.isin(("query", "answer"))
+        ]
+        if not legacy_directions.empty:
+            raise ValueError(
+                "Неподдерживаемый формат EVE DNS v1/v2 "
+                f"(dns.type={legacy_directions.iloc[0]!r}, без dns.version). "
+                "Требуется EVE DNS v3."
+            )
+
+    @staticmethod
     def _normalize_string_columns(dataframe: pd.DataFrame) -> None:
         """Преобразует строковые столбцы в тип string."""
         for column in dataframe.select_dtypes(include=["object"]).columns:
@@ -168,12 +197,11 @@ class SuricataLogNormalizer:
             dns_type,
         ]
         fields = dataframe.reindex(columns=columns)
-        is_dns_v3 = fields[event_type].eq(EventType.DNS.value)
+        is_dns_v3 = fields[event_type].eq(EventType.DNS)
         is_dns_v3 &= fields[dns_version].eq(3)
         message_type = fields[dns_type]
-        is_request = is_dns_v3 & message_type.eq(DnsMessageType.REQUEST.value)
-        response_type = DnsMessageType.RESPONSE.value
-        is_response = is_dns_v3 & message_type.eq(response_type)
+        is_request = is_dns_v3 & message_type.eq(DnsMessageType.REQUEST)
+        is_response = is_dns_v3 & message_type.eq(DnsMessageType.RESPONSE)
         source = fields[source_ip].map(
             lambda ip: ip if isinstance(ip, str) and ip.strip() else pd.NA,
         )

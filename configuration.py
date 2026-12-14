@@ -53,9 +53,7 @@ class Configuration:
         config = ConfigParser()
 
         if not config.read(config_path, encoding="utf-8"):
-            raise FileNotFoundError(
-                f"Не найден файл конфигурации: {config_path}"
-            )
+            raise FileNotFoundError(f"Не найден файл конфигурации: {config_path}")
 
         virustotal = VirusTotalConfiguration(
             api_key=config.get("virustotal", "API_KEY_VIRUS_TOTAL"),
@@ -71,7 +69,8 @@ class Configuration:
             url_cve_audit=config.get("vulners", "URL_CVE_AUDIT_VULNERS"),
             url_cves_audit=config.get("vulners", "URL_CVES_AUDIT_VULNERS"),
             url_software_audit=config.get(
-                "vulners", "URL_SOFTWARE_AUDIT_VULNERS",
+                "vulners",
+                "URL_SOFTWARE_AUDIT_VULNERS",
             ),
             url_host_audit=config.get("vulners", "URL_HOST_AUDIT_VULNERS"),
         )

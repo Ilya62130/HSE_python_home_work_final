@@ -1,9 +1,9 @@
-"""Имена столбцов, типы событий и коды DNS в журнале EVE."""
+"""Имена столбцов, типы событий, протоколы и коды DNS в журнале EVE."""
 
-from enum import Enum
+from enum import StrEnum
 
 
-class LogColumnName(str, Enum):
+class LogColumnName(StrEnum):
     """Перечисляет имена используемых столбцов журнала Suricata."""
 
     TIMESTAMP = "timestamp"
@@ -49,7 +49,7 @@ class LogColumnName(str, Enum):
     DNS_RRTYPE = "dns.rrtype"
 
 
-class EventType(str, Enum):
+class EventType(StrEnum):
     """Перечисляет типы событий журнала Suricata."""
 
     ALERT = "alert"
@@ -61,14 +61,21 @@ class EventType(str, Enum):
     FILEINFO = "fileinfo"
 
 
-class DnsMessageType(str, Enum):
+class TransportProtocol(StrEnum):
+    """Перечисляет транспортные протоколы, используемые при анализе EVE."""
+
+    TCP = "TCP"
+    UDP = "UDP"
+
+
+class DnsMessageType(StrEnum):
     """Перечисляет типы DNS-сообщений в EVE DNS v3."""
 
     REQUEST = "request"
     RESPONSE = "response"
 
 
-class DnsResponseCode(str, Enum):
+class DnsResponseCode(StrEnum):
     """Перечисляет основные коды ответов DNS."""
 
     NOERROR = "NOERROR"

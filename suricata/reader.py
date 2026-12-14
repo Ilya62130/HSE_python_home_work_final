@@ -33,7 +33,7 @@ class SuricataLogReader:
         if self.is_empty:
             return []
 
-        column_name = LogColumnName.EVENT_TYPE.value
+        column_name = LogColumnName.EVENT_TYPE
 
         if column_name not in self.columns:
             raise KeyError(f"Столбец '{column_name}' отсутствует в журнале Suricata")
@@ -110,7 +110,8 @@ class SuricataLogReader:
                     raise ValueError(f"{location}: {error}") from error
 
                 if not isinstance(event, dict):
-                    raise ValueError(f"{location}: ожидается объект JSON")
+                    # Некорректная запись журнала — ошибка входных данных.
+                    raise ValueError(f"{location}: ожидается объект JSON")  # noqa: TRY004
                 events.append(event)
 
         return pd.DataFrame(events, dtype=object)

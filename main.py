@@ -18,14 +18,15 @@ def main() -> None:
     normalizer = SuricataLogNormalizer()
     dataframe = normalizer.normalize(reader.dataframe_log_copy)
     analyzer = SuricataLogAnalyzer(dataframe)
-    dns_events = analyzer.get_events_by_type(EventType.DNS.value)
+    dns_events = analyzer.get_events_by_type(EventType.DNS)
     dns_types = dns_events.get(
-        LogColumnName.DNS_TYPE.value, pd.Series(dtype="string"),
+        LogColumnName.DNS_TYPE,
+        pd.Series(dtype="string"),
     ).value_counts()
 
     print(f"Всего событий: {reader.event_count}")
-    print(f"DNS-запросов: {dns_types.get(DnsMessageType.REQUEST.value, 0)}")
-    print(f"DNS-ответов: {dns_types.get(DnsMessageType.RESPONSE.value, 0)}")
+    print(f"DNS-запросов: {dns_types.get(DnsMessageType.REQUEST, 0)}")
+    print(f"DNS-ответов: {dns_types.get(DnsMessageType.RESPONSE, 0)}")
 
     domain_columns = [
         LogColumnName.TIMESTAMP.value,
