@@ -33,10 +33,14 @@ class SuricataLogAnalyzer:
         event_types = self._dataframe[LogColumnName.EVENT_TYPE.value]
         return event_types.value_counts().to_dict()
 
-    def get_events_by_type(self, event_type: str) -> pd.DataFrame:
+    def get_events_by_type(self, event_type: str | EventType) -> pd.DataFrame:
         """Возвращает события указанного типа."""
         if not isinstance(event_type, str):
-            raise TypeError("Параметр event_type должен быть строкой")
+            raise TypeError("Параметр event_type должен быть строкой или значением перечисления EventType")
+        
+        if isinstance(event_type, EventType):
+            event_type = event_type.value
+        
         mask = self._dataframe[LogColumnName.EVENT_TYPE.value].eq(event_type)
         return self._dataframe.loc[mask].copy()
 
