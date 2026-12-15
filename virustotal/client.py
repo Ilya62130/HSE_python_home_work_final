@@ -3,10 +3,14 @@
 import math
 import idna
 import ipaddress
+import logging
 import requests
 
 from configuration import VirusTotalConfiguration
+from typing import Any
+from urllib.parse import urlsplit
 
+logger = logging.getLogger(__name__)
 
 class VirusTotalClient:
     """Клиент для взаимодействия с VirusTotal API v3."""
@@ -82,5 +86,100 @@ class VirusTotalClient:
         
             
         return normalized_domain
+       
         
+    @staticmethod
+    def _validate_hash(file_hash: str) -> str:
+        """Проверяет и нормализует хеш файла."""
         
+        if not isinstance(file_hash, str):
+            raise TypeError("Хеш файла должен быть строкой.")
+        file_hash = file_hash.strip()
+        if not file_hash:
+            raise ValueError("В качестве хеша файла получена пустая строка.")
+        file_hash = file_hash.lower()
+        if len(file_hash) not in (32, 40, 64):
+            raise ValueError(
+                "Длина хеша должна составлять 32 (MD5), "
+                "40 (SHA-1) или 64 (SHA-256) символа."
+            )
+        if not all(char in "0123456789abcdef" for char in file_hash):
+            raise ValueError("Хеш должен содержать только шестнадцатеричные символы.")
+        return file_hash
+    
+    def _request(self, url: str) -> dict[str, Any] | None:
+        """Выполняет GET-запрос к VirusTotal API v3."""
+        if not isinstance(url, str):
+            raise TypeError("url должен быть строкой.")
+        url = url.strip()
+        if not url:
+            raise ValueError("В качестве url передана пустая строка.")
+        
+        parsed_url = urlsplit(url)
+        if parsed_url.scheme != "https":
+            raise ValueError("URL должен использовать протокол HTTPS.")
+
+        if parsed_url.hostname != "www.virustotal.com":
+            raise ValueError("URL должен принадлежать www.virustotal.com.")
+        if parsed_url.port not in (None, 443):
+            raise ValueError("URL содержит недопустимый порт.")
+        if parsed_url.username is not None:
+            raise ValueError("URL содержит имя пользователя.")
+
+        if parsed_url.password is not None:
+            raise ValueError("URL содержит пароль пользователя.")
+        if not parsed_url.path.startswith("/api/v3/"):
+            raise ValueError("Путь URL должен начинаться с /api/v3/.")
+        
+        try:
+            response = self._session.get(
+                url,
+                timeout=self._timeout,
+                allow_redirects=False,
+            )
+        except requests.exceptions.Timeout:
+            logger.error("Превышено время ожидания ответа VirusTotal.")    
+            raise
+        except requests.exceptions.ConnectionError:
+            logger.error("Ошибка подключения к VirusTotal.")
+            raise
+        except requests.exceptions.RequestException:
+            logger.error("Ошибка при выполнении HTTP-запроса к VirusTotal.")
+            raise
+        if response.status_code == 404:
+            logger.warning("Объект не найден в базе VirusTotal.")
+            return None
+        try:
+            response.raise_for_status()
+        except requests.exceptions.HTTPError:
+            if response.status_code == 429:
+                logger.warning("Превышена квота или частота запросов к VirusTotal.")
+            else:
+                logger.error(
+                    "VirusTotal вернул HTTP-ошибку: %s.",
+                    response.status_code,
+                )
+            raise
+        if response.status_code != 200:
+            logger.error("Неожиданный HTTP-код: %s.", response.status_code)
+            raise requests.exceptions.HTTPError(
+                f"Неожиданный HTTP-код: {response.status_code}",
+                response=response,
+            )
+        try:
+            payload = response.json()
+        except requests.exceptions.JSONDecodeError:
+            logger.error("Не удалось декодировать json полученный от VirusTotal.")
+            raise
+        if not isinstance(payload, dict):
+            logger.error("VirusTotal вернул JSON неожиданной структуры.")
+            raise ValueError("Ответ VirusTotal должен содержать JSON-объект.")
+
+        if not isinstance(payload.get("data"), dict):
+            logger.error("В ответе VirusTotal отсутствует корректный объект data.")
+            raise ValueError("Поле data должно быть словарём.")
+
+        if not isinstance(payload["data"].get("attributes"), dict):
+            logger.error("В ответе VirusTotal отсутствует корректный объект attributes.")
+            raise ValueError("Поле attributes должно быть словарём.")
+        return payload
