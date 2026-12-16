@@ -9,6 +9,8 @@ import requests
 from configuration import VirusTotalConfiguration
 from typing import Any
 from urllib.parse import urlsplit
+from typing import Self
+from types import TracebackType
 
 logger = logging.getLogger(__name__)
 
@@ -183,3 +185,44 @@ class VirusTotalClient:
             logger.error("В ответе VirusTotal отсутствует корректный объект attributes.")
             raise ValueError("Поле attributes должно быть словарём.")
         return payload
+    
+    def get_ip_report(self, ip: str) -> dict[str, Any] | None:
+        """Получает отчёт VirusTotal об IP-адресе."""
+        normalized_ip = self._validate_ip(ip)
+        url_ip = self._configuration.url_ip.rstrip("/")
+        full_url = f"{url_ip}/{normalized_ip}"
+        return self._request(full_url)
+    
+    def get_domain_report(self, domain: str) -> dict[str, Any] | None:
+        """Получает отчёт VirusTotal о доменном имени."""
+        normalized_domain = self._validate_domain(domain)
+        url_domain = self._configuration.url_domain.rstrip("/")
+        full_url = f"{url_domain}/{normalized_domain}"
+        return self._request(full_url)
+    
+    def get_file_report(self, file_hash: str) -> dict[str, Any] | None:
+        """Получает отчёт VirusTotal о файле по его хешу."""
+        normalized_hash = self._validate_hash(file_hash)
+        url_hash = self._configuration.url_hash.rstrip("/")
+        full_url = f"{url_hash}/{normalized_hash}"
+        return self._request(full_url)
+    
+    def close(self) -> None:
+        """Закрывает HTTP-сессию клиента VirusTotal."""
+        logger.debug("Закрытие сессии.")
+        self._session.close()
+    
+    def __enter__(self) -> Self:
+        """Возвращает экземпляр клиента для контекстного менеджера."""
+        return self
+    
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc_value: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None:
+        """Закрывает HTTP-сессию при выходе из контекстного менеджера."""
+        self.close()
+        
+        
