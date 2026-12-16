@@ -2,9 +2,15 @@
 name = "hse-python-homework-final"
 version = "0.1.0"
 requires-python = ">=3.15"
+dependencies = [
+    "idna>=3.20",
+    "numpy>=2.5.4",
+    "pandas>=3.1.1",
+    "requests",
+]
 
 [tool.setuptools]
-packages = ["suricata"]
+packages = ["suricata", "virustotal"]
 py-modules = ["configuration", "enums", "main"]
 
 [tool.ruff]

@@ -16,6 +16,7 @@ from virustotal.client import VirusTotalClient
 
 API = "https://www.virustotal.com/api/v3"
 REPORT_URL = f"{API}/domains/example.test"
+NOT_FOUND = b'{"error":{"code":"NotFoundError"}}'
 API_KEY = "fixture-only-vt-key-64d528"
 PRIVATE_MARKER = "fixture-only-private-value-a67d5b"
 LOGGER = "virustotal.client"
@@ -167,14 +168,20 @@ def test_constructor_accepts_unpadded_api_key(vt_configuration, session_factory)
         pytest.param("fake\x00key", ValueError, id="nul"),
         pytest.param("fake\x7fkey", ValueError, id="del"),
         pytest.param("fake\u2603key", ValueError, id="non-latin-1"),
+        pytest.param("fake key", ValueError, id="interior-space"),
+        pytest.param("\tfake-key", ValueError, id="leading-tab"),
+        pytest.param("fake-key\n", ValueError, id="trailing-line-feed"),
+        pytest.param("clé", ValueError, id="non-ascii-latin-1"),
     ],
 )
 def test_constructor_rejects_invalid_api_key(
     vt_configuration, session_factory, key, error
 ):
     config = replace(vt_configuration, api_key=key)
-    with pytest.raises(error):
+    with pytest.raises(error) as caught:
         VirusTotalClient(config)
+    if key and isinstance(key, str):
+        assert key not in str(caught.value)
     assert config.api_key == key
     session_factory.assert_not_called()
 
@@ -386,7 +393,7 @@ def test_validate_hash_rejects_empty_or_non_ascii_hex(value):
     ("raw_url", "expected_url"),
     [
         (REPORT_URL, REPORT_URL),
-        (f" \t{REPORT_URL} \n", REPORT_URL),
+        (REPORT_URL.replace("https://www", "HTTPS://WWW"), REPORT_URL),
         (
             "https://www.virustotal.com:443/api/v3/domains/example.test",
             "https://www.virustotal.com:443/api/v3/domains/example.test",
@@ -410,6 +417,13 @@ def test_request_returns_full_payload_and_passes_get_options(
     [
         ("", ValueError),
         (" \t ", ValueError),
+        (f" \t{REPORT_URL} \n", ValueError),
+        (f"{REPORT_URL}?", ValueError),
+        (f"{REPORT_URL}#", ValueError),
+        (f"{API}/domains//example.test", ValueError),
+        (f"{API}/domains/example.test/", ValueError),
+        (f"{API}/domains/.", ValueError),
+        (f"{API}/unknown/example.test", ValueError),
         (None, TypeError),
         (3, TypeError),
         (True, TypeError),
@@ -468,6 +482,20 @@ def test_requests_preparation_keeps_official_origin(client, url, expected_path):
     )
     assert prepared.path_url == expected_path
     assert prepared.headers["x-apikey"] == API_KEY
+    if url != REPORT_URL:
+        with pytest.raises(ValueError):
+            client._request(url)
+    client._session.get.assert_not_called()
+
+
+def test_request_rejects_url_changed_by_requests_before_get(client, monkeypatch):
+    prepared = requests.Request("GET", REPORT_URL).prepare()
+    prepared.url = f"{API}/domains/another.test"
+    monkeypatch.setattr(requests.Request, "prepare", Mock(return_value=prepared))
+
+    with pytest.raises(ValueError, match="подготовке запроса"):
+        client._request(REPORT_URL)
+
     client._session.get.assert_not_called()
 
 
@@ -521,6 +549,32 @@ def test_real_requests_session_does_not_dispatch_redirect(
     assert response.history == []
 
 
+def test_real_requests_preserves_environment_proxy_and_ca_configuration(
+    monkeypatch, vt_configuration, tmp_path
+):
+    proxy = "http://proxy.example.test:8080"
+    ca_bundle = tmp_path / "synthetic-ca.pem"
+    for variable in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY"):
+        monkeypatch.delenv(variable, raising=False)
+        monkeypatch.delenv(variable.lower(), raising=False)
+    monkeypatch.setenv("HTTPS_PROXY", proxy)
+    monkeypatch.setenv("NO_PROXY", "unrelated.example.test")
+    monkeypatch.setenv("REQUESTS_CA_BUNDLE", str(ca_bundle))
+    monkeypatch.setattr(requests.sessions, "get_netrc_auth", Mock(return_value=None))
+    send = Mock(return_value=http_response(404, NOT_FOUND))
+    monkeypatch.setattr(requests.adapters.HTTPAdapter, "send", send)
+
+    with VirusTotalClient(vt_configuration) as client:
+        assert client.get_domain_report("example.test") is None
+
+    send.assert_called_once()
+    prepared = send.call_args.args[0]
+    assert prepared.url == REPORT_URL
+    assert prepared.headers["x-apikey"] == API_KEY
+    assert send.call_args.kwargs["proxies"]["https"] == proxy
+    assert str(send.call_args.kwargs["verify"]) == str(ca_bundle)
+
+
 @pytest.mark.parametrize(
     "status",
     [
@@ -551,19 +605,21 @@ def test_real_requests_session_does_not_dispatch_redirect(
     ],
 )
 def test_request_raises_http_error_without_decoding_or_retry(client, status, caplog):
-    url = f"{REPORT_URL}?fixture={PRIVATE_MARKER}"
-    response = http_response(status, b"not JSON", url=url)
+    response = http_response(
+        status, b"not JSON", url=f"{REPORT_URL}?fixture={PRIVATE_MARKER}"
+    )
+    response.reason = f"x-apikey={API_KEY}"
     response.json = Mock(wraps=response.json)
-    response.raise_for_status = Mock(wraps=response.raise_for_status)
     stub_get(client._session, response)
     with pytest.raises(http_errors.HTTPError) as caught:
-        client._request(url)
+        client._request(REPORT_URL)
     assert caught.value.response is response
     assert caught.value.response.status_code == status
+    for secret in (API_KEY, PRIVATE_MARKER, "x-apikey"):
+        assert secret not in str(caught.value)
     response.json.assert_not_called()
-    response.raise_for_status.assert_called_once_with()
     client._session.get.assert_called_once_with(
-        url, timeout=1.25, allow_redirects=False
+        REPORT_URL, timeout=1.25, allow_redirects=False
     )
     if status == 429:
         assert_client_log(caplog, logging.WARNING, "квот")
@@ -591,14 +647,20 @@ def test_request_returns_none_for_documented_not_found(client, caplog):
         pytest.param(b"", id="no-body"),
         pytest.param(b"<html>not an API response</html>", id="html"),
         pytest.param(b'{"error":{"code":"BadRequestError"}}', id="other-api-code"),
+        pytest.param(b'{"error":', id="invalid-json"),
+        pytest.param(b'["NotFoundError"]', id="non-object"),
+        pytest.param(b'{"code":"NotFoundError"}', id="no-error-object"),
+        pytest.param(b'{"error":"NotFoundError"}', id="non-object-error"),
+        pytest.param(b'{"error":{"code":["NotFoundError"]}}', id="nonstring-code"),
     ],
 )
-def test_request_does_not_treat_unverified_404_as_missing_object(client, body):
+def test_request_does_not_treat_unverified_404_as_missing_object(client, body, caplog):
     response = http_response(404, body)
     stub_get(client._session, response)
     with pytest.raises(http_errors.HTTPError) as caught:
         client._request(REPORT_URL)
     assert caught.value.response is response
+    assert_client_log(caplog, logging.ERROR, "404")
     client._session.get.assert_called_once()
 
 
@@ -622,10 +684,23 @@ def test_request_reraises_original_network_error(
     with pytest.raises(error_type) as caught:
         client._request(REPORT_URL)
     assert caught.value is error
+    for secret in (API_KEY, PRIVATE_MARKER, "x-apikey"):
+        assert secret not in str(caught.value)
     client._session.get.assert_called_once_with(
         REPORT_URL, timeout=1.25, allow_redirects=False
     )
     assert_client_log(caplog, logging.ERROR, message_fragment)
+
+
+def test_request_preserves_network_error_message_without_api_key(client):
+    error = http_errors.ReadTimeout("Synthetic timeout")
+    client._session.get.side_effect = error
+
+    with pytest.raises(http_errors.ReadTimeout, match="Synthetic timeout") as caught:
+        client._request(REPORT_URL)
+
+    assert caught.value is error
+    client._session.get.assert_called_once()
 
 
 @pytest.mark.parametrize(
@@ -688,6 +763,10 @@ def test_request_returns_original_dictionary_with_empty_attributes(
         pytest.param({"id": "example.test"}, id="missing-type"),
         pytest.param({"id": [], "type": "domain"}, id="nonstring-id"),
         pytest.param({"id": "example.test", "type": None}, id="nonstring-type"),
+        pytest.param({"id": "", "type": "domain"}, id="empty-id"),
+        pytest.param({"id": " \t ", "type": "domain"}, id="blank-id"),
+        pytest.param({"id": "example.test", "type": ""}, id="empty-type"),
+        pytest.param({"id": "example.test", "type": "file"}, id="wrong-type"),
     ],
 )
 def test_request_rejects_invalid_report_descriptor(client, descriptor):
@@ -695,6 +774,23 @@ def test_request_rejects_invalid_report_descriptor(client, descriptor):
     stub_get(client._session, http_response(body=body))
     with pytest.raises(ValueError):
         client._request(REPORT_URL)
+
+
+@pytest.mark.parametrize(
+    ("method", "indicator", "object_id", "object_type"),
+    [
+        ("get_ip_report", "2001:db8::1", "2001:db8::1", "ip_address"),
+        ("get_file_report", "ab" * 16, "cd" * 32, "file"),
+        ("get_file_report", "ab" * 20, "cd" * 32, "file"),
+    ],
+    ids=["ipv6", "md5-to-sha256", "sha1-to-sha256"],
+)
+def test_public_methods_accept_report_descriptor(
+    client, method, indicator, object_id, object_type
+):
+    payload = {"data": {"type": object_type, "id": object_id, "attributes": {}}}
+    stub_get(client._session, http_response(body=json.dumps(payload).encode("utf-8")))
+    assert getattr(client, method)(indicator) == payload
 
 
 @pytest.mark.parametrize(
@@ -747,7 +843,7 @@ def test_public_methods_use_the_correct_validator_and_configured_endpoint(
 def test_public_methods_use_normalized_values(
     client, method, raw_value, collection, normalized
 ):
-    stub_get(client._session, http_response(404))
+    stub_get(client._session, http_response(404, NOT_FOUND))
     assert getattr(client, method)(raw_value) is None
     client._session.get.assert_called_once_with(
         f"{API}/{collection}/{normalized}", timeout=1.25, allow_redirects=False
@@ -779,7 +875,7 @@ def test_get_ip_report_rejects_interface_scope_before_get(client):
     "address", ["10.0.0.1", "127.0.0.1", "169.254.0.1", "240.0.0.1"]
 )
 def test_nonpublic_ip_filtering_is_not_applied_by_client(client, address):
-    stub_get(client._session, http_response(404))
+    stub_get(client._session, http_response(404, NOT_FOUND))
     assert client.get_ip_report(address) is None
     client._session.get.assert_called_once_with(
         f"{API}/ip_addresses/{address}", timeout=1.25, allow_redirects=False
@@ -806,6 +902,14 @@ def test_nonpublic_ip_filtering_is_not_applied_by_client(client, address):
         ("query", ValueError),
         ("fragment", ValueError),
         ("other-collection", ValueError),
+        ("leading-space", ValueError),
+        ("http", ValueError),
+        ("other-host", ValueError),
+        ("other-port", ValueError),
+        ("user-info", ValueError),
+        ("control", ValueError),
+        ("backslash", ValueError),
+        ("extra-segment", ValueError),
     ],
 )
 def test_public_methods_reject_bad_configured_endpoint_before_get(
@@ -829,6 +933,14 @@ def test_public_methods_reject_bad_configured_endpoint_before_get(
         "query": f"{API}/{collection}?view=brief",
         "fragment": f"{API}/{collection}#section",
         "other-collection": f"{API}/{other_collection}",
+        "leading-space": f" {API}/{collection}",
+        "http": f"http://www.virustotal.com/api/v3/{collection}",
+        "other-host": f"https://example.test/api/v3/{collection}",
+        "other-port": f"https://www.virustotal.com:8443/api/v3/{collection}",
+        "user-info": f"https://visitor@www.virustotal.com/api/v3/{collection}",
+        "control": f"{API}/{collection}\n/",
+        "backslash": f"{API}/{collection}\\",
+        "extra-segment": f"{API}/{collection}/example.test",
     }[kind]
     config = replace(vt_configuration, **{field: endpoint})
     client = VirusTotalClient(config)
