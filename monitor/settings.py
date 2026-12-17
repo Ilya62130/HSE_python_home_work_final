@@ -48,7 +48,7 @@ class Budget(Strict):
 
 
 class Visualization(Strict):
-    theme: Literal["light", "dark"] = "light"
+    theme: Literal["light", "dark"] = "dark"
     dpi: int = Field(default=300, ge=72, le=600)
     language: Literal["ru"] = "ru"
 

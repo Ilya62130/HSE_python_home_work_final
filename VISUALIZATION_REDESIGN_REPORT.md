@@ -1,8 +1,10 @@
 # SuricataLogAnalyzer · визуальная приёмка
 
-**[Открыть автономную галерею](output/visualization-review/index.html)** · [Сравнить риск](output/visualization-review/extended/compare/risk.png) · [Сравнить активность по минутам](output/visualization-review/training/compare/timeline.png)
+> Владелец согласовал тёмную тему. Теперь все графики по умолчанию используют dark. Для светлого фона задайте `visualization.theme` равным `light`. Ниже приведены результаты исходного сравнения обеих тем до переключения настроек.
 
-Все 14 графиков обновлены. На четырёх наборах проверены 56 пар исходных и новых таблиц частот. Значения совпали во всех случаях. Регрессия завершилась успешно, 880 тестов прошли. Следующий шаг — визуальная приёмка владельцем.
+**Автономная галерея (`output/visualization-review/index.html`)** · Сравнить риск (`output/visualization-review/extended/compare/risk.png`) · Сравнить активность по минутам (`output/visualization-review/training/compare/timeline.png`)
+
+Все 14 графиков обновлены. На четырёх наборах проверены 56 пар исходных и новых таблиц частот. Значения совпали во всех случаях. Регрессия завершилась успешно, 880 тестов прошли. Владелец выбрал тёмную тему.
 
 Ветка `feature/seaborn-visualization-redesign` создана от `38ba379ecb94c40578df1db11c5de8fdf4182501`. Перед началом работ подтверждены слияние PR № 1 и совпадение master с origin/master. Изменения этого этапа сохранены локально.
 
@@ -10,28 +12,28 @@
 
 В каждой строке галереи слева исходная версия, в центре светлая тема, справа тёмная. Нажмите на изображение для увеличения, затем Esc для возврата. В граничных сценариях показаны две новые темы. Все 184 изображения встроены в HTML, поэтому для просмотра можно перенести один index.html без остальных файлов.
 
-Ссылки на PNG в таблице рассчитаны на локальный каталог `output/visualization-review/` или распакованный комплект приёмки. Этот каталог исключён из Git. В чистом клоне без комплекта доступны [пример событий](reports/events.png) и [пример риска](reports/risk.png).
+Путь к файлу сравнения составляется по схеме `<набор>/compare/<файл>` внутри локального каталога `output/visualization-review/` после распаковки комплекта приёмки. Этот каталог исключён из Git. В чистом клоне доступны [пример событий](reports/events.png) и [пример риска](reports/risk.png).
 
 ## Инвентаризация и сравнения
 
-В столбцах с числом событий представлены учебные журналы. Для Academic Demo полный комплект построен из того же снимка специально для ревью. Обычная команда демонстрации по-прежнему создаёт два PNG.
+Каталоги наборов — `training` (15 866 событий), `threat_intelligence` (50 000), `demo` (Academic) и `extended` (Extended). Для Academic Demo полный комплект построен из того же снимка специально для ревью. Обычная команда демонстрации по-прежнему создаёт два PNG.
 
-| Файл | Как читать обновлённый график | 15 866 | 50 000 | Academic | Extended |
-|---|---|---|---|---|---|
-| events.png | Типы событий отсортированы по частоте. Числа вынесены за горизонтальные полосы. | [PNG](output/visualization-review/training/compare/events.png) | [PNG](output/visualization-review/threat_intelligence/compare/events.png) | [PNG](output/visualization-review/demo/compare/events.png) | [PNG](output/visualization-review/extended/compare/events.png) |
-| risk.png | Фиксированный порядок и цвет уровня, подпись уровня и число инцидентов. | [PNG](output/visualization-review/training/compare/risk.png) | [PNG](output/visualization-review/threat_intelligence/compare/risk.png) | [PNG](output/visualization-review/demo/compare/risk.png) | [PNG](output/visualization-review/extended/compare/risk.png) |
-| detectors.png | Русские названия девяти детекторов и отдельная строка сигнатур. Нули видны на общей шкале. | [PNG](output/visualization-review/training/compare/detectors.png) | [PNG](output/visualization-review/threat_intelligence/compare/detectors.png) | [PNG](output/visualization-review/demo/compare/detectors.png) | [PNG](output/visualization-review/extended/compare/detectors.png) |
-| timeline.png | Вертикальные столбцы по минутам. Время и дата расположены в две строки. | [PNG](output/visualization-review/training/compare/timeline.png) | [PNG](output/visualization-review/threat_intelligence/compare/timeline.png) | [PNG](output/visualization-review/demo/compare/timeline.png) | [PNG](output/visualization-review/extended/compare/timeline.png) |
-| incident_time.png | Столбцы показывают число инцидентов по часу начала, включая одиночный час. | [PNG](output/visualization-review/training/compare/incident_time.png) | [PNG](output/visualization-review/threat_intelligence/compare/incident_time.png) | [PNG](output/visualization-review/demo/compare/incident_time.png) | [PNG](output/visualization-review/extended/compare/incident_time.png) |
-| sources.png | Точки с отрезками от нуля показывают частоты по адресам источников. | [PNG](output/visualization-review/training/compare/sources.png) | [PNG](output/visualization-review/threat_intelligence/compare/sources.png) | [PNG](output/visualization-review/demo/compare/sources.png) | [PNG](output/visualization-review/extended/compare/sources.png) |
-| indicators.png | Точки с числовыми подписями. Длинные метки переносятся, ранг остаётся видимым. | [PNG](output/visualization-review/training/compare/indicators.png) | [PNG](output/visualization-review/threat_intelligence/compare/indicators.png) | [PNG](output/visualization-review/demo/compare/indicators.png) | [PNG](output/visualization-review/extended/compare/indicators.png) |
-| scores.png | Числовая сортировка интервалов Risk Score. Верхняя граница десятка исключена, 100 выделено при наличии. | [PNG](output/visualization-review/training/compare/scores.png) | [PNG](output/visualization-review/threat_intelligence/compare/scores.png) | [PNG](output/visualization-review/demo/compare/scores.png) | [PNG](output/visualization-review/extended/compare/scores.png) |
-| vt.png | Число проверок по каждому статусу VirusTotal, включая пропущенные. | [PNG](output/visualization-review/training/compare/vt.png) | [PNG](output/visualization-review/threat_intelligence/compare/vt.png) | [PNG](output/visualization-review/demo/compare/vt.png) | [PNG](output/visualization-review/extended/compare/vt.png) |
-| vulners.png | Та же шкала представления статусов Vulners с отдельной подписью при отсутствии данных. | [PNG](output/visualization-review/training/compare/vulners.png) | [PNG](output/visualization-review/threat_intelligence/compare/vulners.png) | [PNG](output/visualization-review/demo/compare/vulners.png) | [PNG](output/visualization-review/extended/compare/vulners.png) |
-| cvss.png | Точки показывают частоту каждого наблюдаемого балла CVSS. Баллы отсортированы, десятичный разделитель — запятая. | [PNG](output/visualization-review/training/compare/cvss.png) | [PNG](output/visualization-review/threat_intelligence/compare/cvss.png) | [PNG](output/visualization-review/demo/compare/cvss.png) | [PNG](output/visualization-review/extended/compare/cvss.png) |
-| cache.png | Попадания и промахи подписаны по-русски, указано число обращений. | [PNG](output/visualization-review/training/compare/cache.png) | [PNG](output/visualization-review/threat_intelligence/compare/cache.png) | [PNG](output/visualization-review/demo/compare/cache.png) | [PNG](output/visualization-review/extended/compare/cache.png) |
-| availability.png | Результаты запросов к API по статусам. При пустой выборке убраны фиктивные деления. | [PNG](output/visualization-review/training/compare/availability.png) | [PNG](output/visualization-review/threat_intelligence/compare/availability.png) | [PNG](output/visualization-review/demo/compare/availability.png) | [PNG](output/visualization-review/extended/compare/availability.png) |
-| actions.png | Решения по инцидентам подписаны по-русски. Имитация блокировки названа явно. | [PNG](output/visualization-review/training/compare/actions.png) | [PNG](output/visualization-review/threat_intelligence/compare/actions.png) | [PNG](output/visualization-review/demo/compare/actions.png) | [PNG](output/visualization-review/extended/compare/actions.png) |
+| Файл | Как читать обновлённый график |
+|---|---|
+| events.png | Типы событий отсортированы по частоте. Числа вынесены за горизонтальные полосы. |
+| risk.png | Фиксированный порядок и цвет уровня, подпись уровня и число инцидентов. |
+| detectors.png | Русские названия девяти детекторов и отдельная строка сигнатур. Нули видны на общей шкале. |
+| timeline.png | Вертикальные столбцы по минутам. Время и дата расположены в две строки. |
+| incident_time.png | Столбцы показывают число инцидентов по часу начала, включая одиночный час. |
+| sources.png | Точки с отрезками от нуля показывают частоты по адресам источников. |
+| indicators.png | Точки с числовыми подписями. Длинные метки переносятся, ранг остаётся видимым. |
+| scores.png | Числовая сортировка интервалов Risk Score. Верхняя граница десятка исключена, 100 выделено при наличии. |
+| vt.png | Число проверок по каждому статусу VirusTotal, включая пропущенные. |
+| vulners.png | Та же шкала представления статусов Vulners с отдельной подписью при отсутствии данных. |
+| cvss.png | Точки показывают частоту каждого наблюдаемого балла CVSS. Баллы отсортированы, десятичный разделитель — запятая. |
+| cache.png | Попадания и промахи подписаны по-русски, указано число обращений. |
+| availability.png | Результаты запросов к API по статусам. При пустой выборке убраны фиктивные деления. |
+| actions.png | Решения по инцидентам подписаны по-русски. Имитация блокировки названа явно. |
 
 ## Данные и оформление
 
@@ -56,7 +58,7 @@
 
 В [pyproject.toml](pyproject.toml) добавлен `seaborn>=0.13.2,<0.14`. requirements.txt уже устанавливает проект через -e . и не дублирует зависимости. Проверено на Python 3.15.2, Seaborn 0.13.2, pandas 3.1.2, NumPy 2.5.5 и Matplotlib 3.11.2. Модуль и требование Seaborn присутствуют в wheel.
 
-[Шаблон](config.example.json) и обе демонстрации содержат объект `"visualization": {"theme": "light", "dpi": 300, "language": "ru"}`. Эти же значения используются при отсутствии блока. Для тёмного фона задайте `dark`. Разрешены целые 72–600 dpi, язык ru. См. [инструкцию повторного экспорта](docs/CONFIGURATION.md#оформление-png). Контрольные суммы рабочих .env и config.json совпали с исходными.
+[Шаблон](config.example.json) и обе демонстрации содержат объект `"visualization": {"theme": "dark", "dpi": 300, "language": "ru"}`. Эти же значения используются при отсутствии блока. Для светлого фона задайте `light`. Разрешены целые 72–600 dpi, язык ru. См. [инструкцию повторного экспорта](docs/CONFIGURATION.md#оформление-png). Контрольные суммы рабочих .env и config.json совпали с исходными.
 
 ## Результаты визуального ревью
 
@@ -71,7 +73,7 @@
 
 Все варианты просмотрены на сравнительных листах. Для новых изображений отдельно проверены прямоугольники видимых текстовых элементов рендерером Agg. В проверенных примерах пересечений и выхода текста за границы холста не обнаружено.
 
-Дополнительно просмотрены 16 вариантов в двух темах. Проверены [пустая выборка](output/visualization-review/edges/compare/0-availability.png), [одно значение и кириллица](output/visualization-review/edges/compare/1-events.png), [длинный IOC](output/visualization-review/edges/compare/2-indicators.png), [пропуск](output/visualization-review/edges/compare/3-vt.png), [UNKNOWN](output/visualization-review/edges/compare/4-risk.png), [нули](output/visualization-review/edges/compare/5-events.png), [32 категории](output/visualization-review/edges/compare/6-events.png) и [крупные числа](output/visualization-review/edges/compare/7-timeline.png).
+Дополнительно просмотрены 16 вариантов в двух темах. Проверены пустая выборка (`output/visualization-review/edges/compare/0-availability.png`), одно значение и кириллица (`output/visualization-review/edges/compare/1-events.png`), длинный IOC (`output/visualization-review/edges/compare/2-indicators.png`), пропуск (`output/visualization-review/edges/compare/3-vt.png`), UNKNOWN (`output/visualization-review/edges/compare/4-risk.png`), нули (`output/visualization-review/edges/compare/5-events.png`), 32 категории (`output/visualization-review/edges/compare/6-events.png`) и крупные числа (`output/visualization-review/edges/compare/7-timeline.png`).
 
 ## Автоматические проверки
 

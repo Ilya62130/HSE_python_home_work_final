@@ -22,7 +22,7 @@ from monitor.visualization import METRICS, RISK, THEMES, render, save_chart
 
 def test_defaults_and_templates():
     assert Settings().visualization.model_dump() == {
-        "theme": "light",
+        "theme": "dark",
         "dpi": 300,
         "language": "ru",
     }
