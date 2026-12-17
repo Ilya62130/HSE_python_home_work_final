@@ -1,20 +1,13 @@
-"""Командный интерфейс и прежняя точка входа для совместимости."""
+"""Запуск пакетного анализа или явно указанной команды."""
 
 import sys
-from pathlib import Path
 
-from configuration import Configuration
-from monitor.legacy import legacy_summary
+from monitor.cli import cli
 
 
-def main() -> None:
-    """Сохранённый вызов из Python для локального INI."""
-    legacy_summary(Configuration())
+def main(argv=None) -> int:
+    return cli(argv or ["analyze"])
 
 
 if __name__ == "__main__":
-    if Path(sys.argv[0]).resolve() == Path(__file__).resolve():
-        from monitor.cli import cli
-
-        raise SystemExit(cli(sys.argv[1:] or ["analyze"]))
-    main()
+    raise SystemExit(main(sys.argv[1:]))

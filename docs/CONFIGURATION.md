@@ -26,7 +26,7 @@ telegram, webhook, webhook_host | каналы выключены. Для HTTPS 
 notify_min, notify_limit, notify_retries, template | HIGH, 5 в минуту на канал, один повтор, доступны только {id} и {level}
 firewall_lab, lab_networks, min_confidence, min_completeness | запрет реальных действий по умолчанию, ограничение целевых подсетей, минимумы 80 и 75
 
-CLI имеет приоритет над JSON для --log, --threshold (длина), --mode, --output и --extended. --plain отключает оформление и индикатор. Переменные процесса приоритетнее файла .env. Образец [.env.example](../.env.example). Для миграции из config.ini вручную перенести путь, секреты API_KEY_VIRUS_TOTAL и API_KEY_VULNERS в VT_API_KEY и VULNERS_API_KEY без вывода на экран. Старые адреса не переносить. Не добавлять файлы конфигурации с секретами в Git.
+CLI имеет приоритет над JSON для --log, --threshold (длина), --mode, --output и --extended. --plain отключает оформление и индикатор. Переменные процесса приоритетнее файла .env. Образец [.env.example](../.env.example). Не добавлять файлы конфигурации с секретами в Git.
 
 Инвентарь [assets.example.json](../data/assets.example.json) содержит IP, host, purpose, owner, category, cia, importance, software. exposure принимает public, internal или unknown. Только один владелец записи на IP. Для ПО укажите точные vendor, product, version и при наличии cpe. Разрешение на передачу строки vendor:product:version или CPE задаётся отдельно. Значимость актива не является разрешением на его проверку.
 
@@ -38,4 +38,4 @@ CLI имеет приоритет над JSON для --log, --threshold (дли�
 
 Для секретов действуют переменные процесса, затем .env из рабочего каталога, затем отсутствие значения. Пустая переменная процесса перекрывает файл. Поддерживаются VT_API_KEY, VULNERS_API_KEY, TELEGRAM_TOKEN, TELEGRAM_CHAT и WEBHOOK_URL. Последний содержит полный HTTPS-адрес. Отдельная подпись Webhook не реализована. JSON и аргументы командной строки для ключей не предусмотрены. Формат .env — UTF-8, разрешён BOM, подстановки переменных отключены. Заключите значение со спецсимволами в одинарные кавычки. Краевые пробелы убираются, внутренние пробелы, управляющие символы и символы вне печатного ASCII делают ключ API непригодным. В ONLINE и REFRESH при включённом провайдере это вызывает предупреждение, локальная обработка продолжается. При наличии свежего кеша он может использоваться без ключа.
 
-Путь PATH_TO_EVE_LOG перенесён в log. Для второго набора используйте --log data/eve_threat_intelligence_v3.json. INI нужен только для старого интерфейса Configuration и main.main(). В CLI автоматического импорта нет. Встроенная имитация действует без отдельного поля dry_run. Оставляйте firewall_lab, telegram и webhook выключенными. Наличие ключа не меняет режим.
+Для второго набора используйте --log data/eve_threat_intelligence_v3.json. Встроенная имитация действует без отдельного поля dry_run. Оставляйте firewall_lab, telegram и webhook выключенными. Наличие ключа не меняет режим.

@@ -180,6 +180,8 @@ def cli(argv=None):
                 print(
                     name, "задан" if keys[provider] else "отсутствует или некорректен"
                 )
+            for name in ("TELEGRAM_TOKEN", "TELEGRAM_CHAT", "WEBHOOK_URL"):
+                print(name, "задан" if name in env else "отсутствует")
             print("Журнал доступен" if local(c.log).is_file() else "Журнал отсутствует")
             return int(not local(c.log).is_file())
         configure(c)

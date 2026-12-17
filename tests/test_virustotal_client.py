@@ -34,7 +34,6 @@ def vt_configuration():
         url_ip=f"{API}/ip_addresses/",
         url_domain=f"{API}/domains/",
         url_hash=f"{API}/files/",
-        url_upload=f"{API}/files",
     )
 
 
