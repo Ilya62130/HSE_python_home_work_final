@@ -1,7 +1,7 @@
 """Нормализация событий журнала Suricata."""
 
 from copy import deepcopy
-from typing import Any, ClassVar
+from typing import Any, ClassVar, cast
 
 import numpy as np
 import pandas as pd
@@ -58,7 +58,8 @@ class SuricataLogNormalizer:
         """Раскрывает вложенные словари журнала Suricata."""
         records = dataframe.to_dict(orient="records")
         flattened_records = [
-            SuricataLogNormalizer._flatten_dict(record) for record in records
+            SuricataLogNormalizer._flatten_dict(cast(dict[str, Any], record))
+            for record in records
         ]
         return pd.DataFrame(
             flattened_records,
@@ -72,11 +73,15 @@ class SuricataLogNormalizer:
         parent_key: str = "",
     ) -> dict[str, Any]:
         """Рекурсивно раскрывает вложенные словари."""
-        result = {}
+        result: dict[str, Any] = {}
         for key, value in data.items():
             new_key = f"{parent_key}.{key}" if parent_key else key
+            if new_key in result:
+                raise ValueError("Коллизия ключей EVE")
             if isinstance(value, dict):
                 nested = SuricataLogNormalizer._flatten_dict(value, new_key)
+                if result.keys() & nested.keys():
+                    raise ValueError("Коллизия ключей EVE")
                 result.update(nested)
             else:
                 result[new_key] = deepcopy(value)
@@ -108,7 +113,7 @@ class SuricataLogNormalizer:
                 raise ValueError(f"Числа в '{column}' выходят за диапазон {dtype}")
             dataframe[column] = pd.array(
                 dataframe[column].to_numpy(dtype=object),
-                dtype=dtype,
+                dtype=cast(Any, dtype),
             )
 
     @staticmethod

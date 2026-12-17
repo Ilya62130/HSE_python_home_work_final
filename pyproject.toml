@@ -1,16 +1,16 @@
 [project]
 name = "hse-python-homework-final"
-version = "0.1.0"
+version = "2.0.0"
 requires-python = ">=3.15"
 dependencies = [
     "idna>=3.20",
     "numpy>=2.5.4",
     "pandas>=3.1.1",
-    "requests",
+    "requests", "rich", "pydantic>=2", "publicsuffix2", "python-dotenv", "matplotlib", "openpyxl",
 ]
 
 [tool.setuptools]
-packages = ["suricata", "virustotal"]
+packages = ["suricata", "virustotal","monitor"]
 py-modules = ["configuration", "enums", "main"]
 
 [tool.ruff]
@@ -18,3 +18,14 @@ target-version = "py315"
 
 [tool.ruff.lint]
 extend-select = ["I", "RUF012", "RUF022", "TRY004"]
+
+[project.scripts]
+suricata-monitor = "monitor.cli:cli"
+[build-system]
+requires=["setuptools>=77"]
+build-backend="setuptools.build_meta"
+[tool.mypy]
+ignore_missing_imports=true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

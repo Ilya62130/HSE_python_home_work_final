@@ -1,0 +1,26 @@
+{
+  "log": "data/api-check.jsonl",
+  "output": "output/check-vt",
+  "database": "output/check-vt/state.sqlite",
+  "synthetic": true,
+  "mode": "OFFLINE",
+  "allowlist": [
+    "8.8.8.8"
+  ],
+  "retries": 0,
+  "telegram": false,
+  "webhook": false,
+  "firewall_lab": false,
+  "vt": {
+    "enabled": true,
+    "run": 1,
+    "minute": 1,
+    "day": 10
+  },
+  "vulners": {
+    "enabled": false,
+    "run": 1,
+    "minute": 1,
+    "day": 10
+  }
+}

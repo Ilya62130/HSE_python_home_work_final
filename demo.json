@@ -1,0 +1,7 @@
+{
+  "log": "data/demo.jsonl",
+  "output": "output/demo",
+  "database": "output/demo.sqlite",
+  "fixture": "data/mock-vt.json",
+  "synthetic": true
+}

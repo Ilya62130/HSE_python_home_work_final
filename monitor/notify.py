@@ -1,0 +1,122 @@
+"""Внешним каналам доступны только краткий ID и уровень."""
+
+import re
+import time
+from urllib.parse import urlsplit
+
+import requests
+
+from .models import digest
+from .risk import LEVELS
+
+
+def post(channel, text, c, env):
+    if channel == "telegram":
+        token = env.get("TELEGRAM_TOKEN", "")
+        if not re.fullmatch(r"[0-9]+:[A-Za-z0-9_-]+", token):
+            raise ValueError("Токен")
+        url = "https://api.telegram.org/bot" + token + "/sendMessage"
+        body = {"chat_id": env["TELEGRAM_CHAT"], "text": text}
+    else:
+        url = env["WEBHOOK_URL"]
+        u = urlsplit(url)
+        if (
+            u.scheme != "https"
+            or not c.webhook_host
+            or u.netloc != c.webhook_host
+            or u.username
+            or u.password
+            or u.port
+            or u.fragment
+            or not re.fullmatch(r"[a-z0-9.-]+", c.webhook_host)
+        ):
+            raise ValueError("Адрес")
+        body = {"text": text}
+    with requests.Session() as s:
+        s.trust_env = False
+        with s.post(
+            url,
+            json=body,
+            allow_redirects=False,
+            timeout=(c.connect, c.read),
+            stream=True,
+        ) as resp:
+            if channel == "telegram" and 200 <= resp.status_code < 300:
+                payload = resp.json()
+                if not isinstance(payload, dict) or payload.get("ok") is not True:
+                    return 400
+            return resp.status_code
+
+
+class Notifier:
+    def __init__(self, db, c, env, send=post):
+        self.db = db
+        self.c = c
+        self.env = env
+        self.send = send
+
+    def deliver(self, item):
+        c = self.c
+        db = self.db
+        results = {}
+        level = item["risk"]["level"]
+        if (
+            c.mode not in ("ONLINE", "REFRESH")
+            or c.synthetic
+            or level not in LEVELS
+            or LEVELS.index(level) < LEVELS.index(c.notify_min)
+        ):
+            return results
+        for channel in ("telegram", "webhook"):
+            if not getattr(c, channel):
+                continue
+            key = digest(item["id"], level, channel)
+            now = time.time()
+            with db:
+                if (
+                    db.execute(
+                        "SELECT count(*) FROM notification_history WHERE channel=? AND stamp>?",
+                        (channel, now - 60),
+                    ).fetchone()[0]
+                    >= c.notify_limit
+                ):
+                    results[channel] = "LIMIT"
+                    continue
+                if not db.execute(
+                    "INSERT OR IGNORE INTO notification_history VALUES(?,?,?,?,?)",
+                    (key, item["id"], now, channel, "PENDING"),
+                ).rowcount:
+                    results[channel] = "DUPLICATE"
+                    continue
+            state = "FAILED"
+            for attempt in range(c.notify_retries + 1):
+                try:
+                    msg = c.template.format(id=item["id"][:12], level=level)
+                    code = self.send(channel, msg, c, self.env)
+                    if 200 <= code < 300:
+                        state = "SENT"
+                        break
+                    if code not in (502, 503, 504):
+                        break
+                except requests.ConnectTimeout:
+                    state = "TIMEOUT"
+                except requests.Timeout:
+                    state = "TIMEOUT"
+                    break
+                except (
+                    requests.RequestException,
+                    ValueError,
+                    TypeError,
+                    KeyError,
+                    AttributeError,
+                ):
+                    state = "FAILED"
+                    break
+                if attempt < c.notify_retries:
+                    time.sleep(min(2**attempt, 4))
+            with db:
+                db.execute(
+                    "UPDATE notification_history SET status=? WHERE id=?", (state, key)
+                )
+            results[channel] = state
+        return results

@@ -3,7 +3,10 @@
 import math
 import re
 from collections import Counter
+from copy import deepcopy
+from typing import cast
 
+import idna
 import numpy as np
 import pandas as pd
 
@@ -32,12 +35,26 @@ class SuricataLogAnalyzer:
             LogColumnName.EVENT_TYPE,
             LogColumnName.TIMESTAMP,
         )
-        self._dataframe = dataframe.copy()
+        self._dataframe = self._isolated(dataframe)
+
+    @staticmethod
+    def _isolated(frame: pd.DataFrame) -> pd.DataFrame:
+        result = frame.copy()
+        col: str
+        for col in result.select_dtypes(
+            include="object", exclude="str"
+        ).columns.tolist():
+            result[col] = (
+                result[col].map(deepcopy).astype(object)
+                if result[col].map(lambda v: isinstance(v, (list, dict))).any()
+                else result[col]
+            )
+        return result
 
     def get_event_statistics(self) -> dict[str, int]:
         """Возвращает количество событий каждого типа."""
         event_types = self._dataframe[LogColumnName.EVENT_TYPE]
-        return event_types.value_counts().to_dict()
+        return cast(dict[str, int], event_types.value_counts().to_dict())
 
     def get_events_by_type(self, event_type: str) -> pd.DataFrame:
         """Возвращает копию событий по строке или элементу EventType."""
@@ -45,7 +62,7 @@ class SuricataLogAnalyzer:
             raise TypeError("Параметр event_type должен быть строкой")
 
         mask = self._dataframe[LogColumnName.EVENT_TYPE].eq(event_type)
-        return self._dataframe.loc[mask].copy()
+        return self._isolated(self._dataframe.loc[mask])
 
     def get_alerts(self) -> pd.DataFrame:
         """Возвращает предупреждения Suricata."""
@@ -59,25 +76,59 @@ class SuricataLogAnalyzer:
         """Возвращает наиболее частые IP-адреса назначения."""
         return self._get_top_values(LogColumnName.DESTINATION_IP, limit)
 
-    def detect_dns_anomalies(self) -> dict[str, pd.DataFrame]:
+    def detect_dns_anomalies(self, settings=None) -> dict[str, pd.DataFrame]:
         """Выявляет аномалии DNS-трафика и возвращает результаты всех детекторов."""
         dns_df = self.get_events_by_type(EventType.DNS)
+        prepared = self._prepare_dns_questions(
+            self._select_dns_messages(dns_df, DnsMessageType.REQUEST)
+        )
+        settings = settings or {}
         return {
-            "long_dns_names": self._detect_long_dns_names(dns_df),
-            "high_entropy_domains": self._detect_high_entropy_domains(dns_df),
-            "dns_flood_fixed_window": self._detect_dns_flood_fixed_window(dns_df),
-            "dns_flood_sliding_window": self._detect_dns_flood_sliding_window(dns_df),
-            "dns_dga": self._detect_dns_dga(dns_df),
-            "dns_nxdomain": self._detect_dns_nxdomain(dns_df),
-            "dns_beaconing": self._detect_dns_beaconing(dns_df),
+            "long_dns_names": self._detect_long_dns_names(
+                dns_df, prepared=prepared, **settings.get("long_dns_names", {})
+            ),
+            "high_entropy_domains": self._detect_high_entropy_domains(
+                dns_df, prepared=prepared, **settings.get("high_entropy_domains", {})
+            ),
+            "dns_flood_fixed_window": self._detect_dns_flood_fixed_window(
+                dns_df, **settings.get("dns_flood_fixed_window", {})
+            ),
+            "dns_flood_sliding_window": self._detect_dns_flood_sliding_window(
+                dns_df, **settings.get("dns_flood_sliding_window", {})
+            ),
+            "dns_dga": self._detect_dns_dga(dns_df, **settings.get("dns_dga", {})),
+            "dns_nxdomain": self._detect_dns_nxdomain(
+                dns_df, **settings.get("dns_nxdomain", {})
+            ),
+            "dns_beaconing": self._detect_dns_beaconing(
+                dns_df, **settings.get("dns_beaconing", {})
+            ),
         }
 
-    def detect_port_scanning(self) -> dict[str, pd.DataFrame]:
+    def detect_port_scanning(self, settings=None) -> dict[str, pd.DataFrame]:
         """Выявляет признаки вертикального и горизонтального сканирования портов."""
+        settings = settings or {}
+        prepared = self._prepare_tcp_flows(self._dataframe)
         return {
-            "vertical_port_scan": self._detect_vertical_port_scan(self._dataframe),
-            "horizontal_port_scan": self._detect_horizontal_port_scan(self._dataframe),
+            "vertical_port_scan": self._detect_vertical_port_scan(
+                self._dataframe,
+                prepared=prepared,
+                **settings.get("vertical_port_scan", {}),
+            ),
+            "horizontal_port_scan": self._detect_horizontal_port_scan(
+                self._dataframe,
+                prepared=prepared,
+                **settings.get("horizontal_port_scan", {}),
+            ),
         }
+
+    def analyze(self, settings=None):
+        """Единый запуск правил и сигнатур."""
+        return (
+            self.detect_dns_anomalies(settings)
+            | self.detect_port_scanning(settings)
+            | {"alert": self.get_alerts()}
+        )
 
     @staticmethod
     def _validate_dataframe(dataframe: pd.DataFrame) -> None:
@@ -141,7 +192,9 @@ class SuricataLogAnalyzer:
         """Возвращает наиболее частые значения столбца."""
         self._validate_columns(self._dataframe, column)
         self._validate_integer("limit", limit)
-        return self._dataframe[column].value_counts().head(limit).to_dict()
+        return cast(
+            dict[str, int], self._dataframe[column].value_counts().head(limit).to_dict()
+        )
 
     @classmethod
     def _select_dns_messages(
@@ -172,7 +225,9 @@ class SuricataLogAnalyzer:
         domain = value.removesuffix(".").lower()
         if not domain.isascii():
             try:
-                domain = domain.encode("idna").decode("ascii")
+                domain = idna.encode(domain, uts46=True, std3_rules=True).decode(
+                    "ascii"
+                )
             except UnicodeError:
                 return None
 
@@ -249,11 +304,15 @@ class SuricataLogAnalyzer:
         cls,
         dataframe: pd.DataFrame,
         threshold: int = 50,
+        *,
+        prepared: pd.DataFrame | None = None,
     ) -> pd.DataFrame:
         """Выявляет DNS-запросы с длинными доменными именами."""
         cls._validate_integer("threshold", threshold)
         requests = cls._select_dns_messages(dataframe, DnsMessageType.REQUEST)
-        questions = cls._prepare_dns_questions(requests)
+        questions = (
+            prepared if prepared is not None else cls._prepare_dns_questions(requests)
+        )
         lengths = questions[LogColumnName.DNS_RRNAME].str.len()
         matches = lengths.ge(threshold)
         return questions.assign(domain_length=lengths).loc[matches]
@@ -277,6 +336,8 @@ class SuricataLogAnalyzer:
         cls,
         dataframe: pd.DataFrame,
         threshold: float = 4.0,
+        *,
+        prepared: pd.DataFrame | None = None,
     ) -> pd.DataFrame:
         """Выявляет DNS-запросы с высокой энтропией первой метки имени."""
         cls._validate_real("threshold", threshold)
@@ -284,7 +345,9 @@ class SuricataLogAnalyzer:
             raise ValueError("Параметр threshold должен быть положительным")
 
         requests = cls._select_dns_messages(dataframe, DnsMessageType.REQUEST)
-        questions = cls._prepare_dns_questions(requests)
+        questions = (
+            prepared if prepared is not None else cls._prepare_dns_questions(requests)
+        )
         domains = questions[LogColumnName.DNS_RRNAME]
         labels = domains.str.split(".", n=1).str[0]
         entropies = labels.map(cls._calculate_entropy).astype("float64")
@@ -308,9 +371,11 @@ class SuricataLogAnalyzer:
         requests = cls._select_dns_messages(dataframe, DnsMessageType.REQUEST)
         requests = cls._timed_dns_rows(requests, client)
 
-        window_start = pd.Grouper(key=timestamp, freq=interval)
-        counts = requests.groupby([client, window_start]).size()
-        counts = counts.reset_index(name="request_count")
+        window_start = pd.Grouper(
+            key=timestamp, freq=pd.tseries.frequencies.to_offset(interval)
+        )
+        sizes = requests.groupby([client, window_start]).size()
+        counts = sizes.reset_index(name="request_count")
         return counts.loc[counts["request_count"].ge(threshold)].copy()
 
     @classmethod
@@ -365,13 +430,22 @@ class SuricataLogAnalyzer:
         requests = cls._select_dns_messages(dataframe, DnsMessageType.REQUEST)
         requests = cls._timed_dns_rows(requests, client)
         request_counts = (
-            requests.groupby([client, pd.Grouper(key=timestamp, freq=interval)])
+            requests.groupby(
+                [
+                    client,
+                    pd.Grouper(
+                        key=timestamp, freq=pd.tseries.frequencies.to_offset(interval)
+                    ),
+                ]
+            )
             .size()
             .rename("request_count")
         )
         questions = cls._prepare_dns_questions(requests)
 
-        window_start = pd.Grouper(key=timestamp, freq=interval)
+        window_start = pd.Grouper(
+            key=timestamp, freq=pd.tseries.frequencies.to_offset(interval)
+        )
         question_counts = questions.groupby([client, window_start]).agg(
             question_count=(domain, "size"),
             unique_domain_count=(domain, "nunique"),
@@ -419,7 +493,9 @@ class SuricataLogAnalyzer:
             is_nxdomain=response_codes.eq(DnsResponseCode.NXDOMAIN),
         ).loc[response_codes.ne("")]
 
-        window_start = pd.Grouper(key=timestamp, freq=interval)
+        window_start = pd.Grouper(
+            key=timestamp, freq=pd.tseries.frequencies.to_offset(interval)
+        )
         counts = (
             valid_responses.groupby([client, window_start])
             .agg(
@@ -548,6 +624,8 @@ class SuricataLogAnalyzer:
         dataframe: pd.DataFrame,
         min_unique_ports: int = 20,
         window: str = "1min",
+        *,
+        prepared: pd.DataFrame | None = None,
     ) -> pd.DataFrame:
         """Выявляет признаки вертикального сканирования портов."""
 
@@ -560,7 +638,7 @@ class SuricataLogAnalyzer:
         col_dest_port = LogColumnName.DESTINATION_PORT.value
         col_flow_start = LogColumnName.FLOW_START.value
 
-        tcp_df = cls._prepare_tcp_flows(dataframe)
+        tcp_df = prepared if prepared is not None else cls._prepare_tcp_flows(dataframe)
         if tcp_df.empty:
             return pd.DataFrame(
                 columns=[
@@ -572,7 +650,9 @@ class SuricataLogAnalyzer:
                 ]
             )
 
-        window_start = pd.Grouper(key=col_flow_start, freq=interval)
+        window_start = pd.Grouper(
+            key=col_flow_start, freq=pd.tseries.frequencies.to_offset(interval)
+        )
         aggregated_df = (
             tcp_df.groupby([col_src_ip, col_dest_ip, window_start])
             .agg(
@@ -592,6 +672,8 @@ class SuricataLogAnalyzer:
         dataframe: pd.DataFrame,
         min_unique_hosts: int = 20,
         window: str = "1min",
+        *,
+        prepared: pd.DataFrame | None = None,
     ) -> pd.DataFrame:
         """Выявляет признаки горизонтального сканирования портов."""
         col_src_ip = LogColumnName.SOURCE_IP.value
@@ -601,7 +683,7 @@ class SuricataLogAnalyzer:
 
         cls._validate_integer("min_unique_hosts", min_unique_hosts, minimum=2)
         interval = cls._parse_window(window)
-        tcp_df = cls._prepare_tcp_flows(dataframe)
+        tcp_df = prepared if prepared is not None else cls._prepare_tcp_flows(dataframe)
         if tcp_df.empty:
             return pd.DataFrame(
                 columns=[
@@ -612,7 +694,9 @@ class SuricataLogAnalyzer:
                     "unique_host_count",
                 ]
             )
-        window_start = pd.Grouper(key=col_flow_start, freq=interval)
+        window_start = pd.Grouper(
+            key=col_flow_start, freq=pd.tseries.frequencies.to_offset(interval)
+        )
         aggregated_df = (
             tcp_df.groupby([col_src_ip, col_dest_port, window_start])
             .agg(

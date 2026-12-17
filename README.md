@@ -1,14 +1,97 @@
-# Automated Threat Monitoring and Response
+# SuricataLogAnalyzer
 
-Учебный проект магистратуры НИУ ВШЭ по дисциплине «Программирование на Python».
-Итоговая цель проекта — собирать данные об угрозах, выявлять подозрительную
-активность и уязвимости, реагировать на них и сохранять результаты анализа.
+Учебный проект НИУ ВШЭ по автоматизированному мониторингу и реагированию на угрозы. Приложение читает Suricata EVE, находит аномалии DNS, сканирование и сигнатурные срабатывания. Для каждого инцидента можно увидеть исходные события, вклад каждого фактора риска и выбранную реакцию.
 
-Текущий этап охватывает один источник, журнал Suricata, эвристический анализ
-обычного DNS-трафика и обнаружение признаков сканирования портов по TCP-потокам.
-Интеграции VirusTotal и Vulners, корреляция, оценка риска,
-реагирование, отчёт и графики относятся к следующим этапам. Базовое задание и
-блоки А и Б пока в разработке. [Описание итогового задания](TASK.md).
+[Пример JSON](reports/analysis.json) · [Реестр CSV](reports/incidents.csv) · [Показ преподавателю](docs/DEMONSTRATION.md) · [Матрица LMS](docs/LMS_COMPLIANCE.md)
+
+## Быстрый запуск на Windows
+
+Из корня клонированного репозитория в PowerShell. Нужен Python 3.15 или новее. Для автономного показа ключи не требуются.
+
+```powershell
+py -3.15 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python main.py analyze --config demo.json --plain
+python main.py analyze --config demo-extended.json --plain
+```
+
+Первая команда анализа создаст в `output/demo` четыре инцидента с разными уровнями риска. Вторая обработает 15 событий и запишет шесть инцидентов в `output/extended`. Кроме JSON, CSV и PNG там появятся HTML, PDF и XLSX. Оба показа используют синтетические ответы. Сверяйте файлы с SHA256SUMS текущего запуска.
+
+![Распределение четырёх учебных инцидентов по риску](reports/risk.png)
+
+## Настройка и режимы
+
+```powershell
+if (!(Test-Path config.json)) { Copy-Item config.example.json config.json }
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+python main.py config --config config.json
+python main.py doctor --config config.json
+python main.py analyze --config config.json --mode OFFLINE --plain
+python main.py analyze --config config.json --mode OFFLINE --log data/eve_threat_intelligence_v3.json --output output/ti
+```
+
+В полном шаблоне выбран учебный журнал из 15 866 событий. На чистой базе ожидаются 804 срабатывания и 217 инцидентов. Без --config используется локальный config.json или config.example.json. Измените log, output, database и detectors в локальной копии. Аргументы CLI имеют приоритет. Экспорт заменяет одноимённые файлы. Указывайте разные каталоги и базы для независимых проверок.
+
+В `.env` задаются VT_API_KEY, VULNERS_API_KEY, TELEGRAM_TOKEN, TELEGRAM_CHAT и WEBHOOK_URL. Переменные процесса приоритетнее файла. Команда doctor проверяет наличие параметров без вывода значений. Никогда не публикуйте файл, рабочие журналы или БД.
+
+### Онлайн-режим
+
+В OFFLINE доступны локальный кеш и фикстуры. ONLINE разрешает обращения по точному списку allowlist при наличии ключа, REFRESH принудительно обновляет данные. Для проверки с разрешения владельца используйте отдельные профили. Каждый разрешает один публичный индикатор и одну попытку за запуск, каналы доставки выключены.
+
+```powershell
+python main.py analyze --config config.vt.example.json --mode ONLINE --plain
+python main.py analyze --config config.vulners.example.json --mode ONLINE --plain
+```
+
+В observations ищите SUCCESS и origin=api. Событие в data/api-check.jsonl учебное. IP и CVE взяты для независимой проверки доступности сервисов. Никакой связи между ними не предполагается. Повторный запуск может использовать кеш. [Условия передачи и квоты](docs/CONFIGURATION.md).
+
+### Непрерывный мониторинг
+
+```powershell
+python main.py monitor --config config.json --mode OFFLINE --once --plain
+python main.py monitor --config config.json --mode OFFLINE --plain
+```
+
+Первый вариант читает один пакет завершённых строк. Второй ожидает новые данные до Ctrl+C. Позиция чтения фиксируется в SQLite после экспорта. Для продолжения сохраните sensor, путь и БД. [Руководство оператора](docs/USER_GUIDE.md).
+
+## Архитектура и источники
+
+Пакет suricata нормализует события в pandas и выполняет девять детекторов. monitor извлекает IOC и связывает свидетельства по событию или потоку в заданном окне. Через requests клиент VirusTotal v3 запрашивает отчёты по IP, домену или хешу. Vulners Audit v4 проверяет CVE и версии ПО. Версия ПО влияет на риск при подтверждённом совпадении с инвентарём. SQLite хранит историю, состояния доставки, кеш и расход квот. Экспорт использует json, csv, matplotlib и openpyxl.
+
+## Задание повышенной сложности
+
+**Блок А.** Для каждого инцидента Risk Score равен сумме произведений значений факторов на веса, делённой на сумму участвующих весов. Базовые веса дают формулу
+
+```text
+R = (30S + 25T + 20V + 10A + 10C + 5H) / сумму участвующих весов
+T = 100 × √((malicious + 0,5 × suspicious) / N)
+```
+
+S — локальная тяжесть, T — репутация, V — применимая уязвимость, A — значимость актива, C — число групп признаков по шкале, H — история. N учитывает также harmless и undetected. Неизвестные факторы исключаются из обеих сумм. Если у alert нет severity и нет иной локальной оценки, для S применяется отмеченная в estimated медиана шкалы тяжести. Полнота её не учитывает. Уверенность и полнота показываются отдельно. [Формула и пример пересчёта](docs/RISK_MODEL.md).
+
+| Баллы | Уровень | Действие |
+|---|---|---|
+| от 0 до 25, не включая 25 | LOW | запись в журнал |
+| от 25 до 50, не включая 50 | MEDIUM | рекомендация |
+| от 50 до 75, не включая 75 | HIGH | консольное предупреждение |
+| от 75 до 100 включительно | CRITICAL | предупреждение и имитация блокировки |
+
+[События](reports/events.png) и [уровни риска](reports/risk.png) строятся из текущего анализа.
+
+**Блок Б.** Внешние параметры и секреты, argparse, logging, обработка недоступных файлов, ошибочных строк, тайм-аутов и HTTP 429. Запуск показан выше. Тесты работают без внешних запросов.
+
+```powershell
+python -m pytest -q
+ruff check .
+ruff format --check .
+```
+
+Код 0 означает завершение, 1 — частичную обработку, 2 — ошибку запуска. Проверяйте также errors и sources. Даже при коде 0 источник может быть отключён.
+
+## Безопасность и ограничения
+
+По умолчанию задействованы OFFLINE и имитация действий. Уведомления Telegram и Webhook требуют отдельного включения. Автоматический анализ не меняет Windows Firewall. Файлы в VirusTotal не загружаются. Не разрешайте отправку внутренних индикаторов, версий ПО или хешей без соответствующих прав. Оценка эвристическая, требует проверки аналитиком. Пакетное окно и контекст monitor ограничены, система рассчитана на одного оператора.
 
 ## Поддерживаемый формат
 
@@ -39,14 +122,7 @@ Lines, один объект на строку. Для событий обычн
   после нормализации имён. Окно без корректных вопросов пропускается.
   `unique_domain_ratio` равна отношению уникальных имён к `question_count`.
 
-## Код и реализованные методы
-
-| Компонент | Назначение |
-|---|---|
-| `Configuration`, `SuricataConfiguration`, `VirusTotalConfiguration`, `VulnersConfiguration` | Неизменяемые параметры из локального `config.ini`. Строковое представление показывает только наличие ключей API. |
-| `SuricataLogReader` | Читает JSON Lines и предоставляет исходные события, типы, имена столбцов, путь и количество записей. |
-| `SuricataLogNormalizer` | Раскрывает вложенные объекты, сохраняет массивы, назначает типы и переводит временные метки в UTC. Проверяет совместимость формата DNS. |
-| `SuricataLogAnalyzer` | Возвращает статистику, выборки по типу, предупреждения и топ IP-адресов. `detect_dns_anomalies()` запускает семь проверок DNS, `detect_port_scanning()` запускает две проверки TCP-потоков. |
+## Детекторы и пороги
 
 | Детектор | Настройки по умолчанию |
 |---|---|
@@ -67,144 +143,14 @@ Lines, один объект на строку. Для событий обычн
 пропускают вопросы с некорректными именами. Детекторы сканирования используют
 начало TCP-потока, порт назначения и непустые строковые адреса обоих узлов.
 
-## Запуск в Windows
 
-Минимальная версия проекта — **Python 3.15**. Анализатор использует pandas и
-NumPy. `requests`, `matplotlib` и `seaborn` предусмотрены для следующих этапов.
-Pytest, Ruff и `pandas-stubs` входят в `requirements.txt`.
+## Документация
 
-```powershell
-py -3.15 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python --version
-python -m pip install -r requirements.txt
-```
+- [Настройка и секреты](docs/CONFIGURATION.md) · [Модель риска](docs/RISK_MODEL.md) · [Инциденты и правила](docs/CORRELATION_RULES.md)
+- [Архитектура](docs/ARCHITECTURE.md) · [SQLite](docs/DATABASE_SCHEMA.md) · [Разработка](docs/DEVELOPER_GUIDE.md)
+- [Сигналы](docs/DETECTION_RULES.md) · [ATT&CK](docs/MITRE_MAPPING.md) · [Защита](docs/SECURITY_AUDIT.md)
+- [Испытания](docs/TEST_REPORT.md) · [Производительность](docs/PERFORMANCE_REPORT.md) · [Версии](docs/CHANGELOG.md)
 
-Если `py` не видит Python 3.15, укажите путь к его `python.exe` в первой
-команде. Если в `.venv` уже есть окружение другой версии, создайте окружение
-3.15 в `.venv/py315` и используйте его каталог `Scripts` в командах.
-Без активации используйте `.\.venv\Scripts\python.exe` вместо `python`.
+## История проекта
 
-После настройки `config.ini` запустите `python main.py`. Программа показывает
-статистику журнала, число срабатываний DNS-проверок и примеры результатов.
-
-### Конфигурация
-
-При первом запуске создайте файл `config.ini` рядом с `main.py` по образцу.
-Для текущего анализа ключи можно оставить пустыми. Относительный путь отсчитывается
-от каталога с `main.py`, также можно указать абсолютный путь к журналу.
-
-```ini
-[virustotal]
-API_KEY_VIRUS_TOTAL =
-URL_IP_VIRUS_TOTAL = https://www.virustotal.com/api/v3/ip_addresses/
-URL_HASH_VIRUS_TOTAL = https://www.virustotal.com/api/v3/files/
-URL_DOMAIN_VIRUS_TOTAL = https://www.virustotal.com/api/v3/domains/
-URL_UPLOAD_VIRUS_TOTAL = https://www.virustotal.com/api/v3/files
-
-[vulners]
-API_KEY_VULNERS =
-URL_SEARCH_VULNERS = https://vulners.com/api/v3/search/lucene
-URL_CVE_AUDIT_VULNERS = https://vulners.com/api/v4/audit/cve
-URL_CVES_AUDIT_VULNERS = https://vulners.com/api/v4/audit/cves
-URL_SOFTWARE_AUDIT_VULNERS = https://vulners.com/api/v3/burp/softwareapi
-URL_HOST_AUDIT_VULNERS = https://vulners.com/api/v3/audit/host
-
-[suricata]
-PATH_TO_EVE_LOG = data/eve_training_v3.json
-```
-
-Ключи вставляются без кавычек. Файлы `config.ini` и `.env` исключены из Git.
-
-### Пример вызова из Python
-
-```python
-from enums import EventType, LogColumnName
-from suricata import SuricataLogAnalyzer, SuricataLogNormalizer, SuricataLogReader
-
-reader = SuricataLogReader("data/eve_training_v3.json")
-data = SuricataLogNormalizer().normalize(reader.dataframe_log_copy)
-analyzer = SuricataLogAnalyzer(data)
-print(analyzer.get_event_statistics())
-dns_events = analyzer.get_events_by_type(EventType.DNS)
-print(dns_events[LogColumnName.TIMESTAMP].head())
-print(dns_events.equals(analyzer.get_events_by_type(EventType.DNS.value)))
-print(analyzer.detect_port_scanning().keys())
-```
-
-Перечисления EVE используют `StrEnum`. Например, `str(EventType.DNS)` и
-`EventType.DNS.value` возвращают `"dns"`. При создании схемы DataFrame
-используется `.value`, чтобы новые метки столбцов имели тип `str`.
-
-### Проверка кода
-
-```powershell
-python -m pytest tests/ -v
-python -m pytest tests/ -q
-python -m pytest tests/test_training_log.py -q
-python -m ruff check .
-python -m ruff format --check .
-```
-
-Регрессионная проверка на Windows x64 с Python 3.15.3, pandas 3.1.1 и
-NumPy 2.5.4 завершилась успешно. Прошли 346 тестов, включая 12 интеграционных
-на учебном журнале, обе проверки Ruff и запуск `python main.py`. Тесты
-проверяют, в частности, UTC, точность целых счётчиков и все девять детекторов.
-
-## Учебные данные
-
-[Учебный журнал](data/eve_training_v3.json) содержит 15 866 событий семи типов,
-включая по 2 837 DNS-запросов и ответов. Синтетические сценарии включают TCP DNS,
-многовопросные сообщения и всплеск на границе временных окон. Состав набора
-описан в [паспорте журнала](data/eve_training_v3_readme.md). Предыдущий аудит
-описан в [архивном отчёте о миграции](SURICATA_V3_MIGRATION_REPORT.md).
-
-## Официальные источники
-
-- [Suricata 8.0.8 User Guide](https://docs.suricata.io/en/suricata-8.0.8/).
-- [DNS EVE Logging Changes for 8.0](https://docs.suricata.io/en/suricata-8.0.8/upgrade/8.0-dns-logging-changes.html).
-- [Eve JSON Format](https://docs.suricata.io/en/suricata-8.0.8/output/eve/eve-json-format.html).
-- [Eve JSON Output в исходниках руководства 8.0.8](https://github.com/OISF/suricata/blob/suricata-8.0.8/doc/userguide/output/eve/eve-json-output.rst).
-- [Репозиторий OISF, тег suricata-8.0.8](https://github.com/OISF/suricata/tree/suricata-8.0.8).
-- [Официальная JSON Schema](https://github.com/OISF/suricata/blob/suricata-8.0.8/etc/schema.json).
-- [Rust-логгер DNS](https://github.com/OISF/suricata/blob/suricata-8.0.8/rust/src/dns/log.rs), [выбор направления EVE DNS](https://github.com/OISF/suricata/blob/suricata-8.0.8/src/output-json-dns.c).
-
-## API-ресурсы для следующих этапов
-
-### VirusTotal
-
-- [Overview of VirusTotal API v3](https://docs.virustotal.com/reference/overview)
-- [Get an IP address report](https://docs.virustotal.com/reference/ip-info)
-- [Get a file report](https://docs.virustotal.com/reference/file-info)
-- [Upload a file](https://docs.virustotal.com/reference/files-scan)
-- [Get a domain report](https://docs.virustotal.com/reference/domain-info)
-
-Основные эндпоинты:
-
-```text
-GET  https://www.virustotal.com/api/v3/ip_addresses/{IP_ADDRESS}
-GET  https://www.virustotal.com/api/v3/files/{HASH}
-POST https://www.virustotal.com/api/v3/files
-GET  https://www.virustotal.com/api/v3/domains/{DOMAIN}
-```
-
-Для VirusTotal ключ передаётся в заголовке `x-apikey`.
-
-### Vulners
-
-- [Vulners API documentation](https://docs.vulners.com/docs/api/)
-- [Vulners getting started](https://docs.vulners.com/docs/quickstart/)
-- [Vulners search](https://docs.vulners.com/docs/guides/tutorials/vulners_search/)
-- [Vulners audit API](https://docs.vulners.com/docs/api/audit/)
-
-Основные эндпоинты:
-
-```text
-POST https://vulners.com/api/v3/search/lucene
-POST https://vulners.com/api/v4/audit/cve
-POST https://vulners.com/api/v4/audit/cves
-POST https://vulners.com/api/v3/burp/softwareapi
-POST https://vulners.com/api/v3/audit/host
-```
-
-Для Vulners ключ передаётся в заголовке `X-Api-Key`.
+[Миграция журналов Suricata](docs/archive/SURICATA_V3_MIGRATION_REPORT.md) и [аудит архитектуры](docs/archive/PROJECT_ARCHITECTURE_AUDIT.md) описывают предыдущие этапы разработки.

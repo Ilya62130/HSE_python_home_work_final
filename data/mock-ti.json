@@ -1,0 +1,51 @@
+{
+  "ip:192.0.2.4": {
+    "data": {
+      "type": "ip_address",
+      "id": "192.0.2.4",
+      "attributes": {
+        "last_analysis_stats": {
+          "malicious": 10,
+          "suspicious": 0,
+          "harmless": 0,
+          "undetected": 0
+        }
+      }
+    }
+  },
+  "domain:beacon.example.test": {
+    "data": {
+      "type": "domain",
+      "id": "beacon.example.test",
+      "attributes": {
+        "last_analysis_stats": {
+          "malicious": 2,
+          "suspicious": 1,
+          "harmless": 0,
+          "undetected": 1
+        }
+      }
+    }
+  },
+  "software:example:demo:1.0": [
+    {
+      "input": {
+        "vendor": "example",
+        "product": "demo",
+        "version": "1.0"
+      },
+      "matched_criteria": "cpe:2.3:a:example:demo:1.0:*:*:*:*:*:*:*",
+      "vulnerabilities": [
+        {
+          "id": "CVE-2026-9999999",
+          "cvss3": {
+            "score": 8.8
+          },
+          "epss": {
+            "score": 0.4
+          }
+        }
+      ]
+    }
+  ]
+}

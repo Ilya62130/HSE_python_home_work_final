@@ -1,0 +1,219 @@
+{
+  "overlap": 2000,
+  "batch": 5000,
+  "telegram": false,
+  "webhook": false,
+  "webhook_host": "",
+  "notify_min": "HIGH",
+  "notify_limit": 5,
+  "notify_retries": 1,
+  "template": "Suricata {id} {level}",
+  "firewall_lab": false,
+  "lab_networks": [],
+  "min_confidence": 80.0,
+  "min_completeness": 75.0,
+  "extended": false,
+  "file_logging": true,
+  "log": "data/eve_training_v3.json",
+  "output": "output",
+  "database": "output/state.sqlite",
+  "inventory": "",
+  "fixture": "",
+  "synthetic": false,
+  "sensor": "local",
+  "mode": "OFFLINE",
+  "extraction": "SUSPICIOUS",
+  "allowlist": [],
+  "denylist": [],
+  "excluded_indicators": [],
+  "trusted_domains": [],
+  "trusted_networks": [],
+  "protected_assets": [],
+  "internal_domain_suffixes": [
+    "internal",
+    "local",
+    "localhost",
+    "home.arpa",
+    "test",
+    "example",
+    "invalid",
+    "arpa",
+    "corp",
+    "lan",
+    "onion"
+  ],
+  "detectors": {
+    "long_dns_names": {
+      "threshold": 50
+    },
+    "high_entropy_domains": {
+      "threshold": 4.0
+    },
+    "dns_flood_fixed_window": {
+      "threshold": 100,
+      "window": "1min"
+    },
+    "dns_flood_sliding_window": {
+      "threshold": 100,
+      "window": "1min"
+    },
+    "dns_dga": {
+      "min_unique_domains": 50,
+      "unique_ratio_threshold": 0.8,
+      "window": "1min"
+    },
+    "dns_nxdomain": {
+      "min_nxdomain_count": 20,
+      "nxdomain_ratio_threshold": 0.5,
+      "window": "1min"
+    },
+    "dns_beaconing": {
+      "min_request_count": 10,
+      "min_mean_interval": 5.0,
+      "max_coefficient_variation": 0.1
+    },
+    "vertical_port_scan": {
+      "min_unique_ports": 20,
+      "window": "1min"
+    },
+    "horizontal_port_scan": {
+      "min_unique_hosts": 20,
+      "window": "1min"
+    }
+  },
+  "priorities": [
+    "severity1",
+    "severity2",
+    "multiple",
+    "dns_beaconing",
+    "dns_dga",
+    "high_entropy_domains",
+    "horizontal_port_scan",
+    "vertical_port_scan",
+    "dns_flood_fixed_window",
+    "dns_flood_sliding_window",
+    "dns_nxdomain",
+    "long_dns_names"
+  ],
+  "vuln_weights": {
+    "B": 50.0,
+    "E": 25.0,
+    "X": 15.0,
+    "K": 10.0
+  },
+  "scores": {
+    "long_dns_names": 25.0,
+    "high_entropy_domains": 40.0,
+    "dns_flood_fixed_window": 45.0,
+    "dns_flood_sliding_window": 45.0,
+    "dns_nxdomain": 45.0,
+    "vertical_port_scan": 55.0,
+    "horizontal_port_scan": 60.0,
+    "dns_dga": 65.0,
+    "dns_beaconing": 75.0,
+    "severity1": 90.0,
+    "severity2": 65.0,
+    "severity3": 40.0,
+    "severity4": 20.0
+  },
+  "weights": {
+    "S": 30.0,
+    "T": 25.0,
+    "V": 20.0,
+    "A": 10.0,
+    "C": 10.0,
+    "H": 5.0
+  },
+  "confidence_weights": [
+    30.0,
+    25.0,
+    20.0,
+    15.0,
+    10.0
+  ],
+  "asset_scores": {
+    "LOW": 25.0,
+    "MEDIUM": 50.0,
+    "HIGH": 75.0,
+    "CRITICAL": 100.0
+  },
+  "group_scores": [
+    0.0,
+    35.0,
+    60.0,
+    80.0,
+    100.0
+  ],
+  "history_scores": [
+    0.0,
+    25.0,
+    50.0,
+    75.0,
+    100.0
+  ],
+  "history_bounds": [
+    1,
+    2,
+    4,
+    10
+  ],
+  "levels": [
+    25.0,
+    50.0,
+    75.0
+  ],
+  "windows": {
+    "network": 300,
+    "dns": 900,
+    "scan": 300,
+    "c2": 3600,
+    "multi": 3600,
+    "repeat": 86400,
+    "history": 2592000
+  },
+  "max_bytes": 67108864,
+  "max_line": 1048576,
+  "max_events": 120000,
+  "poll": 5.0,
+  "vt": {
+    "minute": 4,
+    "day": 500,
+    "run": 1,
+    "enabled": true
+  },
+  "vulners": {
+    "minute": 1,
+    "day": 10,
+    "run": 1,
+    "enabled": true
+  },
+  "vt_url": "https://www.virustotal.com/api/v3",
+  "vulners_url": "https://vulners.com/api",
+  "ttl": {
+    "ip": 86400,
+    "domain": 86400,
+    "hash": 604800,
+    "cve": 86400,
+    "software": 86400,
+    "cpe": 86400,
+    "not_found": 21600
+  },
+  "cache_limit": 10000,
+  "retries": 3,
+  "delay": 1.0,
+  "multiplier": 2.0,
+  "max_delay": 30.0,
+  "connect": 5.0,
+  "read": 15.0,
+  "deadline": 60.0,
+  "response_bytes": 10485760,
+  "failures": 5,
+  "recovery": 60,
+  "log_level": "INFO",
+  "log_bytes": 5000000,
+  "backups": 5,
+  "retention_days": 30,
+  "console": true,
+  "color": true,
+  "charts": true
+}

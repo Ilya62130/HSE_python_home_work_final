@@ -1,0 +1,636 @@
+{
+  "schema": 1,
+  "correlation_version": "1",
+  "limitations": [
+    "Эвристическая оценка",
+    "Имитация действий"
+  ],
+  "version": "2.0.0",
+  "run": "869b6e1634164f60a65fc7dd0be66928",
+  "time": "2026-12-17T10:29:13.668150+00:00",
+  "synthetic": true,
+  "sensor": "local",
+  "source": "1408d5d12d3aebef8554e990f9528f6bb840a94132d39fd873e8a40396f50bb9",
+  "mode": "OFFLINE",
+  "input_bytes": 800,
+  "input_sha256": "1408d5d12d3aebef8554e990f9528f6bb840a94132d39fd873e8a40396f50bb9",
+  "count": 4,
+  "timeline": {
+    "2026-12-01 10:01": 1,
+    "2026-12-01 10:02": 1,
+    "2026-12-01 10:03": 1,
+    "2026-12-01 10:04": 1
+  },
+  "top": {
+    "192.0.2.1": 1,
+    "192.0.2.2": 1,
+    "192.0.2.3": 1,
+    "192.0.2.4": 1
+  },
+  "events": {
+    "alert": 4
+  },
+  "detectors": {
+    "long_dns_names": 0,
+    "high_entropy_domains": 0,
+    "dns_flood_fixed_window": 0,
+    "dns_flood_sliding_window": 0,
+    "dns_dga": 0,
+    "dns_nxdomain": 0,
+    "dns_beaconing": 0,
+    "vertical_port_scan": 0,
+    "horizontal_port_scan": 0,
+    "alert": 4
+  },
+  "indicators": {
+    "ip:192.0.2.1": {
+      "roles": [
+        "src_ip"
+      ],
+      "events": [
+        "fcf1f79eb70ff529173c3350ef10d594afeaa576f2c177c0aaac30db54f75a29"
+      ],
+      "rules": [
+        "severity4"
+      ],
+      "first": "2026-12-01T10:01:00+00:00",
+      "last": "2026-12-01T10:01:00+00:00",
+      "registered": null,
+      "priority": 12,
+      "count": 1
+    },
+    "ip:198.51.100.10": {
+      "roles": [
+        "dest_ip"
+      ],
+      "events": [
+        "3d15dbab330a12563ac422a80cf1daf097c92d3221976e4020c85269c185aa2a",
+        "45e4e8850935f125a6dee8b99bb4c09307bc8039994e91865dbc13f9707281d9",
+        "e1d6cf4ec7d56645051d07463672b02524d3a3e92b95d6fadabb1321d7601a7d",
+        "fcf1f79eb70ff529173c3350ef10d594afeaa576f2c177c0aaac30db54f75a29"
+      ],
+      "rules": [
+        "multiple",
+        "severity1",
+        "severity3",
+        "severity4"
+      ],
+      "first": "2026-12-01T10:01:00+00:00",
+      "last": "2026-12-01T10:04:00+00:00",
+      "registered": null,
+      "priority": 0,
+      "count": 4
+    },
+    "ip:192.0.2.2": {
+      "roles": [
+        "src_ip"
+      ],
+      "events": [
+        "e1d6cf4ec7d56645051d07463672b02524d3a3e92b95d6fadabb1321d7601a7d"
+      ],
+      "rules": [
+        "severity3"
+      ],
+      "first": "2026-12-01T10:02:00+00:00",
+      "last": "2026-12-01T10:02:00+00:00",
+      "registered": null,
+      "priority": 12,
+      "count": 1
+    },
+    "ip:192.0.2.3": {
+      "roles": [
+        "src_ip"
+      ],
+      "events": [
+        "3d15dbab330a12563ac422a80cf1daf097c92d3221976e4020c85269c185aa2a"
+      ],
+      "rules": [
+        "severity1"
+      ],
+      "first": "2026-12-01T10:03:00+00:00",
+      "last": "2026-12-01T10:03:00+00:00",
+      "registered": null,
+      "priority": 0,
+      "count": 1
+    },
+    "ip:192.0.2.4": {
+      "roles": [
+        "src_ip"
+      ],
+      "events": [
+        "45e4e8850935f125a6dee8b99bb4c09307bc8039994e91865dbc13f9707281d9"
+      ],
+      "rules": [
+        "severity1"
+      ],
+      "first": "2026-12-01T10:04:00+00:00",
+      "last": "2026-12-01T10:04:00+00:00",
+      "registered": null,
+      "priority": 0,
+      "count": 1
+    }
+  },
+  "observations": {
+    "ip:192.0.2.3": {
+      "provider": "vt",
+      "key": "ip:192.0.2.3",
+      "status": "SKIPPED",
+      "data": {},
+      "fetched": "2026-12-17T10:29:13.611136+00:00",
+      "origin": "local"
+    },
+    "ip:192.0.2.4": {
+      "provider": "vt",
+      "key": "ip:192.0.2.4",
+      "status": "SUCCESS",
+      "data": {
+        "id": "192.0.2.4",
+        "stats": {
+          "malicious": 10,
+          "suspicious": 0,
+          "harmless": 0,
+          "undetected": 0,
+          "timeout": null,
+          "confirmed-timeout": null,
+          "failure": null,
+          "type-unsupported": null
+        },
+        "successful": 10,
+        "total": 10,
+        "summary": {}
+      },
+      "fetched": "2026-12-17T10:29:13.611281+00:00",
+      "origin": "synthetic"
+    },
+    "ip:198.51.100.10": {
+      "provider": "vt",
+      "key": "ip:198.51.100.10",
+      "status": "SKIPPED",
+      "data": {},
+      "fetched": "2026-12-17T10:29:13.611388+00:00",
+      "origin": "local"
+    },
+    "ip:192.0.2.1": {
+      "provider": "vt",
+      "key": "ip:192.0.2.1",
+      "status": "SKIPPED",
+      "data": {},
+      "fetched": "2026-12-17T10:29:13.611464+00:00",
+      "origin": "local"
+    },
+    "ip:192.0.2.2": {
+      "provider": "vt",
+      "key": "ip:192.0.2.2",
+      "status": "SKIPPED",
+      "data": {},
+      "fetched": "2026-12-17T10:29:13.611532+00:00",
+      "origin": "local"
+    }
+  },
+  "statistics": {
+    "miss": 4
+  },
+  "sources": {
+    "vt": {
+      "SKIPPED": 4,
+      "SUCCESS": 1
+    },
+    "vulners": {}
+  },
+  "evidence": {
+    "fcf1f79eb70ff529173c3350ef10d594afeaa576f2c177c0aaac30db54f75a29": {
+      "id": "fcf1f79eb70ff529173c3350ef10d594afeaa576f2c177c0aaac30db54f75a29",
+      "time": "2026-12-01T10:01:00+00:00",
+      "flow": "1",
+      "src": "192.0.2.1",
+      "dst": "198.51.100.10",
+      "event": "alert",
+      "indicators": [
+        {
+          "kind": "ip",
+          "value": "192.0.2.1",
+          "role": "src_ip",
+          "registered": null
+        },
+        {
+          "kind": "ip",
+          "value": "198.51.100.10",
+          "role": "dest_ip",
+          "registered": null
+        }
+      ]
+    },
+    "e1d6cf4ec7d56645051d07463672b02524d3a3e92b95d6fadabb1321d7601a7d": {
+      "id": "e1d6cf4ec7d56645051d07463672b02524d3a3e92b95d6fadabb1321d7601a7d",
+      "time": "2026-12-01T10:02:00+00:00",
+      "flow": "2",
+      "src": "192.0.2.2",
+      "dst": "198.51.100.10",
+      "event": "alert",
+      "indicators": [
+        {
+          "kind": "ip",
+          "value": "192.0.2.2",
+          "role": "src_ip",
+          "registered": null
+        },
+        {
+          "kind": "ip",
+          "value": "198.51.100.10",
+          "role": "dest_ip",
+          "registered": null
+        }
+      ]
+    },
+    "3d15dbab330a12563ac422a80cf1daf097c92d3221976e4020c85269c185aa2a": {
+      "id": "3d15dbab330a12563ac422a80cf1daf097c92d3221976e4020c85269c185aa2a",
+      "time": "2026-12-01T10:03:00+00:00",
+      "flow": "3",
+      "src": "192.0.2.3",
+      "dst": "198.51.100.10",
+      "event": "alert",
+      "indicators": [
+        {
+          "kind": "ip",
+          "value": "192.0.2.3",
+          "role": "src_ip",
+          "registered": null
+        },
+        {
+          "kind": "ip",
+          "value": "198.51.100.10",
+          "role": "dest_ip",
+          "registered": null
+        }
+      ]
+    },
+    "45e4e8850935f125a6dee8b99bb4c09307bc8039994e91865dbc13f9707281d9": {
+      "id": "45e4e8850935f125a6dee8b99bb4c09307bc8039994e91865dbc13f9707281d9",
+      "time": "2026-12-01T10:04:00+00:00",
+      "flow": "4",
+      "src": "192.0.2.4",
+      "dst": "198.51.100.10",
+      "event": "alert",
+      "indicators": [
+        {
+          "kind": "ip",
+          "value": "192.0.2.4",
+          "role": "src_ip",
+          "registered": null
+        },
+        {
+          "kind": "ip",
+          "value": "198.51.100.10",
+          "role": "dest_ip",
+          "registered": null
+        }
+      ]
+    }
+  },
+  "incidents": [
+    {
+      "id": "d0e0b716f7c52293b50f3452af09a1c5d2d547430d40aed293ce47a05cbfd53b",
+      "asset": "198.51.100.10",
+      "start": "2026-12-01T10:01:00+00:00",
+      "end": "2026-12-01T10:01:00+00:00",
+      "evidence": [
+        "fcf1f79eb70ff529173c3350ef10d594afeaa576f2c177c0aaac30db54f75a29"
+      ],
+      "detections": [
+        {
+          "rule": "alert",
+          "evidence": [
+            "fcf1f79eb70ff529173c3350ef10d594afeaa576f2c177c0aaac30db54f75a29"
+          ],
+          "metrics": {
+            "alert.signature_id": 901,
+            "alert.severity": 4
+          },
+          "thresholds": {},
+          "reason": "Training 1",
+          "version": "1"
+        }
+      ],
+      "indicators": [
+        "ip:192.0.2.1",
+        "ip:198.51.100.10"
+      ],
+      "correlations": {
+        "LOCAL": "Срабатывание правила Suricata"
+      },
+      "mitre": {},
+      "risk": {
+        "score": 13.333333333333334,
+        "level": "LOW",
+        "confidence": 48.75,
+        "completeness": 56.25,
+        "factors": {
+          "S": 20,
+          "T": null,
+          "A": null,
+          "C": 0,
+          "H": 0
+        },
+        "weights": {
+          "S": 30,
+          "T": 25,
+          "V": 20,
+          "A": 10,
+          "C": 10,
+          "H": 5
+        },
+        "contributions": {
+          "S": 13.333333333333334,
+          "C": 0.0,
+          "H": 0.0
+        },
+        "missing": [
+          "T",
+          "A"
+        ],
+        "inapplicable": [
+          "V"
+        ],
+        "confidence_parts": [
+          100.0,
+          25,
+          0,
+          50,
+          50
+        ],
+        "calculated": "2026-12-17T10:29:13.666987+00:00",
+        "formula": "expert-1.1",
+        "estimated": {}
+      },
+      "response": {
+        "decision": {
+          "level": "LOW",
+          "action": "LOG",
+          "recommendation": "Сохранить свидетельства"
+        },
+        "outcome": "RECORDED",
+        "dry_run": true
+      },
+      "status": "OPEN"
+    },
+    {
+      "id": "6c0f18e2e3398d06fcdb292a5327a9ab5c3f68e2dd8e3f113c4c67555ab98ba4",
+      "asset": "198.51.100.10",
+      "start": "2026-12-01T10:02:00+00:00",
+      "end": "2026-12-01T10:02:00+00:00",
+      "evidence": [
+        "e1d6cf4ec7d56645051d07463672b02524d3a3e92b95d6fadabb1321d7601a7d"
+      ],
+      "detections": [
+        {
+          "rule": "alert",
+          "evidence": [
+            "e1d6cf4ec7d56645051d07463672b02524d3a3e92b95d6fadabb1321d7601a7d"
+          ],
+          "metrics": {
+            "alert.signature_id": 902,
+            "alert.severity": 3
+          },
+          "thresholds": {},
+          "reason": "Training 2",
+          "version": "1"
+        }
+      ],
+      "indicators": [
+        "ip:192.0.2.2",
+        "ip:198.51.100.10"
+      ],
+      "correlations": {
+        "LOCAL": "Срабатывание правила Suricata"
+      },
+      "mitre": {},
+      "risk": {
+        "score": 26.666666666666668,
+        "level": "MEDIUM",
+        "confidence": 48.75,
+        "completeness": 56.25,
+        "factors": {
+          "S": 40,
+          "T": null,
+          "A": null,
+          "C": 0,
+          "H": 0
+        },
+        "weights": {
+          "S": 30,
+          "T": 25,
+          "V": 20,
+          "A": 10,
+          "C": 10,
+          "H": 5
+        },
+        "contributions": {
+          "S": 26.666666666666668,
+          "C": 0.0,
+          "H": 0.0
+        },
+        "missing": [
+          "T",
+          "A"
+        ],
+        "inapplicable": [
+          "V"
+        ],
+        "confidence_parts": [
+          100.0,
+          25,
+          0,
+          50,
+          50
+        ],
+        "calculated": "2026-12-17T10:29:13.667388+00:00",
+        "formula": "expert-1.1",
+        "estimated": {}
+      },
+      "response": {
+        "decision": {
+          "level": "MEDIUM",
+          "action": "RECOMMEND",
+          "recommendation": "Сверить актив и журнал"
+        },
+        "outcome": "RECORDED",
+        "dry_run": true
+      },
+      "status": "OPEN"
+    },
+    {
+      "id": "b9f485eea84609983e78a708523b4fc49e42deece5f572232dad50d5eef13654",
+      "asset": "198.51.100.10",
+      "start": "2026-12-01T10:03:00+00:00",
+      "end": "2026-12-01T10:03:00+00:00",
+      "evidence": [
+        "3d15dbab330a12563ac422a80cf1daf097c92d3221976e4020c85269c185aa2a"
+      ],
+      "detections": [
+        {
+          "rule": "alert",
+          "evidence": [
+            "3d15dbab330a12563ac422a80cf1daf097c92d3221976e4020c85269c185aa2a"
+          ],
+          "metrics": {
+            "alert.signature_id": 903,
+            "alert.severity": 1
+          },
+          "thresholds": {},
+          "reason": "Training 3",
+          "version": "1"
+        }
+      ],
+      "indicators": [
+        "ip:192.0.2.3",
+        "ip:198.51.100.10"
+      ],
+      "correlations": {
+        "LOCAL": "Срабатывание правила Suricata"
+      },
+      "mitre": {},
+      "risk": {
+        "score": 60.0,
+        "level": "HIGH",
+        "confidence": 48.75,
+        "completeness": 56.25,
+        "factors": {
+          "S": 90,
+          "T": null,
+          "A": null,
+          "C": 0,
+          "H": 0
+        },
+        "weights": {
+          "S": 30,
+          "T": 25,
+          "V": 20,
+          "A": 10,
+          "C": 10,
+          "H": 5
+        },
+        "contributions": {
+          "S": 60.0,
+          "C": 0.0,
+          "H": 0.0
+        },
+        "missing": [
+          "T",
+          "A"
+        ],
+        "inapplicable": [
+          "V"
+        ],
+        "confidence_parts": [
+          100.0,
+          25,
+          0,
+          50,
+          50
+        ],
+        "calculated": "2026-12-17T10:29:13.667745+00:00",
+        "formula": "expert-1.1",
+        "estimated": {}
+      },
+      "response": {
+        "decision": {
+          "level": "HIGH",
+          "action": "NOTIFY",
+          "recommendation": "Уведомить администратора и проверить поток"
+        },
+        "outcome": "RECORDED",
+        "dry_run": true
+      },
+      "status": "OPEN"
+    },
+    {
+      "id": "f60fb765c8cc6dd46921bb3723c8ab63e8ad92b61cb6babe721cfd1cfb6f9f20",
+      "asset": "198.51.100.10",
+      "start": "2026-12-01T10:04:00+00:00",
+      "end": "2026-12-01T10:04:00+00:00",
+      "evidence": [
+        "45e4e8850935f125a6dee8b99bb4c09307bc8039994e91865dbc13f9707281d9"
+      ],
+      "detections": [
+        {
+          "rule": "alert",
+          "evidence": [
+            "45e4e8850935f125a6dee8b99bb4c09307bc8039994e91865dbc13f9707281d9"
+          ],
+          "metrics": {
+            "alert.signature_id": 904,
+            "alert.severity": 1
+          },
+          "thresholds": {},
+          "reason": "Training 4",
+          "version": "1"
+        }
+      ],
+      "indicators": [
+        "ip:192.0.2.4",
+        "ip:198.51.100.10"
+      ],
+      "correlations": {
+        "LOCAL": "Срабатывание правила Suricata",
+        "CR-01": "Совпадение IOC с вредоносным вердиктом",
+        "CR-10": "Несколько групп признаков"
+      },
+      "mitre": {},
+      "risk": {
+        "score": 79.28571428571428,
+        "level": "CRITICAL",
+        "confidence": 67.5,
+        "completeness": 87.5,
+        "factors": {
+          "S": 90,
+          "T": 100.0,
+          "A": null,
+          "C": 35,
+          "H": 0
+        },
+        "weights": {
+          "S": 30,
+          "T": 25,
+          "V": 20,
+          "A": 10,
+          "C": 10,
+          "H": 5
+        },
+        "contributions": {
+          "S": 38.57142857142857,
+          "T": 35.714285714285715,
+          "C": 5.0,
+          "H": 0.0
+        },
+        "missing": [
+          "A"
+        ],
+        "inapplicable": [
+          "V"
+        ],
+        "confidence_parts": [
+          100.0,
+          50,
+          0,
+          100,
+          100
+        ],
+        "calculated": "2026-12-17T10:29:13.668026+00:00",
+        "formula": "expert-1.1",
+        "estimated": {}
+      },
+      "response": {
+        "decision": {
+          "level": "CRITICAL",
+          "action": "SIMULATE_BLOCK",
+          "recommendation": "Уведомить администратора. Имитация блокировки"
+        },
+        "outcome": "SIMULATED",
+        "dry_run": true
+      },
+      "status": "OPEN"
+    }
+  ],
+  "errors": {},
+  "elapsed": 0.12138319999939995
+}
