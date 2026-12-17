@@ -1,6 +1,6 @@
 # SuricataLogAnalyzer
 
-Пакетный анализ EVE с сопоставлением IOC и отчётов VirusTotal v3. Учебный проект НИУ ВШЭ. Реакция по умолчанию Dry Run. Синтетические данные показывают механику, не реальную атаку.
+Пакетный анализ EVE с сопоставлением IOC и отчётов VirusTotal v3 и Vulners Audit v4. Учебный проект НИУ ВШЭ. Реакция по умолчанию Dry Run. Синтетические данные показывают механику, не реальную атаку.
 
 ## Быстрый старт на Windows
 
@@ -11,11 +11,21 @@ py -3.15 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 python main.py analyze --config demo.json --plain
-python main.py analyze --log data/eve_training_v3.json --threshold 50
+python main.py analyze --log data/eve_training_v3.json --mode OFFLINE --threshold 50
 python -m pytest -q
 ```
 
-Используйте analyze для полноценного запуска. Без параметров запускается analyze. Вызов main.main() из Python сохраняет прежний INI-сценарий. По умолчанию используется config.json либо config.example.json. Скопируйте пример в config.json и .env.example в .env без перезаписи существующих файлов. Настройте VT_API_KEY только локально. Переменные процесса приоритетнее .env. Для перехода с INI перенесите PATH_TO_EVE_LOG в log и API_KEY_VIRUS_TOTAL в VT_API_KEY вручную. Не публикуйте секреты. Избегайте каталогов с общим доступом.
+CLI запускается из корня проекта. Без аргументов main.py выполняет analyze. По умолчанию читается config.json, при его отсутствии — config.example.json. Оба демонстрационных JSON задают свои данные и используют OFFLINE. Для локальной настройки после клонирования выполните
+
+```powershell
+if (!(Test-Path config.json)) { Copy-Item config.example.json config.json }
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+python main.py config --config config.json
+python main.py doctor --config config.json
+python main.py analyze --config config.json --plain
+```
+
+Ключи для автономного режима не нужны. В локальном .env задаются VT_API_KEY и VULNERS_API_KEY. Переменные процесса имеют приоритет. doctor показывает только наличие ключей и доступность лога. Сеть для обогащения требует явного ONLINE или REFRESH и точного allowlist. [Справочник настроек](docs/CONFIGURATION.md) и [перенос INI и ограниченная проверка API](CONFIGURATION_MIGRATION_REPORT.md). Прежний Python-вызов main.main() по-прежнему требует локальный config.ini.
 
 ## Задание повышенной сложности
 

@@ -93,6 +93,24 @@ def display(r, console):
     console.print(table)
 
 
+API_KEYS = {"vt": "VT_API_KEY", "vulners": "VULNERS_API_KEY"}
+
+
+def load_secrets() -> dict[str, str]:
+    """Читаем только поддерживаемые переменные без интерполяции."""
+    values = dotenv_values(local(".env"), interpolate=False, encoding="utf-8-sig")
+    result = {}
+    for name in (*API_KEYS.values(), "TELEGRAM_TOKEN", "TELEGRAM_CHAT", "WEBHOOK_URL"):
+        value = os.environ.get(name, values.get(name) or "").strip()
+        if name in API_KEYS.values() and (
+            not value.isascii() or not value.isprintable() or " " in value
+        ):
+            value = ""
+        if value:
+            result[name] = value
+    return result
+
+
 def cli(argv=None):
     parser = argparse.ArgumentParser(description="Анализ Suricata EVE")
     parser.add_argument(
@@ -134,27 +152,45 @@ def cli(argv=None):
             "config.json" if local("config.json").exists() else "config.example.json"
         )
         raw = read_json(path)
+        if not isinstance(raw, dict):
+            raise TypeError("Ожидается объект JSON")
         for k in ("log", "output", "mode"):
             if getattr(args, k):
                 raw[k] = getattr(args, k)
         if args.threshold is not None:
             if args.threshold <= 0:
                 raise ValueError()
-            raw.setdefault("detectors", {}).setdefault("long_dns_names", {})[
-                "threshold"
-            ] = args.threshold
+            detectors = raw.setdefault("detectors", {})
+            if not isinstance(detectors, dict):
+                raise TypeError("detectors")
+            rule = detectors.setdefault("long_dns_names", {})
+            if not isinstance(rule, dict):
+                raise TypeError("long_dns_names")
+            rule["threshold"] = args.threshold
         if args.extended:
             raw["extended"] = True
         c = Settings.model_validate(raw)
         if args.command == "config":
             print("Конфигурация корректна")
             return 0
+        env = load_secrets()
+        keys = {provider: env.get(name) for provider, name in API_KEYS.items()}
         if args.command == "doctor":
+            for provider, name in API_KEYS.items():
+                print(
+                    name, "задан" if keys[provider] else "отсутствует или некорректен"
+                )
             print("Журнал доступен" if local(c.log).is_file() else "Журнал отсутствует")
             return int(not local(c.log).is_file())
-        env = dict(dotenv_values(local(".env"), interpolate=False)) | dict(os.environ)
-        keys = {"vt": env.get("VT_API_KEY"), "vulners": env.get("VULNERS_API_KEY")}
         configure(c)
+        if args.command in ("analyze", "monitor") and c.mode in ("ONLINE", "REFRESH"):
+            for provider, name in API_KEYS.items():
+                if getattr(c, provider).enabled and not keys[provider]:
+                    logging.getLogger("monitor").warning(
+                        "%s отсутствует или некорректен. Запросы к %s отключены.",
+                        name,
+                        provider,
+                    )
         console = Console(
             no_color=args.plain or not c.color,
             force_terminal=False if args.plain else None,

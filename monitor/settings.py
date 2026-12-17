@@ -16,7 +16,9 @@ from pydantic import (
 
 
 class Strict(BaseModel):
-    model_config = ConfigDict(extra="forbid", allow_inf_nan=False, strict=True)
+    model_config = ConfigDict(
+        extra="forbid", allow_inf_nan=False, strict=True, hide_input_in_errors=True
+    )
 
 
 class SoftwareProduct(Strict):
@@ -189,6 +191,8 @@ class Settings(Strict):
 
     @model_validator(mode="after")
     def validate_options(self):
+        if not all(path.strip() for path in (self.log, self.output, self.database)):
+            raise ValueError("Пустой путь")
         if (
             len(self.levels) != 3
             or not 0 < self.levels[0] < self.levels[1] < self.levels[2] <= 100
@@ -249,7 +253,7 @@ class Settings(Strict):
                 if name == "window":
                     if not isinstance(value, str) or not pd.Timedelta(0) < pd.Timedelta(
                         value
-                    ) <= pd.Timedelta("30d"):
+                    ) <= pd.Timedelta("30D"):
                         raise ValueError("Окно")
                 elif (
                     type(value) not in (int, float)
