@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1410" height="688" viewBox="0 0 1410 688"><rect width="100%" height="100%" fill="#101d30"/>
+<text x="705" y="40" text-anchor="middle" fill="#f1f6ff" font-family="Segoe UI, sans-serif" font-size="25">Vulners при разрешённой отправке</text>
+<text x="165" y="88" text-anchor="middle" fill="#41d5c2" font-family="Segoe UI, sans-serif" font-size="17">TIManager</text>
+<path d="M 165 101 L 165 656" stroke="#30445e" stroke-width="2"/>
+<text x="435" y="88" text-anchor="middle" fill="#41d5c2" font-family="Segoe UI, sans-serif" font-size="17">RateLimiter</text>
+<path d="M 435 101 L 435 656" stroke="#30445e" stroke-width="2"/>
+<text x="705" y="88" text-anchor="middle" fill="#41d5c2" font-family="Segoe UI, sans-serif" font-size="17">VulnersClient</text>
+<path d="M 705 101 L 705 656" stroke="#30445e" stroke-width="2"/>
+<text x="975" y="88" text-anchor="middle" fill="#41d5c2" font-family="Segoe UI, sans-serif" font-size="17">bounded</text>
+<path d="M 975 101 L 975 656" stroke="#30445e" stroke-width="2"/>
+<text x="1245" y="88" text-anchor="middle" fill="#41d5c2" font-family="Segoe UI, sans-serif" font-size="17">VulnersNormalizer</text>
+<path d="M 1245 101 L 1245 656" stroke="#30445e" stroke-width="2"/>
+<text x="300" y="141" text-anchor="middle" fill="#f1f6ff" font-family="Segoe UI, sans-serif" font-size="16">1. reserve()</text>
+<path d="M 165 154 L 435 154" stroke="#79abff" stroke-width="2"/>
+<path d="M 435 154 L 425 160" stroke="#79abff" stroke-width="2"/>
+<path d="M 435 154 L 425 148" stroke="#79abff" stroke-width="2"/>
+<text x="435" y="215" text-anchor="middle" fill="#f1f6ff" font-family="Segoe UI, sans-serif" font-size="16">2. lookup(i, c, key, end)</text>
+<path d="M 165 228 L 705 228" stroke="#79abff" stroke-width="2"/>
+<path d="M 705 228 L 695 234" stroke="#79abff" stroke-width="2"/>
+<path d="M 705 228 L 695 222" stroke="#79abff" stroke-width="2"/>
+<text x="840" y="289" text-anchor="middle" fill="#f1f6ff" font-family="Segoe UI, sans-serif" font-size="16">3. POST audit/cve или software</text>
+<path d="M 705 302 L 975 302" stroke="#79abff" stroke-width="2"/>
+<path d="M 975 302 L 965 308" stroke="#79abff" stroke-width="2"/>
+<path d="M 975 302 L 965 296" stroke="#79abff" stroke-width="2"/>
+<text x="840" y="363" text-anchor="middle" fill="#f1f6ff" font-family="Segoe UI, sans-serif" font-size="16">4. Данные ответа</text>
+<path d="M 975 376 L 705 376" stroke="#79abff" stroke-width="2"/>
+<path d="M 705 376 L 715 382" stroke="#79abff" stroke-width="2"/>
+<path d="M 705 376 L 715 370" stroke="#79abff" stroke-width="2"/>
+<text x="435" y="437" text-anchor="middle" fill="#f1f6ff" font-family="Segoe UI, sans-serif" font-size="16">5. payload</text>
+<path d="M 705 450 L 165 450" stroke="#79abff" stroke-width="2"/>
+<path d="M 165 450 L 175 456" stroke="#79abff" stroke-width="2"/>
+<path d="M 165 450 L 175 444" stroke="#79abff" stroke-width="2"/>
+<text x="705" y="511" text-anchor="middle" fill="#f1f6ff" font-family="Segoe UI, sans-serif" font-size="16">6. normalize(i, payload)</text>
+<path d="M 165 524 L 1245 524" stroke="#79abff" stroke-width="2"/>
+<path d="M 1245 524 L 1235 530" stroke="#79abff" stroke-width="2"/>
+<path d="M 1245 524 L 1235 518" stroke="#79abff" stroke-width="2"/>
+<text x="705" y="585" text-anchor="middle" fill="#f1f6ff" font-family="Segoe UI, sans-serif" font-size="16">7. VulnersReport</text>
+<path d="M 1245 598 L 165 598" stroke="#79abff" stroke-width="2"/>
+<path d="M 165 598 L 175 604" stroke="#79abff" stroke-width="2"/>
+<path d="M 165 598 L 175 592" stroke="#79abff" stroke-width="2"/>
+</svg>

@@ -1,0 +1,8 @@
+flowchart LR
+ user["Аналитик"] -->|команды| app["SuricataLogAnalyzer"]
+ eve["Сенсор Suricata"] -->|файл EVE| app
+ app -->|сводка и отчёты| user
+ app -.->|разрешённые IOC| vt["VirusTotal"]
+ app -.->|CVE или продукт| vul["Vulners"]
+ app -.->|доставка| msg["Telegram / Webhook"]
+ app -.->|ручной режим| win["Windows Firewall"]

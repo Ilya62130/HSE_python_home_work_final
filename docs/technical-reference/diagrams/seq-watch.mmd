@@ -1,0 +1,15 @@
+sequenceDiagram
+autonumber
+participant P0 as monitor
+participant P1 as tick
+participant P2 as SQLite
+participant P3 as ApplicationPipeline
+participant P4 as reporting
+P0->>P1: tick(app)
+P1->>P2: Чтение checkpoint
+P2->>P1: Позиция и поколение
+P1->>P3: run при наличии новых строк
+P3->>P1: Снимок
+P1->>P4: writer(result, c)
+P1->>P2: UPDATE после экспорта
+P1->>P0: Результат или None

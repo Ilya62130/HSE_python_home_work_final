@@ -1,0 +1,15 @@
+sequenceDiagram
+autonumber
+participant P0 as CorrelationEngine
+participant P1 as ResponseManager
+participant P2 as Pipeline
+participant P3 as Repository
+participant P4 as Notifier
+P0->>P1: decide(risk)
+P1->>P0: ResponseDecision
+P0->>P1: execute(iid, d)
+P1->>P0: ResponseResult
+P0->>P2: Готовые инциденты
+P2->>P3: save(result)
+P2->>P4: deliver при разрешённой доставке
+P4->>P2: Статусы каналов

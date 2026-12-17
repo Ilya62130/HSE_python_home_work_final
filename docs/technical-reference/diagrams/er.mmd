@@ -1,0 +1,72 @@
+erDiagram
+schema_migrations {
+  INTEGER version PK
+}
+analysis_runs {
+  TEXT id PK
+  TEXT stamp
+  TEXT source
+  TEXT result
+}
+checkpoints {
+  TEXT path PK
+  TEXT identity
+  INTEGER offset
+  TEXT anchor
+  TEXT generation
+}
+incidents {
+  TEXT id PK
+  TEXT sensor
+  TEXT asset
+  REAL stamp
+  TEXT status
+  TEXT body
+}
+incident_sources {
+  TEXT id PK
+  TEXT source
+}
+incident_evidence {
+  TEXT id PK
+  TEXT incident PK, FK
+  TEXT hash
+}
+incident_history {
+  TEXT incident FK
+  TEXT stamp
+  TEXT status
+}
+incident_responses {
+  TEXT id PK
+  TEXT incident FK
+  TEXT stamp
+  TEXT outcome
+}
+notification_history {
+  TEXT id PK
+  TEXT incident FK
+  REAL stamp
+  TEXT channel
+  TEXT status
+}
+firewall {
+  TEXT id PK
+  TEXT target
+  TEXT stamp
+  INTEGER active
+}
+api_usage {
+  TEXT provider
+  REAL at
+}
+intelligence_cache {
+  TEXT key PK
+  REAL expires
+  TEXT value
+  INTEGER version
+}
+incidents |o--o{ incident_evidence : incident
+incidents |o..o{ incident_history : incident
+incidents |o..o{ incident_responses : incident
+incidents |o..o{ notification_history : incident
