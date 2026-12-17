@@ -1,4 +1,9 @@
 {
+  "visualization": {
+    "theme": "dark",
+    "dpi": 300,
+    "language": "ru"
+  },
   "log": "data/demo-extended.jsonl",
   "output": "output/extended",
   "database": "output/extended.sqlite",

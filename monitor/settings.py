@@ -47,6 +47,12 @@ class Budget(Strict):
     enabled: bool = True
 
 
+class Visualization(Strict):
+    theme: Literal["light", "dark"] = "dark"
+    dpi: int = Field(default=300, ge=72, le=600)
+    language: Literal["ru"] = "ru"
+
+
 class Settings(Strict):
     overlap: int = Field(default=2000, ge=0, le=50000)
     batch: PositiveInt = 5000
@@ -188,6 +194,7 @@ class Settings(Strict):
     console: bool = True
     color: bool = True
     charts: bool = True
+    visualization: Visualization = Field(default_factory=Visualization)
 
     @model_validator(mode="after")
     def validate_options(self):

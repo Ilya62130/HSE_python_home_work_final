@@ -21,7 +21,8 @@ detectors, priorities, windows | параметры детекторов, пор
 scores, weights, vuln_weights, levels, history_bounds, history_scores, group_scores, confidence_weights, asset_scores | [параметры экспертной модели](RISK_MODEL.md)
 console, color, file_logging, log_level, log_bytes, backups | консоль, цвет, JSON Lines журнала, уровень DEBUG–CRITICAL, 5 млн байтов, 5 архивов
 retention_days | срок для ручной очистки снимков, по умолчанию 30 суток
-charts, extended | два PNG либо полный набор визуализации и документов
+charts, extended | charts управляет PNG. При extended=true создаются 14 графиков вместо двух и дополнительные документы
+visualization | тема, разрешение и язык PNG. [Параметры](#оформление-png)
 telegram, webhook, webhook_host | каналы выключены. Для HTTPS Webhook требуется точный доверенный hostname. Никаких внешних отправок в OFFLINE, CACHE_ONLY и синтетическом запуске
 notify_min, notify_limit, notify_retries, template | HIGH, 5 в минуту на канал, один повтор, доступны только {id} и {level}
 firewall_lab, lab_networks, min_confidence, min_completeness | запрет реальных действий по умолчанию, ограничение целевых подсетей, минимумы 80 и 75
@@ -45,3 +46,28 @@ CLI имеет приоритет над JSON для --log, --threshold (дли�
 В config.vt.example.json разрешён только 8.8.8.8, в config.vulners.example.json только CVE-2021-44228. Запуск без --mode ONLINE автономен. При явном включении каждый профиль использует свой каталог output/check-vt либо output/check-vulners, БД state.sqlite, одну попытку за запуск и минуту, до десяти за 24 часа. Квоты локальны для БД и не учитывают другие клиенты. Не сбрасывайте кеш для обхода ограничений. Различайте origin=synthetic, api, cache и local. Для проверки одного только кеша есть CACHE_ONLY.
 
 Для Telegram установите telegram=true только при наличии согласия получателя, заполните TELEGRAM_TOKEN и TELEGRAM_CHAT через редактор. Для Webhook требуются webhook=true, WEBHOOK_URL и совпадающий webhook_host. Notifier работает в ONLINE и REFRESH для несинтетических запусков, фильтрует notify_min, фиксирует попытку до отправки и подавляет повтор по ID, уровню и каналу. После неопределённого результата проверьте состояние у получателя. В демонстрациях каналы выключены.
+
+## Оформление PNG
+
+В корневом объекте конфигурации можно задать следующие параметры.
+
+```json
+{
+  "visualization": {
+    "theme": "light",
+    "dpi": 300,
+    "language": "ru"
+  }
+}
+```
+
+По умолчанию все 14 PNG используют тёмную тему (`dark`), 300 dpi и язык `ru`. Эти параметры действуют и без блока visualization. Пример выше включает светлую тему. Для темы доступны `light` и `dark`. Разрешение задаётся целым числом от 72 до 600 dpi. Поддерживается русский язык. Размер фигуры зависит от числа категорий и длины подписей. При удвоении dpi число пикселей и затраты памяти на растровое изображение увеличиваются примерно в четыре раза.
+
+Для двух вариантов одного анализа сохраните настройки второй темы в локальном `config.local.light.json` с тем же путём database, что и у исходной конфигурации. Задайте в этой копии `visualization.theme` равным `light`. После первого запуска экспортируйте последний снимок в отдельный каталог.
+
+```powershell
+python main.py config --config config.local.light.json
+python main.py report --config config.local.light.json --output output/light --extended --plain
+```
+
+Шкала времени показывает последние 12 интервалов с наблюдениями или все доступные, если их меньше. Подписи времени приведены в UTC. Равный шаг столбцов означает порядок наблюдений. Пропущенные интервалы не заполняются. Полные индикаторы доступны в analysis.json.
