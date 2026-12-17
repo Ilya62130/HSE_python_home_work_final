@@ -1,4 +1,9 @@
 {
+  "visualization": {
+    "theme": "light",
+    "dpi": 300,
+    "language": "ru"
+  },
   "overlap": 2000,
   "batch": 5000,
   "telegram": false,
