@@ -16,6 +16,7 @@ from .events import analyze, candidates, normalize, read_batch
 from .intelligence import ThreatIntelligenceManager, vt_lookup
 from .models import utc
 from .settings import inventory, local
+from .store import IncidentRepository
 
 
 def connect(c):
@@ -51,7 +52,10 @@ class ApplicationPipeline:
         with closing(connect(c)) as db:
             ti = ThreatIntelligenceManager(c, db, self.keys, self.lookup)
             obs = {i.key: ti.lookup(i) for i in items}
-            cases = CorrelationEngine(c, assets).correlate(signals, ev, obs)
+            repo = IncidentRepository(db, c)
+            cases = CorrelationEngine(c, assets, repo.previous).correlate(
+                signals, ev, obs
+            )
             for o in obs.values():
                 if o["status"] in (
                     "ERROR",
@@ -91,6 +95,7 @@ class ApplicationPipeline:
                 "errors": dict(errors),
                 "elapsed": time.perf_counter() - start,
             }
+            repo.save(result)
         if errors:
             logging.getLogger("monitor").warning("Неполный анализ %s", dict(errors))
         logging.getLogger("monitor").info(

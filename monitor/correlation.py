@@ -105,8 +105,10 @@ class CorrelationEngine:
                 for r in rules
             }
             n = len(families) + int(bool(t)) + int(v is not None)
-            history = (
-                self.history(iid, asset, start, keys, rules) if self.history else None
+            history, recent = (
+                self.history(iid, asset, start, keys, rules)
+                if self.history
+                else (None, 0)
             )
             h = (
                 None
@@ -154,7 +156,7 @@ class CorrelationEngine:
                 reasons["CR-09"] = "Совпадение версии из инвентаря"
             if n >= 2:
                 reasons["CR-10"] = "Несколько групп признаков"
-            if history:
+            if recent:
                 reasons["CR-11"] = "Предыдущий связанный инцидент"
             if any(e.event == "dns" for e in records):
                 reasons["CR-12"] = "Аномальная DNS-активность"

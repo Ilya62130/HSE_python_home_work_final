@@ -17,6 +17,7 @@ from .indicators import IOCPolicy
 from .models import SourceStatus as Status
 from .models import ThreatIntelligence, utc
 from .settings import read_json
+from .vulners import VulnersClient, VulnersNormalizer
 
 
 class HTTPFailure(Exception):
@@ -186,7 +187,10 @@ class ThreatIntelligenceManager:
         self.cache = ThreatIntelligenceCache(db, c)
         self.stats = Counter()
         self.demo = read_json(c.fixture) if c.fixture else {}
-        self.providers = {"vt": (lookup, VirusTotalNormalizer.normalize)}
+        self.providers = {
+            "vt": (lookup, VirusTotalNormalizer.normalize),
+            "vulners": (VulnersClient.lookup, VulnersNormalizer.normalize),
+        }
         self.disabled = {}
         self.limits = {n: RateLimiter(db, n, getattr(c, n)) for n in ("vt", "vulners")}
         self.breakers = {n: CircuitBreaker(c) for n in self.limits}
