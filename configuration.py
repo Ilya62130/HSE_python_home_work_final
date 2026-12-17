@@ -3,6 +3,18 @@
 from configparser import ConfigParser
 from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import urlsplit
+
+
+def display_url(value: str) -> str:
+    """Скрывает параметры авторизации в прежнем INI-интерфейсе."""
+    try:
+        u = urlsplit(value)
+        if u.scheme != "https" or u.username or u.password or u.query or u.fragment:
+            return "<hidden>"
+        return value
+    except ValueError:
+        return "<hidden>"
 
 
 @dataclass(frozen=True)
@@ -94,17 +106,17 @@ class Configuration:
             "Configuration:\n"
             "  VirusTotal:\n"
             f"    API key: {vt_key}\n"
-            f"    IP URL: {vt.url_ip}\n"
-            f"    Hash URL: {vt.url_hash}\n"
-            f"    Domain URL: {vt.url_domain}\n"
-            f"    Upload URL: {vt.url_upload}\n"
+            f"    IP URL: {display_url(vt.url_ip)}\n"
+            f"    Hash URL: {display_url(vt.url_hash)}\n"
+            f"    Domain URL: {display_url(vt.url_domain)}\n"
+            f"    Upload URL: {display_url(vt.url_upload)}\n"
             "  Vulners:\n"
             f"    API key: {vulners_key}\n"
-            f"    Search URL: {vulners.url_search}\n"
-            f"    CVE audit URL: {vulners.url_cve_audit}\n"
-            f"    CVE list audit URL: {vulners.url_cves_audit}\n"
-            f"    Software audit URL: {vulners.url_software_audit}\n"
-            f"    Host audit URL: {vulners.url_host_audit}\n"
+            f"    Search URL: {display_url(vulners.url_search)}\n"
+            f"    CVE audit URL: {display_url(vulners.url_cve_audit)}\n"
+            f"    CVE list audit URL: {display_url(vulners.url_cves_audit)}\n"
+            f"    Software audit URL: {display_url(vulners.url_software_audit)}\n"
+            f"    Host audit URL: {display_url(vulners.url_host_audit)}\n"
             "  Suricata:\n"
             f"    EVE log: {self.suricata.path_to_eve_log}"
         )

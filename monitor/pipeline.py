@@ -6,6 +6,8 @@ import time
 from collections import Counter
 from contextlib import closing
 from dataclasses import asdict
+from hashlib import sha256
+from typing import cast
 from uuid import uuid4
 
 import pandas as pd
@@ -14,7 +16,7 @@ from . import VERSION
 from .correlation import CorrelationEngine
 from .events import analyze, candidates, normalize, read_batch
 from .intelligence import ThreatIntelligenceManager, vt_lookup
-from .models import utc
+from .models import AnalysisResult, ProcessingStatistics, run_id, utc
 from .notify import Notifier
 from .settings import inventory, local
 from .store import IncidentRepository
@@ -38,11 +40,12 @@ class ApplicationPipeline:
         self.keys = keys
         self.lookup = lookup
 
-    def run(self, batch=None, context=None):
+    def run(self, batch=None, context=None) -> AnalysisResult:
         c = self.c
         start = time.perf_counter()
         run = uuid4().hex
-        errors = Counter()
+        run_id.set(run)
+        errors: Counter[str] = Counter()
         assets = inventory(c)
         logging.getLogger("monitor").info("Начало %s", run)
         try:
@@ -104,7 +107,7 @@ class ApplicationPipeline:
                         )
                         if k in attrs and isinstance(attrs[k], (int, str))
                     }
-            result = {
+            result: AnalysisResult = {
                 "schema": 1,
                 "correlation_version": "1",
                 "limitations": ["Эвристическая оценка", "Имитация действий"],
@@ -117,6 +120,10 @@ class ApplicationPipeline:
                 "sensor": c.sensor,
                 "source": source,
                 "mode": c.mode,
+                "input_bytes": sum(len(line) for _, line in rows) if source else 0,
+                "input_sha256": sha256(b"".join(line for _, line in rows)).hexdigest()
+                if source and batch is not None
+                else source,
                 "count": len(df),
                 "timeline": dict(Counter(df.timestamp.dt.strftime("%Y-%m-%d %H:%M")))
                 if not df.empty
@@ -128,7 +135,7 @@ class ApplicationPipeline:
                 "detectors": counts,
                 "indicators": index,
                 "observations": obs,
-                "statistics": dict(ti.stats),
+                "statistics": cast(ProcessingStatistics, dict(ti.stats)),
                 "sources": {
                     n: dict(
                         Counter(o["status"] for o in obs.values() if o["provider"] == n)

@@ -1,13 +1,32 @@
 {
   "schema": 1,
-  "version": "1.0.0",
-  "run": "49a94d5a50be42c49637075d85398c02",
-  "time": "2026-12-17T08:37:19.360948+00:00",
+  "correlation_version": "1",
+  "limitations": [
+    "Эвристическая оценка",
+    "Имитация действий"
+  ],
+  "version": "2.0.0",
+  "run": "8ed144df33064ab781afc2c4ce075542",
+  "time": "2026-12-17T08:51:43.531517+00:00",
   "synthetic": true,
   "sensor": "local",
   "source": "a7e34d7e5b79291fd1b36dc84ae7b842430dbdbb27680b6c001049656be75452",
   "mode": "OFFLINE",
+  "input_bytes": 804,
+  "input_sha256": "a7e34d7e5b79291fd1b36dc84ae7b842430dbdbb27680b6c001049656be75452",
   "count": 4,
+  "timeline": {
+    "2026-12-01 10:01": 1,
+    "2026-12-01 10:02": 1,
+    "2026-12-01 10:03": 1,
+    "2026-12-01 10:04": 1
+  },
+  "top": {
+    "192.0.2.1": 1,
+    "192.0.2.2": 1,
+    "192.0.2.3": 1,
+    "192.0.2.4": 1
+  },
   "events": {
     "alert": 4
   },
@@ -117,7 +136,7 @@
       "key": "ip:192.0.2.3",
       "status": "SKIPPED",
       "data": {},
-      "fetched": "2026-12-17T08:37:19.358980+00:00",
+      "fetched": "2026-12-17T08:51:43.514420+00:00",
       "origin": "local"
     },
     "ip:192.0.2.4": {
@@ -137,9 +156,10 @@
           "type-unsupported": null
         },
         "successful": 10,
-        "total": 10
+        "total": 10,
+        "summary": {}
       },
-      "fetched": "2026-12-17T08:37:19.359080+00:00",
+      "fetched": "2026-12-17T08:51:43.514899+00:00",
       "origin": "synthetic"
     },
     "ip:198.51.100.10": {
@@ -147,7 +167,7 @@
       "key": "ip:198.51.100.10",
       "status": "SKIPPED",
       "data": {},
-      "fetched": "2026-12-17T08:37:19.359167+00:00",
+      "fetched": "2026-12-17T08:51:43.515258+00:00",
       "origin": "local"
     },
     "ip:192.0.2.1": {
@@ -155,7 +175,7 @@
       "key": "ip:192.0.2.1",
       "status": "SKIPPED",
       "data": {},
-      "fetched": "2026-12-17T08:37:19.359240+00:00",
+      "fetched": "2026-12-17T08:51:43.515553+00:00",
       "origin": "local"
     },
     "ip:192.0.2.2": {
@@ -163,7 +183,7 @@
       "key": "ip:192.0.2.2",
       "status": "SKIPPED",
       "data": {},
-      "fetched": "2026-12-17T08:37:19.359308+00:00",
+      "fetched": "2026-12-17T08:51:43.515895+00:00",
       "origin": "local"
     }
   },
@@ -300,16 +320,16 @@
       },
       "mitre": {},
       "risk": {
-        "score": 15.0,
+        "score": 13.333333333333334,
         "level": "LOW",
         "confidence": 48.75,
-        "completeness": 50.0,
+        "completeness": 56.25,
         "factors": {
           "S": 20,
           "T": null,
           "A": null,
           "C": 0,
-          "H": null
+          "H": 0
         },
         "weights": {
           "S": 30,
@@ -320,13 +340,13 @@
           "H": 5
         },
         "contributions": {
-          "S": 15.0,
-          "C": 0.0
+          "S": 13.333333333333334,
+          "C": 0.0,
+          "H": 0.0
         },
         "missing": [
           "T",
-          "A",
-          "H"
+          "A"
         ],
         "inapplicable": [
           "V"
@@ -338,7 +358,7 @@
           50,
           50
         ],
-        "calculated": "2026-12-17T08:37:19.359437+00:00",
+        "calculated": "2026-12-17T08:51:43.529050+00:00",
         "formula": "expert-1"
       },
       "response": {
@@ -384,16 +404,16 @@
       },
       "mitre": {},
       "risk": {
-        "score": 30.0,
+        "score": 26.666666666666668,
         "level": "MEDIUM",
         "confidence": 48.75,
-        "completeness": 50.0,
+        "completeness": 56.25,
         "factors": {
           "S": 40,
           "T": null,
           "A": null,
           "C": 0,
-          "H": null
+          "H": 0
         },
         "weights": {
           "S": 30,
@@ -404,13 +424,13 @@
           "H": 5
         },
         "contributions": {
-          "S": 30.0,
-          "C": 0.0
+          "S": 26.666666666666668,
+          "C": 0.0,
+          "H": 0.0
         },
         "missing": [
           "T",
-          "A",
-          "H"
+          "A"
         ],
         "inapplicable": [
           "V"
@@ -422,7 +442,7 @@
           50,
           50
         ],
-        "calculated": "2026-12-17T08:37:19.360574+00:00",
+        "calculated": "2026-12-17T08:51:43.529967+00:00",
         "formula": "expert-1"
       },
       "response": {
@@ -468,16 +488,16 @@
       },
       "mitre": {},
       "risk": {
-        "score": 67.5,
+        "score": 60.0,
         "level": "HIGH",
         "confidence": 48.75,
-        "completeness": 50.0,
+        "completeness": 56.25,
         "factors": {
           "S": 90,
           "T": null,
           "A": null,
           "C": 0,
-          "H": null
+          "H": 0
         },
         "weights": {
           "S": 30,
@@ -488,13 +508,13 @@
           "H": 5
         },
         "contributions": {
-          "S": 67.5,
-          "C": 0.0
+          "S": 60.0,
+          "C": 0.0,
+          "H": 0.0
         },
         "missing": [
           "T",
-          "A",
-          "H"
+          "A"
         ],
         "inapplicable": [
           "V"
@@ -506,7 +526,7 @@
           50,
           50
         ],
-        "calculated": "2026-12-17T08:37:19.360739+00:00",
+        "calculated": "2026-12-17T08:51:43.530476+00:00",
         "formula": "expert-1"
       },
       "response": {
@@ -554,16 +574,16 @@
       },
       "mitre": {},
       "risk": {
-        "score": 85.38461538461539,
+        "score": 79.28571428571428,
         "level": "CRITICAL",
-        "confidence": 87.5,
-        "completeness": 81.25,
+        "confidence": 67.5,
+        "completeness": 87.5,
         "factors": {
           "S": 90,
           "T": 100.0,
           "A": null,
           "C": 35,
-          "H": null
+          "H": 0
         },
         "weights": {
           "S": 30,
@@ -574,13 +594,13 @@
           "H": 5
         },
         "contributions": {
-          "S": 41.53846153846154,
-          "T": 38.46153846153846,
-          "C": 5.384615384615385
+          "S": 38.57142857142857,
+          "T": 35.714285714285715,
+          "C": 5.0,
+          "H": 0.0
         },
         "missing": [
-          "A",
-          "H"
+          "A"
         ],
         "inapplicable": [
           "V"
@@ -588,11 +608,11 @@
         "confidence_parts": [
           100.0,
           50,
-          100,
+          0,
           100,
           100
         ],
-        "calculated": "2026-12-17T08:37:19.360871+00:00",
+        "calculated": "2026-12-17T08:51:43.531256+00:00",
         "formula": "expert-1"
       },
       "response": {
@@ -608,5 +628,5 @@
     }
   ],
   "errors": {},
-  "elapsed": 0.04827909999949043
+  "elapsed": 0.09005280000019411
 }

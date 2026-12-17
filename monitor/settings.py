@@ -130,6 +130,15 @@ class Settings(Strict):
         "H": 5,
     }
     confidence_weights: list[PositiveFloat] = [30, 25, 20, 15, 10]
+    asset_scores: dict[str, float] = {
+        "LOW": 25,
+        "MEDIUM": 50,
+        "HIGH": 75,
+        "CRITICAL": 100,
+    }
+    group_scores: list[float] = [0, 35, 60, 80, 100]
+    history_scores: list[float] = [0, 25, 50, 75, 100]
+    history_bounds: list[int] = [1, 2, 4, 10]
     levels: list[float] = [25, 50, 75]
     windows: dict[str, PositiveInt] = {
         "network": 300,
@@ -185,13 +194,31 @@ class Settings(Strict):
             or not 0 < self.levels[0] < self.levels[1] < self.levels[2] <= 100
         ):
             raise ValueError("Границы риска")
-        for key in ("weights", "vuln_weights", "scores", "ttl", "windows"):
+        for key in (
+            "weights",
+            "asset_scores",
+            "vuln_weights",
+            "scores",
+            "ttl",
+            "windows",
+        ):
             if set(getattr(self, key)) != set(type(self).model_fields[key].default):
                 raise ValueError(key)
         if len(self.confidence_weights) != 5 or any(
             not 0 <= v <= 100 for v in self.scores.values()
         ):
             raise ValueError("Веса")
+        for seq in (self.group_scores, self.history_scores):
+            if len(seq) != 5 or sorted(seq) != seq or not 0 <= seq[0] <= seq[-1] <= 100:
+                raise ValueError("Шкала")
+        if (
+            len(set(self.history_bounds)) != 4
+            or sorted(self.history_bounds) != self.history_bounds
+            or self.history_bounds[0] < 1
+        ):
+            raise ValueError("История")
+        if any(not 0 <= x <= 100 for x in self.asset_scores.values()):
+            raise ValueError("Актив")
         if self.vt.minute > 4 or self.vt.day > 500:
             raise ValueError("Квота Public VT")
         if (
@@ -234,6 +261,10 @@ class Settings(Strict):
                     raise ValueError("Порог")
         for network in self.lab_networks:
             ip_network(network)
+        from .indicators import canonical
+
+        for suffix in self.internal_domain_suffixes + self.trusted_domains:
+            canonical("domain", suffix.lstrip("."))
         if self.detectors.keys() - self.scores.keys():
             raise ValueError("Неизвестный детектор")
         return self

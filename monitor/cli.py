@@ -13,7 +13,7 @@ from rich.console import Console
 from rich.table import Table
 
 from .commands import admin
-from .models import utc
+from .models import run_id, utc
 from .pipeline import ApplicationPipeline
 from .reporting import export
 from .settings import Settings, local, read_json
@@ -23,7 +23,13 @@ from .watch import monitor
 class SafeFormatter(logging.Formatter):
     def format(self, record):
         return json.dumps(
-            {"time": utc(), "level": record.levelname, "message": record.getMessage()},
+            {
+                "time": utc(),
+                "run_id": run_id.get(),
+                "incident_id": getattr(record, "incident_id", None),
+                "level": record.levelname,
+                "message": record.getMessage(),
+            },
             ensure_ascii=False,
         )
 
@@ -50,7 +56,11 @@ def configure(c):
     else:
         handler.close()
     if c.console:
-        log.addHandler(logging.StreamHandler())
+        stream = logging.StreamHandler()
+        stream.setLevel(logging.WARNING)
+        log.addHandler(stream)
+    if not log.handlers:
+        log.addHandler(logging.NullHandler())
 
 
 def display(r, console):

@@ -1,5 +1,6 @@
 """Группировка по общим свидетельствам и контексту потока."""
 
+from bisect import bisect_right
 from datetime import datetime
 
 from .models import Incident, digest
@@ -34,7 +35,14 @@ class CorrelationEngine:
                 if e.flow and e.src and e.dst:
                     k = (e.flow, *sorted([e.src, e.dst]))
                     t = datetime.fromisoformat(e.time).timestamp()
-                    if k in flows and abs(t - flows[k][0]) <= self.c.windows["network"]:
+                    scope = (
+                        "dns"
+                        if e.event == "dns"
+                        else "scan"
+                        if s.rule.endswith("scan")
+                        else "network"
+                    )
+                    if k in flows and abs(t - flows[k][0]) <= self.c.windows[scope]:
                         parent[root(n)] = root(flows[k][1])
                     flows[k] = (t, n)
         result = {}
@@ -112,17 +120,9 @@ class CorrelationEngine:
                 else (None, 0)
             )
             h = (
-                None
-                if history is None
-                else 0
-                if not history
-                else 25
-                if history == 1
-                else 50
-                if history < 4
-                else 75
-                if history < 10
-                else 100
+                self.c.history_scores[bisect_right(self.c.history_bounds, history)]
+                if history is not None
+                else None
             )
             reasons = {"LOCAL": "Срабатывание правила Suricata"}
             mitre = {}
@@ -192,10 +192,8 @@ class CorrelationEngine:
                 "S": local,
                 "T": t,
                 "V": v,
-                "A": {"LOW": 25, "MEDIUM": 50, "HIGH": 75, "CRITICAL": 100}.get(
-                    a.importance if a else ""
-                ),
-                "C": [0, 0, 35, 60, 80, 100][min(n, 5)] if local is not None else None,
+                "A": self.c.asset_scores.get(a.importance if a else ""),
+                "C": self.c.group_scores[min(n, 5) - 1] if local is not None else None,
                 "H": h if local is not None or t is not None or v is not None else None,
             }
             ages = []

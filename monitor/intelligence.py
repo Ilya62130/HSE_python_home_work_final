@@ -265,6 +265,8 @@ class ThreatIntelligenceManager:
             after = None
             try:
                 value = decode(send(i, c, token, end), "api")
+                if token in json.dumps(value, ensure_ascii=False) and len(token) >= 12:
+                    return fallback(Status.INVALID)
                 self.cache.put(
                     key,
                     value,

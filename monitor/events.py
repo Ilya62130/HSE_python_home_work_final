@@ -215,6 +215,18 @@ def analyze(df, c, assets):
     for rule, frame in results.items():
         counts[rule] = len(frame)
         opts = DEFAULTS.get(rule, {}) | c.detectors.get(rule, {})
+        if rule == "dns_flood_sliding_window" and len(frame) > 1000:
+            # При длинной серии сохраняем пик каждого непрерывного эпизода.
+            group = frame.sort_values(["src_ip", "timestamp"]).copy()
+            group["_episode"] = (
+                group.groupby("src_ip")["timestamp"]
+                .diff()
+                .ge(pd.Timedelta(opts["window"]))
+                .cumsum()
+            )
+            frame = group.loc[
+                group.groupby(["src_ip", "_episode"])["request_count"].idxmax()
+            ]
         for row in frame.to_dict("records"):
             ids = [row["_id"]] if "_id" in row else match_group(df, rule, row, opts)
             metrics = {

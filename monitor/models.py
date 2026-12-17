@@ -1,10 +1,14 @@
 """Стабильные идентификаторы и типизированные результаты."""
 
 import json
+from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import StrEnum
 from hashlib import sha256
+from typing import TypedDict
+
+run_id: ContextVar[str] = ContextVar("run_id", default="")
 
 
 def utc() -> str:
@@ -118,3 +122,38 @@ class Incident:
     risk: RiskAssessment
     response: ResponseResult
     status: str = "OPEN"
+
+
+class ProcessingStatistics(TypedDict, total=False):
+    hit: int
+    miss: int
+    vt_requests: int
+    vulners_requests: int
+
+
+class AnalysisResult(TypedDict):
+    schema: int
+    correlation_version: str
+    limitations: list[str]
+    version: str
+    run: str
+    time: str
+    synthetic: bool
+    sensor: str
+    source: str
+    mode: str
+    input_bytes: int
+    input_sha256: str
+    count: int
+    timeline: dict
+    top: dict
+    events: dict
+    detectors: dict
+    indicators: dict
+    observations: dict
+    statistics: ProcessingStatistics
+    sources: dict
+    evidence: dict
+    incidents: list[dict]
+    errors: dict
+    elapsed: float
