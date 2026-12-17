@@ -1,0 +1,293 @@
+"""Ограниченный пакет EVE и восстановление свидетельств агрегатов."""
+
+import json
+from hashlib import sha256
+
+import pandas as pd
+
+from suricata import SuricataLogAnalyzer, SuricataLogNormalizer
+
+from .indicators import IOCExtractor, canonical
+from .models import Detection, Evidence, digest
+from .settings import local
+
+DEFAULTS = {
+    "long_dns_names": {"threshold": 50},
+    "high_entropy_domains": {"threshold": 4.0},
+    "dns_flood_fixed_window": {"threshold": 100, "window": "1min"},
+    "dns_flood_sliding_window": {"threshold": 100, "window": "1min"},
+    "dns_dga": {
+        "min_unique_domains": 50,
+        "unique_ratio_threshold": 0.8,
+        "window": "1min",
+    },
+    "dns_nxdomain": {
+        "min_nxdomain_count": 20,
+        "nxdomain_ratio_threshold": 0.5,
+        "window": "1min",
+    },
+    "dns_beaconing": {
+        "min_request_count": 10,
+        "min_mean_interval": 5.0,
+        "max_coefficient_variation": 0.1,
+    },
+    "vertical_port_scan": {"min_unique_ports": 20, "window": "1min"},
+    "horizontal_port_scan": {"min_unique_hosts": 20, "window": "1min"},
+}
+
+
+def unique_pairs(items):
+    d = {}
+    for k, v in items:
+        if k in d:
+            raise ValueError("Повтор ключа")
+        d[k] = v
+    return d
+
+
+def finite_float(s):
+    import math
+
+    n = float(s)
+    if not math.isfinite(n):
+        raise ValueError("Нечисловое значение")
+    return n
+
+
+def read_batch(c):
+    path = local(c.log)
+    if not path.is_file():
+        raise FileNotFoundError()
+    if path.stat().st_size > c.max_bytes:
+        raise ValueError("Размер журнала")
+    h = sha256()
+    rows = []
+    size = 0
+    with path.open("rb") as f:
+        while line := f.readline(c.max_line + 1):
+            if (
+                len(line) > c.max_line
+                or size + len(line) > c.max_bytes
+                or len(rows) >= c.max_events
+            ):
+                raise ValueError("Лимит журнала")
+            h.update(line)
+            rows.append((size, line))
+            size += len(line)
+    return h.hexdigest(), rows
+
+
+def normalize(c, source, rows, errors):
+    events = []
+    for pos, line in rows:
+        if not line.strip():
+            continue
+        try:
+            event = json.loads(
+                line.decode("utf8"),
+                object_pairs_hook=unique_pairs,
+                parse_constant=finite_float,
+                parse_float=finite_float,
+            )
+            if (
+                not isinstance(event, dict)
+                or not isinstance(event.get("event_type"), str)
+                or not isinstance(event.get("timestamp"), str)
+            ):
+                raise TypeError()
+            if any(
+                "." in k
+                or k.startswith("_")
+                or k in ("message_id", "dns_client_ip", "dns_server_ip")
+                for k in event
+            ):
+                raise ValueError()
+            for k in ("src_ip", "dest_ip"):
+                if k in event and event[k] is not None:
+                    event[k] = canonical("ip", event[k]).value
+            if event["event_type"] == "dns":
+                dns = event.get("dns")
+                if not isinstance(dns, dict) or dns.get("version") != 3:
+                    errors["dns_version"] += 1
+                    continue
+                if dns.get("type") not in ("request", "response"):
+                    raise ValueError()
+            for k in ("alert", "dns", "flow", "fileinfo", "http", "tls"):
+                if k in event and not isinstance(event[k], dict):
+                    raise ValueError()
+            if event["event_type"] == "flow" and (
+                not isinstance(event.get("proto"), str)
+                or (
+                    event["proto"] == "TCP"
+                    and not all(
+                        event.get(k) is not None
+                        for k in ("src_ip", "dest_ip", "dest_port", "flow")
+                    )
+                )
+            ):
+                raise ValueError()
+            if (
+                event.get("proto") == "TCP"
+                and event["event_type"] == "flow"
+                and not event["flow"].get("start")
+            ):
+                raise ValueError()
+            event["_id"] = digest(c.sensor, source, pos)
+            events.append(event)
+        except TypeError, ValueError, RecursionError, UnicodeError:
+            errors["invalid"] += 1
+    if not events:
+        return pd.DataFrame()
+    normalizer = SuricataLogNormalizer()
+
+    def batch(items):
+        try:
+            return normalizer.normalize(pd.DataFrame(items, dtype=object))
+        except ValueError, TypeError, OverflowError, RecursionError, KeyError:
+            if len(items) == 1:
+                errors["schema"] += 1
+                return pd.DataFrame()
+            mid = len(items) // 2
+            return pd.concat(
+                [batch(items[:mid]), batch(items[mid:])], ignore_index=True
+            )
+
+    return batch(events)
+
+
+def match_group(df, rule, row, opts):
+    scan = rule.endswith("scan")
+    t = "flow.start" if scan else "timestamp"
+    key = "dest_ip" if rule == "dns_nxdomain" else "src_ip"
+    mask = df.event_type.eq("flow" if scan else "dns") & df[key].eq(row[key])
+    if scan:
+        col = "dest_ip" if rule == "vertical_port_scan" else "dest_port"
+        mask &= df.proto.eq("TCP") & df[col].eq(row[col])
+    else:
+        mask &= df["dns.type"].eq("response" if rule == "dns_nxdomain" else "request")
+        if rule == "dns_nxdomain":
+            mask &= df["dns.rcode"].astype("string").str.strip().ne("")
+    if rule == "dns_beaconing":
+        sub = df.loc[mask]
+        names = SuricataLogAnalyzer._prepare_dns_questions(sub)
+        return (
+            names.loc[names["dns.rrname"].eq(row["dns.rrname"]), "_id"]
+            .unique()
+            .tolist()
+        )
+    span = pd.Timedelta(opts["window"])
+    stamp = row[t]
+    if rule == "dns_flood_sliding_window":
+        mask &= df[t].gt(stamp - span) & df[t].le(stamp)
+    else:
+        mask &= df[t].ge(stamp) & df[t].lt(stamp + span)
+    return df.loc[mask, "_id"].tolist()
+
+
+def analyze(df, c, assets):
+    signals = []
+    evidence = {}
+    counts = dict.fromkeys([*DEFAULTS, "alert"], 0)
+    if df.empty:
+        return signals, evidence, counts
+    results = SuricataLogAnalyzer(df).analyze(c.detectors)
+    for rule, frame in results.items():
+        counts[rule] = len(frame)
+        opts = DEFAULTS.get(rule, {}) | c.detectors.get(rule, {})
+        for row in frame.to_dict("records"):
+            ids = [row["_id"]] if "_id" in row else match_group(df, rule, row, opts)
+            metrics = {
+                k: v
+                for k, v in row.items()
+                if k
+                in (
+                    "domain_length",
+                    "domain_entropy",
+                    "dns.rrname",
+                    "alert.signature_id",
+                    "alert.severity",
+                    "coefficient_variation",
+                    "mean_interval",
+                )
+                or k.endswith(("_count", "_ratio"))
+                if type(v) in (str, int, float) and pd.notna(v)
+            }
+            reason = (
+                str(row.get("alert.signature") or "Сигнатура Suricata")[:250]
+                if rule == "alert"
+                else f"{rule} — {metrics}, критерии {opts}"
+            )
+            if ids:
+                signals.append(
+                    Detection(rule, tuple(sorted(ids)), metrics, opts, reason)
+                )
+    selected = {eid for s in signals for eid in s.evidence}
+    subset = df if c.extraction == "ALL" else df[df["_id"].isin(selected)]
+    for r in subset.to_dict("records"):
+
+        def field(k, r=r):
+            x = r.get(k)
+            return str(x) if type(x) in (str, int, float) and pd.notna(x) else ""
+
+        eid = r["_id"]
+        evidence[eid] = Evidence(
+            eid,
+            r["timestamp"].isoformat(),
+            field("flow_id"),
+            field("src_ip"),
+            field("dest_ip"),
+            field("event_type"),
+            IOCExtractor.extract(r, assets),
+        )
+    return signals, evidence, counts
+
+
+def candidates(signals, evidence, c):
+    tags = {}
+    for s in signals:
+        if (c.extraction == "ALERTS" and s.rule != "alert") or (
+            c.extraction == "ANOMALIES" and s.rule == "alert"
+        ):
+            continue
+        for eid in s.evidence:
+            tags.setdefault(eid, set()).add(
+                "severity" + str(s.metrics.get("alert.severity"))
+                if s.rule == "alert"
+                else s.rule
+            )
+    index = {}
+    items = {}
+    for e in evidence.values():
+        if e.id not in tags and c.extraction != "ALL":
+            continue
+        for i in e.indicators:
+            items[i.key] = i
+            rec = index.setdefault(
+                i.key,
+                {
+                    "roles": set(),
+                    "events": set(),
+                    "rules": set(),
+                    "first": e.time,
+                    "last": e.time,
+                    "registered": i.registered,
+                },
+            )
+            rec["events"].add(e.id)
+            rec["roles"].add(i.role)
+            rec["rules"].update(tags.get(e.id, ()))
+            rec["first"] = min(rec["first"], e.time)
+            rec["last"] = max(rec["last"], e.time)
+    for rec in index.values():
+        rules = rec["rules"]
+        if len({r.replace("fixed", "sliding") for r in rules}) > 1:
+            rules.add("multiple")
+        rec["priority"] = next(
+            (n for n, r in enumerate(c.priorities) if r in rules), len(c.priorities)
+        )
+        for k in ("roles", "events", "rules"):
+            rec[k] = sorted(rec[k])
+        rec["count"] = len(rec["events"])
+    return index, [
+        items[k] for k in sorted(items, key=lambda k: (index[k]["priority"], k))
+    ]

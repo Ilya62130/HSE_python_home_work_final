@@ -1,0 +1,1 @@
+[{"ip":"192.0.2.10","host":"lab","purpose":"training","owner":"SOC","category":"synthetic","cia":{"C":"LOW","I":"HIGH","A":"HIGH"},"importance":"HIGH","software":[{"vendor":"example","product":"demo","version":"1.0","cpe":"cpe:2.3:a:example:demo:1.0:*:*:*:*:*:*:*"}]}]

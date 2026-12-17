@@ -1,0 +1,204 @@
+"""Группировка по общим свидетельствам и контексту потока."""
+
+from datetime import datetime
+
+from .models import Incident, digest
+from .response import ResponseManager
+from .risk import RiskScorer
+
+
+class CorrelationEngine:
+    def __init__(self, c, assets, history=None):
+        self.c = c
+        self.assets = assets
+        self.history = history
+        self.scorer = RiskScorer(c)
+
+    def groups(self, signals, ev):
+        parent = list(range(len(signals)))
+
+        def root(x):
+            while x != parent[x]:
+                parent[x] = parent[parent[x]]
+                x = parent[x]
+            return x
+
+        by_event = {}
+        flows = {}
+        for n, s in enumerate(signals):
+            for eid in s.evidence:
+                if eid in by_event:
+                    parent[root(n)] = root(by_event[eid])
+                by_event[eid] = n
+                e = ev[eid]
+                if e.flow and e.src and e.dst:
+                    k = (e.flow, *sorted([e.src, e.dst]))
+                    t = datetime.fromisoformat(e.time).timestamp()
+                    if k in flows and abs(t - flows[k][0]) <= self.c.windows["network"]:
+                        parent[root(n)] = root(flows[k][1])
+                    flows[k] = (t, n)
+        result = {}
+        for n, s in enumerate(signals):
+            result.setdefault(root(n), []).append(s)
+        return result.values()
+
+    def correlate(self, signals, ev, ti):
+        out = []
+        for group in self.groups(signals, ev):
+            ids = sorted({x for d in group for x in d.evidence})
+            records = [ev[k] for k in ids]
+            first = min(records, key=lambda e: e.time)
+            start = first.time
+            end = max(e.time for e in records)
+            duration = (
+                datetime.fromisoformat(end) - datetime.fromisoformat(start)
+            ).total_seconds()
+            asset = next(
+                (x for e in records for x in (e.dst, e.src) if x in self.assets),
+                first.dst if first.event == "alert" else first.src,
+            )
+            a = self.assets.get(asset)
+            keys = sorted({i.key for e in records for i in e.indicators})
+            rules = {d.rule for d in group}
+            iid = digest(self.c.sensor, asset, keys, sorted(rules), ids)
+            hit = {
+                k: ti[k]["data"]
+                for k in keys
+                if k in ti and ti[k]["status"] == "SUCCESS"
+            }
+            reports = [self.scorer.vt(v) for v in hit.values() if "stats" in v]
+            t = max((v for v in reports if v is not None), default=None)
+            relevant = {
+                i.key
+                for e in records
+                for i in e.indicators
+                if i.role.endswith(".inventory")
+                and (e.src if i.role.startswith("src") else e.dst) == asset
+            }
+            vulns = [
+                v
+                for k in relevant
+                if k in hit
+                for v in hit[k].get("vulnerabilities", [])
+                if v.get("applicable")
+            ]
+            v = max(
+                (
+                    x
+                    for item in vulns
+                    if (x := self.scorer.vulnerability(item)) is not None
+                ),
+                default=None,
+            )
+            local = max(
+                (x for d in group if (x := self.scorer.local(d, duration)) is not None),
+                default=None,
+            )
+            families = {
+                (
+                    "flood"
+                    if "flood" in r
+                    else "name"
+                    if r in ("high_entropy_domains", "long_dns_names")
+                    else r
+                )
+                for r in rules
+            }
+            n = len(families) + int(bool(t)) + int(v is not None)
+            history = (
+                self.history(iid, asset, start, keys, rules) if self.history else None
+            )
+            h = (
+                None
+                if history is None
+                else 0
+                if not history
+                else 25
+                if history == 1
+                else 50
+                if history < 4
+                else 75
+                if history < 10
+                else 100
+            )
+            reasons = {"LOCAL": "Срабатывание правила Suricata"}
+            mitre = {}
+            for k, data in hit.items():
+                if data.get("stats", {}).get("malicious"):
+                    code = {"ip": "CR-01", "domain": "CR-02", "hash": "CR-07"}[
+                        k.split(":")[0]
+                    ]
+                    reasons[code] = "Совпадение IOC с вредоносным вердиктом"
+            if "dns_beaconing" in rules and "CR-02" in reasons:
+                reasons["CR-03"] = "Периодичность и репутация домена, возможное C2"
+                mitre["T1071.004"] = reasons["CR-03"]
+            if {"long_dns_names", "high_entropy_domains"} <= rules:
+                reasons["CR-04"] = (
+                    "Длинная метка с высокой энтропией, проверить туннелирование"
+                )
+            if "dns_dga" in rules:
+                reasons["CR-05"] = "Высокая доля уникальных имён, возможен DGA"
+                if "CR-02" in reasons:
+                    mitre["T1568.002"] = "DGA и вредоносный домен"
+            if any("scan" in r for r in rules):
+                reasons["CR-06"] = "Разнообразие целей TCP"
+                if "alert" in rules and any(
+                    "scan" in d.reason.lower() for d in group if d.rule == "alert"
+                ):
+                    mitre["T1046"] = "Сигнатура и детектор сканирования"
+            if any(k.startswith("cve:") for k in keys) and "alert" in rules:
+                reasons["CR-08"] = (
+                    "Сигнатура содержит CVE, требуется проверка эксплуатации"
+                )
+            if vulns:
+                reasons["CR-09"] = "Совпадение версии из инвентаря"
+            if n >= 2:
+                reasons["CR-10"] = "Несколько групп признаков"
+            if history:
+                reasons["CR-11"] = "Предыдущий связанный инцидент"
+            if any(e.event == "dns" for e in records):
+                reasons["CR-12"] = "Аномальная DNS-активность"
+            if n >= 3 and len(ids) > 1:
+                reasons["CR-13"] = "Связанные события нескольких групп"
+            applicable = set("SACH")
+            if any(k.startswith(("domain:", "ip:", "hash:")) for k in keys):
+                applicable.add("T")
+            if relevant or "CR-08" in reasons:
+                applicable.add("V")
+            factors = {
+                "S": local,
+                "T": t,
+                "V": v,
+                "A": {"LOW": 25, "MEDIUM": 50, "HIGH": 75, "CRITICAL": 100}.get(
+                    a.importance if a else ""
+                ),
+                "C": [0, 0, 35, 60, 80, 100][min(n, 5)] if local is not None else None,
+                "H": h,
+            }
+            quality = [
+                100
+                * sum(bool(e.src and e.dst and e.flow) for e in records)
+                / len(records),
+                min(100, 25 * n),
+                100 if hit else 0,
+                0 if t == 0 and (local or 0) >= 65 else 100 if hit else 50,
+                100 if hit else 50 if first.flow else 0,
+            ]
+            risk = self.scorer.assess(factors, applicable, quality)
+            action = ResponseManager.execute(iid, ResponseManager.decide(risk))
+            out.append(
+                Incident(
+                    iid,
+                    asset,
+                    start,
+                    end,
+                    ids,
+                    group,
+                    keys,
+                    reasons,
+                    mitre,
+                    risk,
+                    action,
+                )
+            )
+        return out

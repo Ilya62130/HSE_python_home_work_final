@@ -39,7 +39,7 @@ class SuricataLogAnalyzer:
     @staticmethod
     def _isolated(frame: pd.DataFrame) -> pd.DataFrame:
         result = frame.copy()
-        for col in result.select_dtypes(include="object"):
+        for col in result.select_dtypes(include="object", exclude="str"):
             result[col] = (
                 result[col].map(deepcopy).astype(object)
                 if result[col].map(lambda v: isinstance(v, (list, dict))).any()

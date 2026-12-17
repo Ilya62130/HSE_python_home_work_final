@@ -1,0 +1,99 @@
+"""Экспертная модель. Недоступные данные не превращаются в нулевой риск."""
+
+from bisect import bisect_right
+from math import sqrt
+
+from .models import RiskAssessment, utc
+
+LEVELS = ("LOW", "MEDIUM", "HIGH", "CRITICAL")
+
+
+def weighted(parts, weights):
+    known = {k: v for k, v in parts.items() if v is not None}
+    total = sum(weights[k] for k in known)
+    return {k: v * weights[k] / total for k, v in known.items()}
+
+
+class RiskScorer:
+    def __init__(self, c):
+        self.c = c
+
+    @staticmethod
+    def vt(data):
+        n = data.get("successful")
+        if not n:
+            return None
+        s = data["stats"]
+        return 100 * sqrt((s["malicious"] + 0.5 * s["suspicious"]) / n)
+
+    @staticmethod
+    def vulnerability(v):
+        parts = {
+            "B": v.get("cvss"),
+            "E": v.get("epss"),
+            "X": v.get("exploit"),
+            "K": v.get("known"),
+        }
+        values = {
+            k: x * (10 if k == "B" else 100) for k, x in parts.items() if x is not None
+        }
+        return (
+            sum(weighted(values, {"B": 50, "E": 25, "X": 15, "K": 10}).values())
+            if values
+            else None
+        )
+
+    def local(self, d, duration):
+        if d.rule == "alert":
+            n = d.metrics.get("alert.severity")
+            if not isinstance(n, int) or n < 1:
+                return None
+            return self.c.scores["severity" + str(min(n, 4))]
+        metric, threshold = {
+            "long_dns_names": ("domain_length", "threshold"),
+            "high_entropy_domains": ("domain_entropy", "threshold"),
+            "dns_nxdomain": ("nxdomain_count", "min_nxdomain_count"),
+            "dns_beaconing": ("request_count", "min_request_count"),
+            "dns_dga": ("unique_domain_count", "min_unique_domains"),
+            "horizontal_port_scan": ("unique_host_count", "min_unique_hosts"),
+            "vertical_port_scan": ("unique_port_count", "min_unique_ports"),
+        }.get(d.rule, ("request_count", "threshold"))
+        ratio = d.metrics.get(metric, 0) / d.thresholds[threshold]
+        return min(
+            100,
+            self.c.scores[d.rule]
+            + min(5, max(0, ratio - 1) * 5)
+            + min(3, duration / 300)
+            + min(2, (len(set(d.evidence)) - 1) / 100),
+        )
+
+    def assess(self, factors, applicable, quality):
+        w = self.c.weights
+        parts = {k: factors.get(k) for k in w if k in applicable}
+        contributions = weighted(parts, w)
+        score = min(100.0, sum(contributions.values())) if contributions else None
+        level = (
+            LEVELS[bisect_right(self.c.levels, score)]
+            if score is not None
+            else "UNKNOWN"
+        )
+        completeness = (
+            sum(w[k] for k in contributions) / sum(w[k] for k in parts) * 100
+            if parts
+            else 0
+        )
+        cw = self.c.confidence_weights
+        confidence = sum(q * x for q, x in zip(quality, cw, strict=True)) / sum(cw)
+        return RiskAssessment(
+            score,
+            level,
+            confidence,
+            completeness,
+            parts,
+            w,
+            contributions,
+            [k for k in parts if parts[k] is None],
+            sorted(w.keys() - parts.keys()),
+            list(quality),
+            utc(),
+        )

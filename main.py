@@ -69,4 +69,23 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    import sys
+
+    if len(sys.argv) > 1 and sys.argv[1] in (
+        "analyze",
+        "doctor",
+        "config",
+        "--help",
+        "-h",
+        "monitor",
+        "incidents",
+        "incident",
+        "response",
+        "status",
+        "report",
+        "cache",
+    ):
+        from monitor.cli import cli
+
+        raise SystemExit(cli())
     main()
