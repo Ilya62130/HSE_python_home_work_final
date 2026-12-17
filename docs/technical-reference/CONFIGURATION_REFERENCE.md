@@ -1,12 +1,12 @@
 # Справочник конфигурации
 
-[Оглавление](README.md) · 5d6d03c
+[Техническая документация](README.md) · SuricataLogAnalyzer 2.0.0
 
-## Как получается итоговое значение
+## Загрузка и приоритет параметров
 
-[cli и load_secrets](../../monitor/cli.py) выбирают явный --config либо config.json в текущем каталоге, иначе config.example.json. [read_json](../../monitor/settings.py) читает UTF-8 с возможным BOM до 4 МиБ. Нужен объект. Нет неявного объединения нескольких файлов. Поверх него применяются непустые --log, --output, --mode, далее --threshold меняет detectors.long_dns_names.threshold, --extended включает расширение. Затем Settings.model_validate проверяет результат. Пустой объект допустим, отсутствие самого файла нет.
+[cli](../../monitor/cli.py) выбирает явный --config либо config.json в текущем каталоге, иначе config.example.json. [read_json](../../monitor/settings.py) читает UTF-8 с возможным BOM до 4 МиБ. Нужен объект. Нет неявного объединения нескольких файлов. Поверх него применяются непустые --log, --output, --mode, далее --threshold меняет detectors.long_dns_names.threshold, --extended включает расширение. Затем Settings.model_validate проверяет результат. Пустой объект допустим, отсутствие самого файла нет.
 
-Все верхние поля необязательны. В колонке примера дано реальное значение по умолчанию в JSON. Positive означает строго больше нуля. Literal перечисляет допустимые варианты. Strict запрещает неизвестные поля, неконечные числа в типизированных полях и неявное преобразование строк в числа. Списки заменяются целиком. У weights, asset_scores, vuln_weights, scores, ttl и windows необходимо сохранить точное множество ключей. Вложенные Budget создаются самостоятельно. Если передать vulners только с enabled, остальные поля получает обычный Budget с 4/500/1, а не умолчание целого поля vulners 1/10/1. Указывайте лимиты явно.
+Все 71 поле верхнего уровня необязательны. Вторая таблица охватывает 71 вложенный параметр, включая пороги правил. В колонке примера дано реальное значение по умолчанию в JSON. Positive означает строго больше нуля. Literal перечисляет допустимые варианты. Strict запрещает неизвестные поля, неконечные числа в типизированных полях и неявное преобразование строк в числа. Списки заменяются целиком. У weights, asset_scores, vuln_weights, scores, ttl и windows необходимо сохранить точное множество ключей. Вложенные Budget создаются самостоятельно. Если передать vulners только с enabled, остальные поля получает обычный Budget с 4/500/1, а не умолчание целого поля vulners 1/10/1. Указывайте лимиты явно.
 
 [Проверки Settings.validate_options](../../monitor/settings.py) · [полный шаблон](../../config.example.json) · [примеры запуска](USER_GUIDE.md). Ссылки использования построены по обращениям к атрибуту и могут включать одноимённые операции. Секунды, размеры и бюджеты применяются независимо.
 
@@ -154,7 +154,7 @@
 | detectors.dns_nxdomain.min_nxdomain_count | int | `20` | Включительный минимум > 0 | [suricata/analyzer.py](../../suricata/analyzer.py) |
 | detectors.dns_nxdomain.nxdomain_ratio_threshold | int или float | `0.5` | Доля в (0,1] | [suricata/analyzer.py](../../suricata/analyzer.py) |
 | detectors.dns_nxdomain.window | str | `"1min"` | Длительность pandas Timedelta (0,30 дней] | [suricata/analyzer.py](../../suricata/analyzer.py) |
-| detectors.dns_beaconing.min_request_count | int | `10` | Минимум 3 у детектора | [suricata/analyzer.py](../../suricata/analyzer.py) |
+| detectors.dns_beaconing.min_request_count | int | `10` | Для расчёта требуется ≥ 3. Валидатор конфигурации допускает также 1 и 2, при которых детектор завершится ошибкой | [suricata/analyzer.py](../../suricata/analyzer.py) |
 | detectors.dns_beaconing.min_mean_interval | int или float | `5.0` | Минимум среднего интервала в секундах > 0 | [suricata/analyzer.py](../../suricata/analyzer.py) |
 | detectors.dns_beaconing.max_coefficient_variation | int или float | `0.1` | Максимум CV ≥ 0 | [suricata/analyzer.py](../../suricata/analyzer.py) |
 | detectors.vertical_port_scan.min_unique_ports | int | `20` | Включительный минимум > 0 | [suricata/analyzer.py](../../suricata/analyzer.py) |

@@ -1,115 +1,248 @@
 # SuricataLogAnalyzer
 
-Учебный проект НИУ ВШЭ по автоматизированному мониторингу и реагированию на угрозы. Приложение читает Suricata EVE, находит аномалии DNS, сканирование и сигнатурные срабатывания. Для каждого инцидента можно увидеть исходные события, вклад каждого фактора риска и выбранную реакцию.
+[![Windows CI](https://github.com/Ilya62130/HSE_python_home_work_final/actions/workflows/windows.yml/badge.svg)](https://github.com/Ilya62130/HSE_python_home_work_final/actions/workflows/windows.yml)
+**Версия 2.0.0** · Python ≥ 3.15 · Windows · [Техническая документация](docs/technical-reference/README.md)
 
-[Пример JSON](reports/analysis.json) · [Реестр CSV](reports/incidents.csv) · [Показ преподавателю](ASSIGNMENT_COMPLIANCE.md#run)
+SuricataLogAnalyzer анализирует сетевые события Suricata EVE, объединяет связанные срабатывания в инциденты и назначает им приоритет. Система работает с готовым файлом или отслеживает его пополнение. Аналитик получает исходные свидетельства, объяснение оценки риска и рекомендацию по реагированию.
 
-[Проверка соответствия заданию по критериям Smart LMS](ASSIGNMENT_COMPLIANCE.md) · [Технический справочник](docs/technical-reference/README.md)
+[Быстрый запуск](#быстрый-запуск) · [Свой журнал](#конфигурация) · [Интеграции](#virustotal-и-vulners) · [Отчёты](#отчёты-и-примеры-результатов) · [Команды](#интерфейс-командной-строки) · [Безопасность](#безопасность)
 
-## Быстрый запуск на Windows
+## Быстрый запуск
 
-Из корня клонированного репозитория в PowerShell. Нужен Python 3.15 или новее. Для автономного показа ключи не требуются.
+В Windows PowerShell нужны Git и Python 3.15 с `venv` и `pip`. Команды рассчитаны на новый каталог. Для клонирования и установки пакетов требуется сеть. **Сам анализ выполняется в OFFLINE**, без ключей, уведомлений и изменений сетевых правил.
 
 ```powershell
-py -3.15 -m venv .venv
+git clone https://github.com/Ilya62130/HSE_python_home_work_final.git SuricataLogAnalyzer
+Set-Location SuricataLogAnalyzer
+python --version
+python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
-python main.py analyze --config demo.json --plain
-python main.py analyze --config demo-extended.json --plain
+python -m pip check
+python main.py config --config demo.json
+python main.py analyze --config demo.json --mode OFFLINE --plain
+$LASTEXITCODE
+Import-Csv .\output\demo\incidents.csv | Format-Table level, score, action
+Get-ChildItem .\output\demo
 ```
 
-Первая команда анализа создаст в `output/demo` четыре инцидента с разными уровнями риска. Вторая обработает 15 событий и запишет шесть инцидентов в `output/extended`. Кроме JSON, CSV и PNG там появятся HTML, PDF и XLSX. Оба показа используют синтетические ответы. Сверяйте файлы с SHA256SUMS текущего запуска.
-
-![Распределение четырёх учебных инцидентов по риску](reports/risk.png)
-
-### Оформление графиков
-
-По умолчанию все 14 графиков используют тёмную тему и разрешение 300 dpi. Для светлого фона задайте `"theme": "light"` в объекте `visualization` выбранного JSON. [Настройки графиков](docs/technical-reference/USER_GUIDE.md) действуют и при повторном экспорте сохранённого анализа.
-
-## Настройка и режимы
+Ожидаемый код завершения — `0`. В таблице будет четыре инцидента, по одному на каждый уровень риска. Чтобы получить также HTML, PDF, Excel и полный комплект графиков, выполните в том же окне:
 
 ```powershell
-if (!(Test-Path config.json)) { Copy-Item config.example.json config.json }
-if (!(Test-Path .env)) { Copy-Item .env.example .env }
+python main.py analyze --config demo-extended.json --mode OFFLINE --plain
+$r = Get-Content .\output\extended\analysis.json -Raw -Encoding UTF8 | ConvertFrom-Json
+$r.count
+$r.incidents.Count
+(Get-ChildItem .\output\extended -Filter *.png).Count
+Invoke-Item .\output\extended\analysis.html
+```
+
+Ожидаются **15 событий, 6 инцидентов и 14 PNG**. Последняя команда открывает отчёт в приложении по умолчанию. Оба профиля используют синтетические события и локальные ответы провайдеров. Отдельные `config.json` и `.env` для этих запусков не нужны.
+
+## Системные требования и установка
+
+- Проверьте `python --version` до создания окружения. Если выбрана более ранняя версия, укажите путь к `python.exe` версии 3.15 или выполните `py -3.15 -m venv .venv` при наличии этой версии в Python Launcher.
+- Если PowerShell запрещает активацию, пропустите `Activate.ps1` и далее вместо `python` указывайте `.\.venv\Scripts\python.exe`. Менять политику выполнения не требуется.
+- Выполняйте команды из корня проекта. Нужны права чтения входного журнала и записи выходного каталога и SQLite. Установка Suricata на этот компьютер не обязательна, если журнал уже получен.
+- [requirements.txt](requirements.txt) устанавливает приложение и средства разработки. Для эксплуатации из исходников достаточно `python -m pip install .` в виртуальном окружении. При установке wheel конфигурацию и входные данные размещают отдельно. [ZIP, wheel, перенос и обновление](docs/technical-reference/INSTALLATION_GUIDE.md).
+
+## Конфигурация
+
+Создайте локальный профиль из [шаблона](config.example.json). Следующие команды не перезаписывают существующую конфигурацию.
+
+```powershell
+if (!(Test-Path .\config.json)) { Copy-Item .\config.example.json .\config.json }
 python main.py config --config config.json
 python main.py doctor --config config.json
-python main.py analyze --config config.json --mode OFFLINE --plain
-python main.py analyze --config config.json --mode OFFLINE --log data/eve_threat_intelligence_v3.json --output output/ti
 ```
 
-В полном шаблоне выбран учебный журнал из 15 866 событий. На чистой базе ожидаются 804 срабатывания и 217 инцидентов. Без --config используется локальный config.json или config.example.json. Измените log, output, database и detectors в локальной копии. Аргументы CLI имеют приоритет. Экспорт заменяет одноимённые файлы. Указывайте разные каталоги и базы для независимых проверок.
+`config` проверяет схему. `doctor` сообщает о наличии журнала и параметров доступа, не отправляя запросов. Отсутствие ключей допустимо для OFFLINE.
 
-В `.env` задаются VT_API_KEY, VULNERS_API_KEY, TELEGRAM_TOKEN, TELEGRAM_CHAT и WEBHOOK_URL. Переменные процесса приоритетнее файла. Команда doctor проверяет наличие параметров без вывода значений. Никогда не публикуйте файл, рабочие журналы или БД.
+|Поле|Назначение|
+|---|---|
+|`log`|Локальный журнал EVE. В шаблоне выбран синтетический `data/eve_training_v3.json`.|
+|`sensor`|Идентификатор сенсора для сопоставления событий и возобновления чтения.|
+|`output`, `database`|Каталог экспорта и отдельный путь SQLite. Замена `--output` не меняет базу.|
+|`detectors`, `levels`|Пороги детекторов и границы уровней риска.|
+|`inventory`|Необязательный JSON с активами и версиями ПО. [Пример](data/assets.example.json).|
+|`mode`, `allowlist`|Режим обогащения и явный список разрешённых к передаче значений.|
+|`extended`, `charts`, `visualization`|Состав экспорта, создание PNG, тема `dark` или `light`. По умолчанию тёмная тема, 300 dpi и русский язык.|
 
-### Онлайн-режим
-
-В OFFLINE доступны локальный кеш и фикстуры. ONLINE разрешает обращения по точному списку allowlist при наличии ключа, REFRESH запрашивает обновление в пределах политики и бюджета. Для проверки с разрешения владельца используйте отдельные профили. Каждый разрешает один публичный индикатор и одну попытку за запуск, каналы доставки выключены.
+Для собственного журнала укажите в `config.json` пути, идентификатор сенсора и политику обработки. Например, сохраните файл как `data/own.jsonl` и выполните:
 
 ```powershell
-python main.py analyze --config config.vt.example.json --mode ONLINE --plain
-python main.py analyze --config config.vulners.example.json --mode ONLINE --plain
+python main.py doctor --config config.json --log data/own.jsonl
+python main.py analyze --config config.json --log data/own.jsonl --mode OFFLINE --output output/own --extended --plain
 ```
 
-В observations ищите SUCCESS и origin=api. Событие в data/api-check.jsonl учебное. IP и CVE взяты для независимой проверки доступности сервисов. Никакой связи между ними не предполагается. Повторный запуск может использовать кеш. [Условия передачи и квоты](docs/technical-reference/CONFIGURATION_REFERENCE.md).
+Для независимой истории задайте отдельный `database` до запуска. Пути разрешаются от рабочего каталога. Параметры CLI переопределяют выбранный JSON. Без `--config` используется `config.json`, при его отсутствии — `config.example.json`. [Все параметры и ограничения](docs/technical-reference/CONFIGURATION_REFERENCE.md).
 
-### Непрерывный мониторинг
+## Источники данных
+
+**Suricata EVE** — файл UTF-8 в формате JSON Lines, один объект на строку. Нужны `event_type` и `timestamp` в ISO 8601 с зоной времени. Для DNS поддерживается версия 3 с типами `request` и `response`. Для анализа сканирования используются записи `flow` с протоколом TCP и временем `flow.start`. Приложение не читает PCAP напрямую. [Формат и контрольный набор](data/eve_training_v3_readme.md).
+
+**VirusTotal** предоставляет существующие отчёты по IP, домену или хешу. Файлы не загружаются. **Vulners** возвращает данные по CVE, продукту и CPE. Для учёта уязвимости в оценке актива необходимо подтверждённое соответствие записи инвентаря.
+
+## Архитектура приложения
+
+```mermaid
+flowchart TD
+    E["Suricata EVE"] --> N["Чтение и нормализация"]
+    N --> D["Детекторы и сигнатуры"]
+    D --> I["Извлечение IOC"]
+    I --> TI["Политика передачи и обогащение"]
+    TI -.->|IP, домен, хеш| VT["VirusTotal"]
+    TI -.->|CVE, ПО, CPE| V["Vulners"]
+    VT -.->|Вердикт| TI
+    V -.->|Уязвимости| TI
+    D -->|Свидетельства| C["Корреляция событий"]
+    TI -->|Наблюдения| C
+    C --> R["Оценка риска"]
+    R --> A["Решение о реагировании"]
+    A --> M["Управление инцидентами"]
+    TI <-->|Кеш и квоты| DB[("SQLite")]
+    DB -->|История| C
+    M -->|Карточки и снимки| DB
+    M -->|При разрешении| U["Telegram и Webhook"]
+    M -->|Текущий результат| O["Отчёты и графики"]
+    DB -->|Повторный экспорт| O
+```
+
+Пунктиром показаны необязательные запросы и ответы. В автономном режиме те же компоненты используют доступные локальные данные. [Архитектурный справочник](docs/technical-reference/ARCHITECTURE_REFERENCE.md) · [Диаграммы подсистем](docs/technical-reference/DIAGRAMS.md)
+
+## Режимы работы
+
+`analyze` обрабатывает один файл. `monitor` читает новые строки, завершённые переводом строки. Первый вызов ниже обрабатывает до одного пакета, второй продолжает чтение до **Ctrl+C**.
 
 ```powershell
 python main.py monitor --config config.json --mode OFFLINE --once --plain
 python main.py monitor --config config.json --mode OFFLINE --plain
 ```
 
-Первый вариант читает один пакет завершённых строк. Второй ожидает новые данные до Ctrl+C. Позиция чтения фиксируется в SQLite после экспорта. Для продолжения сохраните sensor, путь и БД. [Руководство оператора](docs/technical-reference/USER_GUIDE.md).
+Для продолжения используйте тот же `sensor`, абсолютный путь к журналу и базу. Позиция фиксируется после экспорта. Пакетный `analyze` эту позицию не устанавливает.
 
-## Архитектура и источники
+|Режим обогащения|Поведение|
+|---|---|
+|`OFFLINE`|Сеть отключена для обогащения и доставки. Доступны кеш и локальные ответы для синтетического профиля.|
+|`CACHE_ONLY`|Только локальный кеш без демонстрационных ответов.|
+|`ONLINE`|Сначала свежий кеш, затем разрешённый запрос при необходимости.|
+|`REFRESH`|Попытка обновить даже свежий ответ в пределах политики и квот.|
 
-Пакет suricata нормализует события в pandas и выполняет девять детекторов. monitor извлекает IOC и связывает свидетельства по событию или потоку в заданном окне. Через requests клиент VirusTotal v3 запрашивает отчёты по IP, домену или хешу. Vulners Audit v4 проверяет CVE и версии ПО. Версия ПО влияет на риск при подтверждённом совпадении с инвентарём. SQLite хранит историю, состояния доставки, кеш и расход квот. Экспорт использует json, csv, Seaborn, Matplotlib и openpyxl.
+### VirusTotal и Vulners
 
-## Задание повышенной сложности
+**Следующие операции могут расходовать квоты.** Для первого запуска используйте демонстрационные профили выше.
 
-**Блок А.** Для каждого инцидента Risk Score равен сумме произведений значений факторов на веса, делённой на сумму участвующих весов. Базовые веса дают формулу
+1. Если `.env` отсутствует, создайте его командой `Copy-Item .env.example .env`. В локальном редакторе задайте `VT_API_KEY` и `VULNERS_API_KEY`. Переменные процесса приоритетнее файла.
+2. Проверьте передаваемые значения и право их передачи в [профиле VirusTotal](config.vt.example.json) и [профиле Vulners](config.vulners.example.json). Каждый профиль разрешает один индикатор, включает один источник и ограничивает число попыток за запуск одной. Уведомления отключены.
+3. Проверьте параметры через `doctor`. При наличии разрешения выполните соответствующий анализ. Для проверки одного сервиса достаточно его ключа и одной пары команд.
 
-```text
-R = (30S + 25T + 20V + 10A + 10C + 5H) / сумму участвующих весов
-T = 100 × √((malicious + 0,5 × suspicious) / N)
+```powershell
+python main.py doctor --config config.vt.example.json
+python main.py analyze --config config.vt.example.json --mode ONLINE --plain
+python main.py doctor --config config.vulners.example.json
+python main.py analyze --config config.vulners.example.json --mode ONLINE --plain
 ```
 
-S — локальная тяжесть, T — репутация, V — применимая уязвимость, A — значимость актива, C — число групп признаков по шкале, H — история. N учитывает также harmless и undetected. Неизвестные факторы исключаются из обеих сумм. Если у alert нет severity и нет иной локальной оценки, для S применяется отмеченная в estimated медиана шкалы тяжести. Полнота её не учитывает. Уверенность и полнота показываются отдельно. [Формула и пример пересчёта](docs/technical-reference/ALGORITHMS_REFERENCE.md).
+Проверьте `observations` в `output/check-vt/analysis.json` и `output/check-vulners/analysis.json`. Значения `origin=api` и `status=SUCCESS` подтверждают получение и обработку нового ответа. При повторном запуске возможен `origin=cache`.
 
-| Баллы | Уровень | Действие |
+Для совместной обработки своего журнала задайте в рабочем профиле `vt.enabled` и `vulners.enabled`, бюджеты обоих провайдеров и точные канонические значения `allowlist` без префикса типа. Оставьте `fixture` пустым, укажите `inventory` для проверки ПО. После проверки профиля используйте `python main.py analyze --config config.json --mode ONLINE --extended --plain`. Проверка политики может запретить передачу даже при наличии индикатора в списке. [Контракты API и обработка ошибок](docs/technical-reference/API_INTEGRATION_REFERENCE.md).
+
+## Обнаружение угроз и корреляция событий
+
+|Группа|Что выявляется при стандартных порогах|
+|---|---|
+|DNS-имена|Длина от 50 символов, энтропия первой метки от 4 бит на символ.|
+|DNS Flood|От 100 запросов клиента за минуту. Два детектора используют фиксированное и скользящее окно.|
+|DGA и NXDOMAIN|От 50 уникальных имён при доле от 80% вопросов либо от 20 ответов NXDOMAIN при доле от 50% ответов с кодом.|
+|DNS Beaconing|От 10 запросов к одному имени, средний интервал от 5 секунд и коэффициент вариации до 0,1.|
+|TCP-сканирование|От 20 портов на одном узле или от 20 узлов на одном порту за минуту.|
+
+Помимо девяти детекторов приложение учитывает готовые сигнатурные срабатывания `alert`. Сигналы объединяются по общим событиям или по идентификатору потока и паре IP в заданном временном окне. Сопоставление индикаторов, версий ПО и предыдущих инцидентов уточняет приоритет. Причины доступны в `correlations`, возможные техники MITRE ATT&CK — в `mitre`. [Правила и ограничения](docs/technical-reference/ALGORITHMS_REFERENCE.md).
+
+## Оценка рисков и реагирование
+
+|Балл|Уровень|Автоматическая реакция|
 |---|---|---|
-| от 0 до 25, не включая 25 | LOW | запись в журнал |
-| от 25 до 50, не включая 50 | MEDIUM | рекомендация |
-| от 50 до 75, не включая 75 | HIGH | консольное предупреждение |
-| от 75 до 100 включительно | CRITICAL | предупреждение и имитация блокировки |
+|0 ≤ R < 25|LOW|Запись в журнал|
+|25 ≤ R < 50|MEDIUM|Рекомендация проверить актив и журнал|
+|50 ≤ R < 75|HIGH|Предупреждение и рекомендация уведомить администратора|
+|75 ≤ R ≤ 100|CRITICAL|Предупреждение и имитация блокировки|
 
-[События](reports/events.png) и [уровни риска](reports/risk.png) строятся из текущего анализа.
+При отсутствии расчётных данных предусмотрены `UNKNOWN` и ручная проверка. Уверенность и полнота данных отображаются отдельно. Балл определяет приоритет анализа и не является вероятностью компрометации.
 
-**Блок Б.** Внешние параметры и секреты, argparse, logging, обработка недоступных файлов, ошибочных строк, тайм-аутов и HTTP 429. Запуск показан выше. Тесты работают без внешних запросов.
+Решение `NOTIFY` не подтверждает доставку. Для Telegram задайте `TELEGRAM_TOKEN` и `TELEGRAM_CHAT` в `.env`, включите `telegram` в JSON. Для Webhook нужны `WEBHOOK_URL`, точный `webhook_host` и `webhook=true`. Доставка доступна только для несинтетических результатов в ONLINE и REFRESH с учётом `notify_min` и ограничений повторов. Проверяйте `delivery` и историю SQLite. [Условия отправки](docs/technical-reference/API_INTEGRATION_REFERENCE.md).
+
+## Отчёты и примеры результатов
+
+|Профиль|Каталог|Результаты при первом запуске|
+|---|---|---|
+|[Базовый демонстрационный сценарий](demo.json)|`output/demo/`|`analysis.json`, `incidents.csv`, `events.png` и `risk.png`|
+|[Расширенный демонстрационный сценарий](demo-extended.json)|`output/extended/`|JSON, CSV, `analysis.html`, `analysis.pdf`, `analysis.xlsx` и 14 PNG|
+
+Экспорт заменяет одноимённые файлы. Список файлов текущего запуска и их контрольные суммы содержатся в `SHA256SUMS`. JSON включает свидетельства и вклады факторов риска, CSV подходит для фильтрации инцидентов.
+
+[Пример JSON](reports/analysis.json) · [Реестр CSV](reports/incidents.csv) · [Контрольные суммы](reports/SHA256SUMS)
+
+|События по типам|Инциденты по уровню риска|
+|---|---|
+|![Типы событий в базовом профиле](reports/events.png)|![По одному инциденту каждого уровня](reports/risk.png)|
+
+## Интерфейс командной строки
+
+`python main.py --help` выводит общую справку. После базового запуска для просмотра карточки используйте полный идентификатор из JSON.
+
+```powershell
+python main.py incidents --config demo.json
+$demo = Get-Content .\output\demo\analysis.json -Raw -Encoding UTF8 | ConvertFrom-Json
+$id = $demo.incidents[0].id
+python main.py incident --config demo.json --id $id
+python main.py cache --config demo.json
+python main.py status --config demo.json
+python main.py report --config demo.json --output output/reprint
+```
+
+`report` экспортирует последний снимок запуска из базы профиля. Актуальный статус после ручного изменения смотрите через `incident`. Для пакетного анализа код `0` означает завершение без зарегистрированных ошибок, `1` — частичный результат, `2` — ошибку аргументов или операции. Проверьте разделы `errors` и `sources` и файл `monitor.log`. [Все команды и параметры](docs/technical-reference/CLI_REFERENCE.md).
+
+## Безопасность
+
+- Храните `.env`, локальную конфигурацию, базы и частные отчёты вне Git. Ограничьте доступ к каталогу средствами ОС.
+- Разрешайте передачу только согласованных индикаторов. Флаг `synthetic` сам по себе не отключает обращения к провайдерам. Для автономной работы используйте OFFLINE.
+- Автоматический анализ не меняет Windows Firewall. Команда `response` без `--execute` выполняет предварительный расчёт. Реальное действие требует отдельного лабораторного режима и подтверждения.
+- Приложение рассчитано на локальную эксплуатацию одним оператором. Учитывайте ограничения размера пакета, глубины контекста и параллельной записи в SQLite. [Модель доверия](docs/technical-reference/SECURITY_REFERENCE.md).
+
+## Тестирование и качество кода
+
+В контрольном прогоне на Windows прошли 880 тестов. Совокупное покрытие строк и ветвей составило 94,59%. Сетевой доступ тестов блокируется [общей фикстурой](tests/conftest.py).
 
 ```powershell
 python -m pytest -q
-ruff check .
-ruff format --check .
+python -m ruff check .
+python -m ruff format --check .
+python -m mypy monitor virustotal suricata main.py configuration.py enums.py
+python -m bandit -r monitor virustotal suricata main.py configuration.py -ll
 ```
 
-Код 0 означает завершение, 1 — частичную обработку, 2 — ошибку запуска. Проверяйте также errors и sources. Даже при коде 0 источник может быть отключён.
+[Методика и результаты](docs/technical-reference/TESTING_REFERENCE.md) · [GitHub Actions](.github/workflows/windows.yml)
 
-## Безопасность и ограничения
+## Техническая документация
 
-По умолчанию задействованы OFFLINE и имитация действий. Уведомления Telegram и Webhook требуют отдельного включения. Автоматический анализ не меняет Windows Firewall. Файлы в VirusTotal не загружаются. Не разрешайте отправку внутренних индикаторов, версий ПО или хешей без соответствующих прав. Оценка эвристическая, требует проверки аналитиком. Пакетное окно и контекст monitor ограничены, система рассчитана на одного оператора.
+[Единое оглавление](docs/technical-reference/README.md) · [Развёртывание](docs/technical-reference/INSTALLATION_GUIDE.md) · [Эксплуатация](docs/technical-reference/USER_GUIDE.md) · [Резервное копирование](docs/technical-reference/DATABASE_REFERENCE.md) · [Сопровождение](docs/technical-reference/DEVELOPER_GUIDE.md)
 
-## Поддерживаемый формат
+## Задание повышенной сложности
 
-Целевой релиз — **Suricata 8.0.8 Stable**. Входной журнал — UTF-8 EVE JSON
-Lines, один объект на строку. Для событий обычного DNS по UDP и TCP
-поддерживается **EVE DNS v3**. Нормализатор сообщает об ошибке совместимости
-для самостоятельных событий DNS с версией 1 или 2 и для старых типов `query`
-и `answer` без версии. Анализ DNS использует только сообщения v3.
-Для DoH, DoT и DoQ отдельной поддержки нет.
+**Блок А. Корреляция и оценка риска.** Для множества `K` доступных применимых факторов используется нормированная взвешенная сумма:
 
-## Документация
+$$
+R=\min\left(100,\frac{\sum_{i\in K}w_i x_i}{\sum_{i\in K}w_i}\right).
+$$
 
-- [С чего начать изучение](docs/technical-reference/STUDY_PLAN.md) · [Установка и перенос](docs/technical-reference/INSTALLATION_GUIDE.md) · [CLI](docs/technical-reference/CLI_REFERENCE.md)
-- [Этапы анализа, девять детекторов и пороги](docs/technical-reference/ALGORITHMS_REFERENCE.md) · [Архитектурные схемы](docs/technical-reference/DIAGRAMS.md)
-- [Тестирование](docs/technical-reference/TESTING_REFERENCE.md) · [Безопасность](docs/technical-reference/SECURITY_REFERENCE.md) · [Все разделы](docs/technical-reference/README.md)
+Веса по умолчанию — локальная тяжесть S (30), репутация VirusTotal T (25), применимые уязвимости V (20), значимость актива A (10), разнообразие признаков C (10), история H (5). Репутация вычисляется как `T = 100 × √((malicious + 0,5 × suspicious) / N)`, где N включает также harmless и undetected. Неизвестные значения исключаются из обеих сумм. Если у сигнатуры отсутствует severity и нет другой локальной оценки, для S применяется отмеченная в `estimated` медиана шкалы тяжести. При расчёте полноты эта оценка не засчитывается. [Пример расчёта](ASSIGNMENT_COMPLIANCE.md#risk).
+
+**Блок Б. Надёжность и качество.** Конфигурация и секреты вынесены из кода. Интерфейс argparse, журналирование, обработка ошибок входа, тайм-аутов и HTTP 429 позволяют диагностировать частичный результат. Команды воспроизведения:
+
+```powershell
+python main.py analyze --config demo.json --mode OFFLINE --plain
+python -m pytest -q
+```
+
+[Исходные требования](TASK.md) · [Матрица соответствия](ASSIGNMENT_COMPLIANCE.md)

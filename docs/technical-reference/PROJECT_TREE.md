@@ -1,8 +1,8 @@
 # Аннотированное дерево репозитория
 
-[Оглавление](README.md) · 5d6d03c
+[Техническая документация](README.md) · SuricataLogAnalyzer 2.0.0
 
-Дерево поставки после консолидации справочных материалов. Ветки дерева — каталоги, строки — файлы с путями от корня. Локальные .env, config.json, .venv, .coverage, кеши, output, dist и рабочие БД не относятся к исходному снимку. Политика в [.gitignore](../../.gitignore). Пользовательские настройки .vscode исключены из Git.
+Пути указаны относительно корня репозитория. В составе проекта 50 файлов Python, включая 29 модулей приложения, 20 файлов тестового набора и один сценарий измерения производительности. Локальные .env, config.json, .venv, .coverage, кеши, output, dist и рабочие БД создаются локально и не входят в поставку. Политика в [.gitignore](../../.gitignore). Пользовательские настройки .vscode исключены из Git.
 
 ## ./
 
@@ -12,15 +12,15 @@
 | [.gitattributes](../../.gitattributes) | Служебный | Правила текстового преобразования Git |
 | [.gitignore](../../.gitignore) | Служебный | Исключения локальных данных |
 | [.pre-commit-config.yaml](../../.pre-commit-config.yaml) | Служебный | Хуки Ruff и pytest |
-| [ASSIGNMENT_COMPLIANCE.md](../../ASSIGNMENT_COMPLIANCE.md) | Документация | Матрица критериев и инструкция преподавателю |
+| [ASSIGNMENT_COMPLIANCE.md](../../ASSIGNMENT_COMPLIANCE.md) | Документация | Матрица соответствия требованиям |
 | [README.md](../../README.md) | Документация | SuricataLogAnalyzer |
-| [TASK.md](../../TASK.md) | Документация | Итоговое домашнее задание по Python |
+| [TASK.md](../../TASK.md) | Документация | Исходные требования к системе |
 | [config.example.json](../../config.example.json) | Эксплуатация | Полная основа локального профиля |
-| [config.vt.example.json](../../config.vt.example.json) | Демонстрация | Ограниченный профиль VT |
-| [config.vulners.example.json](../../config.vulners.example.json) | Демонстрация | Ограниченный профиль Vulners |
+| [config.vt.example.json](../../config.vt.example.json) | Демонстрация | Проверка интеграции VirusTotal |
+| [config.vulners.example.json](../../config.vulners.example.json) | Демонстрация | Проверка интеграции Vulners |
 | [configuration.py](../../configuration.py) | Эксплуатация | Параметры клиента отчётов VirusTotal. |
-| [demo-extended.json](../../demo-extended.json) | Демонстрация | Профиль Extended |
-| [demo.json](../../demo.json) | Демонстрация | Профиль Academic |
+| [demo-extended.json](../../demo-extended.json) | Демонстрация | Расширенный демонстрационный сценарий |
+| [demo.json](../../demo.json) | Демонстрация | Базовый демонстрационный сценарий |
 | [enums.py](../../enums.py) | Эксплуатация | Имена столбцов, типы событий, протоколы и коды DNS в журнале EVE. |
 | [main.py](../../main.py) | Эксплуатация | Запуск пакетного анализа или явно указанной команды. |
 | [pyproject.toml](../../pyproject.toml) | Служебный | Упаковка и настройки инструментов |
@@ -39,20 +39,20 @@
 | Путь | Группа | Назначение |
 | --- | --- | --- |
 | [data/api-check.jsonl](../../data/api-check.jsonl) | Демонстрация | Малый журнал проверки провайдеров |
-| [data/assets.example.json](../../data/assets.example.json) | Демонстрация | Учебная инвентаризация |
-| [data/demo-extended.jsonl](../../data/demo-extended.jsonl) | Демонстрация | Журнал Extended |
-| [data/demo.jsonl](../../data/demo.jsonl) | Демонстрация | Журнал Academic |
+| [data/assets.example.json](../../data/assets.example.json) | Демонстрация | Синтетический инвентарь активов |
+| [data/demo-extended.jsonl](../../data/demo-extended.jsonl) | Демонстрация | Вход расширенного сценария |
+| [data/demo.jsonl](../../data/demo.jsonl) | Демонстрация | Вход базового сценария |
 | [data/eve_threat_intelligence_metadata.json](../../data/eve_threat_intelligence_metadata.json) | Демонстрация | Метаданные дополнительного набора |
 | [data/eve_threat_intelligence_v3.json](../../data/eve_threat_intelligence_v3.json) | Демонстрация | Дополнительный набор EVE |
-| [data/eve_training_v3.json](../../data/eve_training_v3.json) | Демонстрация | Основной учебный EVE |
-| [data/eve_training_v3_readme.md](../../data/eve_training_v3_readme.md) | Демонстрация | Учебный журнал Suricata 8.0.8 с EVE DNS v3 |
+| [data/eve_training_v3.json](../../data/eve_training_v3.json) | Демонстрация | Основной синтетический журнал EVE |
+| [data/eve_training_v3_readme.md](../../data/eve_training_v3_readme.md) | Демонстрация | Синтетический журнал Suricata 8.0.8 с EVE DNS v3 |
 | [data/mock-ti.json](../../data/mock-ti.json) | Демонстрация | Ответы двух поставщиков |
 | [data/mock-vt.json](../../data/mock-vt.json) | Демонстрация | Ответы VT |
 
 
 ## docs/technical-reference/
 
-[Индекс](README.md) перечисляет все 20 документов. В [каталоге диаграмм](DIAGRAMS.md) есть запись на каждый исходник и доступные SVG/PNG.
+[Индекс](README.md) перечисляет все 18 документов. В [каталоге диаграмм](DIAGRAMS.md) есть запись на каждый исходник и доступные SVG/PNG.
 
 ## monitor/
 
@@ -127,7 +127,7 @@
 | [tests/test_release_channels.py](../../tests/test_release_channels.py) | Тесты | Каналы доставки |
 | [tests/test_risk_release.py](../../tests/test_risk_release.py) | Тесты | Формула риска |
 | [tests/test_threat_intelligence_log.py](../../tests/test_threat_intelligence_log.py) | Тесты | Дополнительный журнал |
-| [tests/test_training_log.py](../../tests/test_training_log.py) | Тесты | Учебный журнал |
+| [tests/test_training_log.py](../../tests/test_training_log.py) | Тесты | Синтетический журнал |
 | [tests/test_virustotal_client.py](../../tests/test_virustotal_client.py) | Тесты | Транспорт VT |
 | [tests/test_visualization.py](../../tests/test_visualization.py) | Тесты | Графики |
 | [tests/test_vulners_epss.py](../../tests/test_vulners_epss.py) | Тесты | Привязка EPSS |

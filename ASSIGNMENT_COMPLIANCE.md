@@ -7,7 +7,7 @@
 
 Национальный исследовательский университет «Высшая школа экономики», Московский институт электроники и математики им. А. Н. Тихонова. Образовательная программа «Кибербезопасность» (онлайн), 2026/2027. Дисциплина «Программирование на Python», 1 курс. Основание проверки — [задание Smart LMS, разделы 1–7](TASK.md). Разделы 8–9 содержат рекомендации и чек-лист.
 
-[SuricataLogAnalyzer](https://github.com/Ilya62130/HSE_python_home_work_final) версии [2.0.0](monitor/__init__.py), ветка master, [коммит 5d6d03cf72730aceb2ec41cb0c14253f0bcd220e](https://github.com/Ilya62130/HSE_python_home_work_final/commit/5d6d03cf72730aceb2ec41cb0c14253f0bcd220e). Назначение — обнаружить подозрительные события в журнале сетевой безопасности, объяснить приоритет проверки каждого инцидента и зарегистрировать реакцию.
+[SuricataLogAnalyzer](https://github.com/Ilya62130/HSE_python_home_work_final) версии [2.0.0](monitor/__init__.py), ветка master, [коммит 6e2e42cb9e2ca90cf6c30446bc5424219ce4260d](https://github.com/Ilya62130/HSE_python_home_work_final/commit/6e2e42cb9e2ca90cf6c30446bc5424219ce4260d). Назначение — обнаружить подозрительные события в журнале сетевой безопасности, объяснить приоритет проверки каждого инцидента и зарегистрировать реакцию.
 
 **Результат технической проверки — предварительно 8 + 1 + 1 балла.** В чистой копии пройдены 880 тестов, обе демонстрации завершены с кодом 0. Доступ конкретного преподавателя и сдача через Smart LMS не подтверждены.
 
@@ -72,7 +72,7 @@ flowchart LR
 |Чтение Suricata|Построчное чтение байтов с позициями, json.loads, проверка типов, зона времени, DNS v3|[read_batch и normalize](monitor/events.py), [SuricataLogNormalizer](suricata/normalizer.py)|[Учебный журнал](tests/test_training_log.py)|Выполнено|
 |VirusTotal|GET отчёта IP, домена или хеша, сверка идентичности и статистики, без загрузки файлов|[ReportClient и vt_lookup](monitor/intelligence.py), [нормализация](virustotal/normalizer.py)|[Подмена транспорта](tests/test_json_environment.py#L230-L250), [прежняя проверка IP](docs/technical-reference/API_INTEGRATION_REFERENCE.md#evidence)|Выполнено|
 |Vulners|POST Audit v4 для CVE, продукта или CPE, сверка входа, CVSS, EPSS и применимости|[VulnersClient и VulnersNormalizer](monitor/vulners.py)|[Проверки EPSS](tests/test_vulners_epss.py), [прежняя проверка](docs/technical-reference/API_INTEGRATION_REFERENCE.md#evidence)|Выполнено|
-|Подготовить данные|EVE, тестовый инвентарь и локальные ответы|[профиль](demo-extended.json), [активы](data/assets.example.json), [ответы](data/mock-ti.json)|Сверить sources, observations и origin в Extended Demo|Выполнено|
+|Подготовить данные|EVE, тестовый инвентарь и локальные ответы|[профиль](demo-extended.json), [активы](data/assets.example.json), [ответы](data/mock-ti.json)|Сверить sources, observations и origin в расширенном сценарии|Выполнено|
 
 **Разграничение доказательств.** Локально повторены только автономные запуски. В [протоколе предыдущих реальных испытаний](docs/technical-reference/API_INTEGRATION_REFERENCE.md#evidence) зафиксированы HTTP 200 и SUCCESS для IP VirusTotal и CVE Vulners. Из трёх ответов Software с HTTP 200 первые два отклонены нормализатором из-за формы result, третий после исправления дал 10 уникальных CVE. Для Telegram зафиксированы две доставки SENT с ok=true и подтверждение получения, повтор отсечён. Обработчики [TI](monitor/intelligence.py), [Vulners](monitor/vulners.py), [уведомлений](monitor/notify.py) и пакет [virustotal](virustotal/) не имеют изменений между f4b9d46 из [протокола](docs/technical-reference/API_INTEGRATION_REFERENCE.md#evidence) и проверенным SHA. Действительность ключей и доступность сервисов на момент чтения документа из этого не следуют.
 
@@ -84,7 +84,7 @@ flowchart LR
 |Найти аномальные DNS-имена|long_dns_names — полное имя от 50 символов, high_entropy_domains — энтропия первой метки от 4 бит|[методы 1–2](suricata/analyzer.py#L303-L357)|[DNS-тесты](tests/test_dns_detectors.py)|Выполнено|
 |Обнаружить всплески|dns_flood_fixed_window и dns_flood_sliding_window считают от 100 запросов клиента за минуту в фиксированном и скользящем окнах|[методы 3–4](suricata/analyzer.py#L360-L413)|Проверить границы минут в [тестах](tests/test_dns_detectors.py)|Выполнено|
 |Распознать подозрительные серии|dns_dga — ≥50 разных имён и доля ≥0,8, dns_nxdomain — ≥20 NXDOMAIN и доля ≥0,5|[методы 5–6](suricata/analyzer.py#L416-L510)|[DNS-тесты](tests/test_dns_detectors.py)|Выполнено|
-|Найти периодичность|dns_beaconing — ≥10 запросов, средний интервал ≥5 с, коэффициент вариации ≤0,1|[метод 7](suricata/analyzer.py#L513-L583)|Счётчик dns_beaconing в Extended Demo|Выполнено|
+|Найти периодичность|dns_beaconing — ≥10 запросов, средний интервал ≥5 с, коэффициент вариации ≤0,1|[метод 7](suricata/analyzer.py#L513-L583)|Счётчик dns_beaconing в расширенном сценарии|Выполнено|
 |Найти сканирование|vertical_port_scan — от 20 портов одной цели, horizontal_port_scan — от 20 целей на одном порту за минуту для TCP|[методы 8–9](suricata/analyzer.py#L622-L710)|[Граничные тесты](tests/test_port_scanning.py)|Выполнено|
 |Показать причины|Отдельно читаются готовые alert Suricata с signature_id и severity, формируются Detection, correlations и таблица Rich|[get_alerts](suricata/analyzer.py#L67-L70), [display](monitor/cli.py#L66-L93)|[Пример сигнатуры 904](reports/analysis.json#L547-L580)|Выполнено|
 
@@ -95,7 +95,7 @@ flowchart LR
 | Требование преподавателя | Как реализовано | Файл, класс или метод | Способ проверки | Статус |
 |---|---|---|---|---|
 |Заметная реакция|Рекомендация в сводке, запись в журнале, для HIGH и CRITICAL предупреждение|[ResponseManager.execute](monitor/response.py), [display](monitor/cli.py#L66-L93)|Сравнить консоль с [реестром](reports/incidents.csv)|Выполнено|
-|Имитация блокировки|CRITICAL получает SIMULATE_BLOCK и исход SIMULATED без изменения сети|[decide и execute](monitor/response.py)|Проверить response четвёртого инцидента [Academic](reports/analysis.json#L547)|Выполнено|
+|Имитация блокировки|CRITICAL получает SIMULATE_BLOCK и исход SIMULATED без изменения сети|[decide и execute](monitor/response.py)|Проверить response четвёртого инцидента [базового профиля](reports/analysis.json#L547)|Выполнено|
 |Уведомление как дополнительная реакция|Telegram sendMessage с коротким ID и уровнем, проверка ok, дедупликация|[post и Notifier.deliver](monitor/notify.py)|[Mock](tests/test_release_channels.py#L14-L26), [прежняя доставка](docs/technical-reference/API_INTEGRATION_REFERENCE.md#evidence)|Выполнено сверх требований|
 
 ### 4.4. Сохранение отчёта
@@ -148,7 +148,7 @@ $$
 
 Неизвестный фактор исключается из обеих сумм. Известный ноль остаётся. Если alert не даёт severity и нет иной локальной оценки, для S применяется отмеченная медиана 52,5. При отсутствии вкладов предусмотрено служебное UNKNOWN с REVIEW. Числовые уровни — LOW при R < 25 (журнал), MEDIUM от 25 до 50 (рекомендация), HIGH от 50 до 75 (предупреждение), CRITICAL от 75 (предупреждение и имитация). Верхние границы первых трёх интервалов не включаются.
 
-**Пример из [четвёртого инцидента Academic Demo](reports/analysis.json#L547-L616).** ID начинается с `f60fb765c8cc`. Сигнатура 904 имеет severity 1, откуда S=90. Ответ [локальной фикстуры](data/mock-vt.json) даёт T=100. Сработали CR-01 и CR-10, C=35, H=0. Важность A неизвестна, V неприменим.
+**Пример из [четвёртого инцидента базового сценария](reports/analysis.json#L547-L616).** ID начинается с `f60fb765c8cc`. Сигнатура 904 имеет severity 1, откуда S=90. Ответ [локальной фикстуры](data/mock-vt.json) даёт T=100. Сработали CR-01 и CR-10, C=35, H=0. Важность A неизвестна, V неприменим.
 
 $$
 R=\frac{30\cdot90+25\cdot100+10\cdot35+5\cdot0}{30+25+10+5}
@@ -209,11 +209,11 @@ $$
 <a id="checks"></a>
 ## 8. Результаты тестирования
 
-17.12.2026 повторно проверена изолированная распаковка git archive указанного SHA без .env и переменных интеграций. Использовался Python 3.15.3. После очистки проверки повторены на копии из индекса Git и в отдельном новом venv с установкой по requirements.txt. Исходники и тесты совпадают с указанным SHA. [Команды проверки](docs/technical-reference/TESTING_REFERENCE.md), [настройки](pyproject.toml).
+Контрольное окружение — Windows, Python 3.15.3, отдельная виртуальная среда с зависимостями из requirements.txt, без .env и переменных интеграций. [Команды проверки](docs/technical-reference/TESTING_REFERENCE.md), [настройки](pyproject.toml).
 
 | Проверка | Требование задания | Фактический результат | Статус |
 |---|---|---|---|
-|pytest с branch coverage|≥3 тестов, все успешны|880 passed до и после очистки. В новом окружении 18,14 с.|Выполнено сверх требований|
+|pytest с branch coverage|≥3 тестов, все успешны|880 passed.|Выполнено сверх требований|
 |Строки|Порог не установлен|2469/2566, 96,22%|Выполнено|
 |Ветви|Порог не установлен|800/890, 89,89%|Выполнено|
 |Совокупное покрытие|Порог не установлен|3269/3456, 94,59%|Выполнено|
@@ -224,8 +224,8 @@ $$
 |pip check|Установленные зависимости|PASS|Выполнено|
 |Сборка --no-isolation|Дополнительно|PASS, wheel и sdist версии 2.0.0|Выполнено|
 |Установка|Воспроизводимость|Чистое окружение, pip check и запуск установленного wheel с отдельными данными и профилем прошли.|Выполнено|
-|Academic Demo|Запуск, отчёт, график|Код 0, 4 события, 4 инцидента, 2 PNG. Оба PNG побайтово совпадают с reports.|Выполнено|
-|Extended Demo|Повторная проверка расширений|Код 0, 15 событий, 6 инцидентов, 14 PNG, 5 форматов отчётов|Выполнено сверх требований|
+|Базовый сценарий|Запуск, отчёт, график|Код 0, 4 события, 4 инцидента, 2 PNG. Оба PNG побайтово совпадают с reports.|Выполнено|
+|Расширенный сценарий|Повторная проверка расширений|Код 0, 15 событий, 6 инцидентов, 14 PNG, 5 форматов отчётов|Выполнено сверх требований|
 
 Оба значения errors пусты. SHA-256 сверены для всех файлов, перечисленных в трёх манифестах reports, output/demo, output/extended. Повторный онлайн-аудит зависимостей, реальные запросы, отправка и применение правил ОС в эту проверку не входят.
 
@@ -239,7 +239,7 @@ $$
 git clone https://github.com/Ilya62130/HSE_python_home_work_final.git
 Set-Location HSE_python_home_work_final
 # Для воспроизведения исходного снимка кода при необходимости
-# git switch --detach 5d6d03cf72730aceb2ec41cb0c14253f0bcd220e
+# git switch --detach 6e2e42cb9e2ca90cf6c30446bc5424219ce4260d
 
 # 2. Создать окружение
 py -3.15 -m venv .venv
@@ -265,7 +265,7 @@ Invoke-Item output/extended/analysis.html
 & $py -m pytest -q
 ```
 
-Проверяемый SHA фиксирует программную реализацию. Настоящий документ и новый справочник подготовлены поверх этого снимка. Вариант установки из ZIP описан [отдельно](docs/technical-reference/INSTALLATION_GUIDE.md). Профили [Academic](demo.json) и [Extended](demo-extended.json) используют синтетические данные и локальные ответы API. В Extended зарегистрированы два SUCCESS у VT и один у Vulners из имитации. Проверить можно по origin=synthetic.
+Проверяемый SHA фиксирует программную реализацию. Вариант установки из ZIP описан [отдельно](docs/technical-reference/INSTALLATION_GUIDE.md). [Базовый профиль](demo.json) и [расширенный профиль](demo-extended.json) используют синтетические данные и локальные ответы API. В расширенном сценарии зарегистрированы два SUCCESS у VT и один у Vulners из имитации. Проверить можно по origin=synthetic.
 
 Для будущего реального обращения владелец создаёт локальный .env по [шаблону](.env.example), заполняет только нужные имена через редактор, проверяет doctor и разрешённые значения в [профиле VT](config.vt.example.json) или [Vulners](config.vulners.example.json). После разрешения передачи выбирается ONLINE без fixture. Не публикуйте секреты, рабочую БД и частные отчёты. Доставка включается отдельно для несинтетического источника. [Условия сети и лимиты](docs/technical-reference/API_INTEGRATION_REFERENCE.md). Для проверки задания включать сеть в анализаторе не требуется.
 

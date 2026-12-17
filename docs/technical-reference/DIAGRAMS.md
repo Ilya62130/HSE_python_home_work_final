@@ -1,6 +1,6 @@
 # Архитектурные диаграммы
 
-[Оглавление](README.md) · 5d6d03c
+[Техническая документация](README.md) · SuricataLogAnalyzer 2.0.0
 
 Диаграммы Mermaid. C4 представлен в нотации flowchart с указанием границ. У восьми последовательностей есть локальные проекции SVG и PNG из тех же списков вызовов. На них TIManager означает ThreatIntelligenceManager, Repository — IncidentRepository, Pipeline — ApplicationPipeline, VTNormalizer — VirusTotalNormalizer. Стрелки обратно показывают передачу результата.
 
@@ -640,7 +640,7 @@ P0->>P3: correlate(signals, ev, obs)
 P3->>P4: previous(...)
 P3->>P0: Список инцидентов
 P0->>P4: save(result)
-P0->>P5: deliver для неучебных дел
+P0->>P5: deliver при synthetic=false
 ~~~
 
 
