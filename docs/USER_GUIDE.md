@@ -37,4 +37,4 @@ python main.py analyze --config config.json --mode OFFLINE --plain
 python main.py analyze --config config.json --log data/eve_threat_intelligence_v3.json --mode OFFLINE --output output/ti --plain
 ```
 
---output меняет каталог экспорта. История и квоты используют database из JSON. Для отдельной истории задайте отдельный путь в локальном JSON. Секреты вводятся в .env через редактор. Для будущего ONLINE используйте [инструкцию владельца](archive/CONFIGURATION_MIGRATION_REPORT.md). До отдельного разрешения оставьте режим OFFLINE.
+--output меняет каталог экспорта. История и квоты используют database из JSON. Для отдельной истории задайте отдельный путь в локальном JSON. Секреты вводятся в .env через редактор. Для будущего ONLINE используйте [инструкцию владельца](../README.md#онлайн-режим). До отдельного разрешения оставьте режим OFFLINE.

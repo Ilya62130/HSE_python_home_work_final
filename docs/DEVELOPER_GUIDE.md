@@ -10,12 +10,12 @@ mypy monitor virustotal suricata main.py configuration.py enums.py
 bandit -r monitor virustotal suricata main.py configuration.py
 python -m coverage run --branch --source=monitor,suricata,virustotal,configuration,enums,main -m pytest -q
 python -m coverage report
-python -m build --wheel --no-isolation
+python -m build --no-isolation
 cyclonedx-py environment --output-format JSON -o output/sbom.json
 pre-commit validate-config
 ```
 
-Проверка `python -m pip_audit --local` обращается к базе уязвимостей с метаданными зависимостей. Не запускать в изолированной сети. При необходимости pre-commit run --all-files запускает локальные hooks, установка hook в .git автоматически не выполнялась. GitHub Actions собирает wheel и артефакты на Windows без публикации пакета.
+Проверка `python -m pip_audit --local --skip-editable` обращается к базе уязвимостей с метаданными зависимостей. Не запускать в изолированной сети. При необходимости pre-commit run --all-files запускает локальные hooks, установка hook в .git автоматически не выполнялась. GitHub Actions собирает wheel и sdist и артефакты на Windows без публикации пакета.
 
 Встраивание тестового транспорта — ApplicationPipeline(settings, keys, lookup). Контракт для VT принимает Indicator, Settings, ключ и deadline монотонных часов. Возвращает словарь v3 либо None для подтверждённого отсутствия. Для Vulners адаптер заменяется в providers. Не использовать ключи из рабочей среды в тестах. Для нового детектора обновить публичный analyze, DEFAULTS, выбор доказательств, priorities, scores и тесты. Для изменения формулы версионировать расчёт и проверить границы.
 
