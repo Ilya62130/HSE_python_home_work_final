@@ -25,18 +25,7 @@ class VulnersClient:
             endpoint = "software"
             body = {
                 "software": [product(i)],
-                "fields": [
-                    "metrics",
-                    "exploitation",
-                    "epss",
-                    "cvelist",
-                    "published",
-                    "modified",
-                    "references",
-                    "cvss3",
-                    "cvss4",
-                    "exploits",
-                ],
+                "fields": ["metrics", "exploitation", "cvelistMetrics"],
             }
         with requests.Session() as session:
             session.trust_env = False
@@ -75,6 +64,41 @@ def number(x, limit):
     return x
 
 
+def epss_for(code, raw):
+    """Исключаем оценки чужой CVE и неоднозначные дубликаты."""
+    if raw is None:
+        return {}
+    if type(raw) in (float, int):
+        return {"score": raw}
+    entries = raw if isinstance(raw, list) else [raw]
+    if not all(isinstance(item, dict) for item in entries):
+        raise ValueError("EPSS")
+    matches = [item for item in entries if item.get("cve") == code]
+    if not matches and len(entries) == 1 and "cve" not in entries[0]:
+        return entries[0]
+    if len(matches) > 1 and any(x != matches[0] for x in matches):
+        raise ValueError("Противоречивые EPSS")
+    return matches[0] if matches else {}
+
+
+def per_cve(rows):
+    for row in rows:
+        details = row.get("cvelistMetrics")
+        if not details:
+            yield row
+            continue
+        if not isinstance(details, list):
+            raise ValueError("cvelistMetrics")
+        for entry in details:
+            if not isinstance(entry, dict) or not entry.get("cve"):
+                raise ValueError("CVE")
+            # Агрегаты бюллетеня могут относиться к другой CVE.
+            yield {
+                **{k: row[k] for k in ("references", "href", "reasons") if k in row},
+                **entry,
+            }
+
+
 class VulnersNormalizer:
     @staticmethod
     def normalize(i, payload):
@@ -98,7 +122,7 @@ class VulnersNormalizer:
             rows = entry["vulnerabilities"]
             matched = entry.get("matched_criteria")
         out = []
-        for row in rows:
+        for row in rows if i.kind == "cve" else per_cve(rows):
             code = row.get("cve", row.get("id", ""))
             if not re.fullmatch(r"CVE-[0-9]{4}-[0-9]{4,19}", code):
                 continue
@@ -113,9 +137,7 @@ class VulnersNormalizer:
                 cv = {"score": cv}
             if isinstance(cv, list):
                 cv = cv[0] if cv else {}
-            epss = row.get("epss", metrics.get("epss", {}))
-            if not isinstance(epss, dict):
-                epss = {"score": epss}
+            epss = epss_for(code, row.get("epss", metrics.get("epss")))
             exploits = row.get("exploits")
             x = (
                 True
@@ -123,6 +145,9 @@ class VulnersNormalizer:
                 else row.get("hasPublicExploit")
             )
             known = row.get("knownExploited")
+            exploitation = row.get("exploitation")
+            if known is None and isinstance(exploitation, dict):
+                known = exploitation.get("wildExploited")
             details = {
                 k: row[k]
                 for k in (
