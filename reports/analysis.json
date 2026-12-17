@@ -6,14 +6,14 @@
     "Имитация действий"
   ],
   "version": "2.0.0",
-  "run": "8ed144df33064ab781afc2c4ce075542",
-  "time": "2026-12-17T08:51:43.531517+00:00",
+  "run": "1cee8932b0724391a580cb3db7720a58",
+  "time": "2026-12-17T08:59:51.621931+00:00",
   "synthetic": true,
   "sensor": "local",
-  "source": "a7e34d7e5b79291fd1b36dc84ae7b842430dbdbb27680b6c001049656be75452",
+  "source": "1408d5d12d3aebef8554e990f9528f6bb840a94132d39fd873e8a40396f50bb9",
   "mode": "OFFLINE",
-  "input_bytes": 804,
-  "input_sha256": "a7e34d7e5b79291fd1b36dc84ae7b842430dbdbb27680b6c001049656be75452",
+  "input_bytes": 800,
+  "input_sha256": "1408d5d12d3aebef8554e990f9528f6bb840a94132d39fd873e8a40396f50bb9",
   "count": 4,
   "timeline": {
     "2026-12-01 10:01": 1,
@@ -48,7 +48,7 @@
         "src_ip"
       ],
       "events": [
-        "fdee48894fcaf723708d8ef32a96d2ea23144d1e583f2048d50089cf39244dc6"
+        "fcf1f79eb70ff529173c3350ef10d594afeaa576f2c177c0aaac30db54f75a29"
       ],
       "rules": [
         "severity4"
@@ -64,10 +64,10 @@
         "dest_ip"
       ],
       "events": [
-        "364b7fce9ac7a996b270fbfd58875282ec14aa54907309d0357691b524d3630d",
-        "679e2af622733e33b6ea7059ccfc4ae1a92d81e9f00eac5d9cd0fc9175ed90c0",
-        "b42cf722fe942c88dc4e81790c24b81c8d7910a57535071fd1a1a995b4aed09e",
-        "fdee48894fcaf723708d8ef32a96d2ea23144d1e583f2048d50089cf39244dc6"
+        "3d15dbab330a12563ac422a80cf1daf097c92d3221976e4020c85269c185aa2a",
+        "45e4e8850935f125a6dee8b99bb4c09307bc8039994e91865dbc13f9707281d9",
+        "e1d6cf4ec7d56645051d07463672b02524d3a3e92b95d6fadabb1321d7601a7d",
+        "fcf1f79eb70ff529173c3350ef10d594afeaa576f2c177c0aaac30db54f75a29"
       ],
       "rules": [
         "multiple",
@@ -86,7 +86,7 @@
         "src_ip"
       ],
       "events": [
-        "b42cf722fe942c88dc4e81790c24b81c8d7910a57535071fd1a1a995b4aed09e"
+        "e1d6cf4ec7d56645051d07463672b02524d3a3e92b95d6fadabb1321d7601a7d"
       ],
       "rules": [
         "severity3"
@@ -102,7 +102,7 @@
         "src_ip"
       ],
       "events": [
-        "679e2af622733e33b6ea7059ccfc4ae1a92d81e9f00eac5d9cd0fc9175ed90c0"
+        "3d15dbab330a12563ac422a80cf1daf097c92d3221976e4020c85269c185aa2a"
       ],
       "rules": [
         "severity1"
@@ -118,7 +118,7 @@
         "src_ip"
       ],
       "events": [
-        "364b7fce9ac7a996b270fbfd58875282ec14aa54907309d0357691b524d3630d"
+        "45e4e8850935f125a6dee8b99bb4c09307bc8039994e91865dbc13f9707281d9"
       ],
       "rules": [
         "severity1"
@@ -136,7 +136,7 @@
       "key": "ip:192.0.2.3",
       "status": "SKIPPED",
       "data": {},
-      "fetched": "2026-12-17T08:51:43.514420+00:00",
+      "fetched": "2026-12-17T08:59:51.562546+00:00",
       "origin": "local"
     },
     "ip:192.0.2.4": {
@@ -159,7 +159,7 @@
         "total": 10,
         "summary": {}
       },
-      "fetched": "2026-12-17T08:51:43.514899+00:00",
+      "fetched": "2026-12-17T08:59:51.562959+00:00",
       "origin": "synthetic"
     },
     "ip:198.51.100.10": {
@@ -167,7 +167,7 @@
       "key": "ip:198.51.100.10",
       "status": "SKIPPED",
       "data": {},
-      "fetched": "2026-12-17T08:51:43.515258+00:00",
+      "fetched": "2026-12-17T08:59:51.563105+00:00",
       "origin": "local"
     },
     "ip:192.0.2.1": {
@@ -175,7 +175,7 @@
       "key": "ip:192.0.2.1",
       "status": "SKIPPED",
       "data": {},
-      "fetched": "2026-12-17T08:51:43.515553+00:00",
+      "fetched": "2026-12-17T08:59:51.563232+00:00",
       "origin": "local"
     },
     "ip:192.0.2.2": {
@@ -183,7 +183,7 @@
       "key": "ip:192.0.2.2",
       "status": "SKIPPED",
       "data": {},
-      "fetched": "2026-12-17T08:51:43.515895+00:00",
+      "fetched": "2026-12-17T08:59:51.563334+00:00",
       "origin": "local"
     }
   },
@@ -198,8 +198,8 @@
     "vulners": {}
   },
   "evidence": {
-    "fdee48894fcaf723708d8ef32a96d2ea23144d1e583f2048d50089cf39244dc6": {
-      "id": "fdee48894fcaf723708d8ef32a96d2ea23144d1e583f2048d50089cf39244dc6",
+    "fcf1f79eb70ff529173c3350ef10d594afeaa576f2c177c0aaac30db54f75a29": {
+      "id": "fcf1f79eb70ff529173c3350ef10d594afeaa576f2c177c0aaac30db54f75a29",
       "time": "2026-12-01T10:01:00+00:00",
       "flow": "1",
       "src": "192.0.2.1",
@@ -220,8 +220,8 @@
         }
       ]
     },
-    "b42cf722fe942c88dc4e81790c24b81c8d7910a57535071fd1a1a995b4aed09e": {
-      "id": "b42cf722fe942c88dc4e81790c24b81c8d7910a57535071fd1a1a995b4aed09e",
+    "e1d6cf4ec7d56645051d07463672b02524d3a3e92b95d6fadabb1321d7601a7d": {
+      "id": "e1d6cf4ec7d56645051d07463672b02524d3a3e92b95d6fadabb1321d7601a7d",
       "time": "2026-12-01T10:02:00+00:00",
       "flow": "2",
       "src": "192.0.2.2",
@@ -242,8 +242,8 @@
         }
       ]
     },
-    "679e2af622733e33b6ea7059ccfc4ae1a92d81e9f00eac5d9cd0fc9175ed90c0": {
-      "id": "679e2af622733e33b6ea7059ccfc4ae1a92d81e9f00eac5d9cd0fc9175ed90c0",
+    "3d15dbab330a12563ac422a80cf1daf097c92d3221976e4020c85269c185aa2a": {
+      "id": "3d15dbab330a12563ac422a80cf1daf097c92d3221976e4020c85269c185aa2a",
       "time": "2026-12-01T10:03:00+00:00",
       "flow": "3",
       "src": "192.0.2.3",
@@ -264,8 +264,8 @@
         }
       ]
     },
-    "364b7fce9ac7a996b270fbfd58875282ec14aa54907309d0357691b524d3630d": {
-      "id": "364b7fce9ac7a996b270fbfd58875282ec14aa54907309d0357691b524d3630d",
+    "45e4e8850935f125a6dee8b99bb4c09307bc8039994e91865dbc13f9707281d9": {
+      "id": "45e4e8850935f125a6dee8b99bb4c09307bc8039994e91865dbc13f9707281d9",
       "time": "2026-12-01T10:04:00+00:00",
       "flow": "4",
       "src": "192.0.2.4",
@@ -289,18 +289,18 @@
   },
   "incidents": [
     {
-      "id": "1eb5f0c64947a2c7898197e9365cc55c8aab2866397c431c11485be34d06fd4d",
+      "id": "d0e0b716f7c52293b50f3452af09a1c5d2d547430d40aed293ce47a05cbfd53b",
       "asset": "198.51.100.10",
       "start": "2026-12-01T10:01:00+00:00",
       "end": "2026-12-01T10:01:00+00:00",
       "evidence": [
-        "fdee48894fcaf723708d8ef32a96d2ea23144d1e583f2048d50089cf39244dc6"
+        "fcf1f79eb70ff529173c3350ef10d594afeaa576f2c177c0aaac30db54f75a29"
       ],
       "detections": [
         {
           "rule": "alert",
           "evidence": [
-            "fdee48894fcaf723708d8ef32a96d2ea23144d1e583f2048d50089cf39244dc6"
+            "fcf1f79eb70ff529173c3350ef10d594afeaa576f2c177c0aaac30db54f75a29"
           ],
           "metrics": {
             "alert.signature_id": 901,
@@ -358,7 +358,7 @@
           50,
           50
         ],
-        "calculated": "2026-12-17T08:51:43.529050+00:00",
+        "calculated": "2026-12-17T08:59:51.621002+00:00",
         "formula": "expert-1"
       },
       "response": {
@@ -373,18 +373,18 @@
       "status": "OPEN"
     },
     {
-      "id": "3e3118e44c67dbdeb83d85c15eff3cb051c578faf11a4dedf8aa3706289dee2d",
+      "id": "6c0f18e2e3398d06fcdb292a5327a9ab5c3f68e2dd8e3f113c4c67555ab98ba4",
       "asset": "198.51.100.10",
       "start": "2026-12-01T10:02:00+00:00",
       "end": "2026-12-01T10:02:00+00:00",
       "evidence": [
-        "b42cf722fe942c88dc4e81790c24b81c8d7910a57535071fd1a1a995b4aed09e"
+        "e1d6cf4ec7d56645051d07463672b02524d3a3e92b95d6fadabb1321d7601a7d"
       ],
       "detections": [
         {
           "rule": "alert",
           "evidence": [
-            "b42cf722fe942c88dc4e81790c24b81c8d7910a57535071fd1a1a995b4aed09e"
+            "e1d6cf4ec7d56645051d07463672b02524d3a3e92b95d6fadabb1321d7601a7d"
           ],
           "metrics": {
             "alert.signature_id": 902,
@@ -442,7 +442,7 @@
           50,
           50
         ],
-        "calculated": "2026-12-17T08:51:43.529967+00:00",
+        "calculated": "2026-12-17T08:59:51.621294+00:00",
         "formula": "expert-1"
       },
       "response": {
@@ -457,18 +457,18 @@
       "status": "OPEN"
     },
     {
-      "id": "9ec6e0bc2844ffcfe2f6da44cae2564b20982d683402b0b8e58fd2d76af93c1a",
+      "id": "b9f485eea84609983e78a708523b4fc49e42deece5f572232dad50d5eef13654",
       "asset": "198.51.100.10",
       "start": "2026-12-01T10:03:00+00:00",
       "end": "2026-12-01T10:03:00+00:00",
       "evidence": [
-        "679e2af622733e33b6ea7059ccfc4ae1a92d81e9f00eac5d9cd0fc9175ed90c0"
+        "3d15dbab330a12563ac422a80cf1daf097c92d3221976e4020c85269c185aa2a"
       ],
       "detections": [
         {
           "rule": "alert",
           "evidence": [
-            "679e2af622733e33b6ea7059ccfc4ae1a92d81e9f00eac5d9cd0fc9175ed90c0"
+            "3d15dbab330a12563ac422a80cf1daf097c92d3221976e4020c85269c185aa2a"
           ],
           "metrics": {
             "alert.signature_id": 903,
@@ -526,7 +526,7 @@
           50,
           50
         ],
-        "calculated": "2026-12-17T08:51:43.530476+00:00",
+        "calculated": "2026-12-17T08:59:51.621510+00:00",
         "formula": "expert-1"
       },
       "response": {
@@ -541,18 +541,18 @@
       "status": "OPEN"
     },
     {
-      "id": "fec4b1d7f39f370ac33ce5e156ad7678524acfd74c2f54186ced12a12302f91d",
+      "id": "f60fb765c8cc6dd46921bb3723c8ab63e8ad92b61cb6babe721cfd1cfb6f9f20",
       "asset": "198.51.100.10",
       "start": "2026-12-01T10:04:00+00:00",
       "end": "2026-12-01T10:04:00+00:00",
       "evidence": [
-        "364b7fce9ac7a996b270fbfd58875282ec14aa54907309d0357691b524d3630d"
+        "45e4e8850935f125a6dee8b99bb4c09307bc8039994e91865dbc13f9707281d9"
       ],
       "detections": [
         {
           "rule": "alert",
           "evidence": [
-            "364b7fce9ac7a996b270fbfd58875282ec14aa54907309d0357691b524d3630d"
+            "45e4e8850935f125a6dee8b99bb4c09307bc8039994e91865dbc13f9707281d9"
           ],
           "metrics": {
             "alert.signature_id": 904,
@@ -612,7 +612,7 @@
           100,
           100
         ],
-        "calculated": "2026-12-17T08:51:43.531256+00:00",
+        "calculated": "2026-12-17T08:59:51.621829+00:00",
         "formula": "expert-1"
       },
       "response": {
@@ -628,5 +628,5 @@
     }
   ],
   "errors": {},
-  "elapsed": 0.09005280000019411
+  "elapsed": 0.13248249999924155
 }
