@@ -1,0 +1,65 @@
+classDiagram
+direction LR
+class ApplicationPipeline
+ApplicationPipeline : +run()
+class CorrelationEngine
+CorrelationEngine : +groups()
+CorrelationEngine : +correlate()
+class RiskScorer
+RiskScorer : +vt()
+RiskScorer : +vulnerability()
+RiskScorer : +local()
+RiskScorer : +assess()
+class ResponseManager
+ResponseManager : +decide()
+ResponseManager : +execute()
+class IncidentRepository
+IncidentRepository : +previous()
+IncidentRepository : +save()
+IncidentRepository : +latest()
+IncidentRepository : +change()
+IncidentRepository : +backup()
+IncidentRepository : +cleanup()
+class Notifier
+Notifier : +deliver()
+class Incident
+Incident : +id
+Incident : +asset
+Incident : +start
+Incident : +end
+Incident : +evidence
+Incident : +detections
+Incident : +indicators
+Incident : +correlations
+class RiskAssessment
+RiskAssessment : +score
+RiskAssessment : +level
+RiskAssessment : +confidence
+RiskAssessment : +completeness
+RiskAssessment : +factors
+RiskAssessment : +weights
+RiskAssessment : +contributions
+RiskAssessment : +missing
+class ResponseDecision
+ResponseDecision : +level
+ResponseDecision : +action
+ResponseDecision : +recommendation
+class ResponseResult
+ResponseResult : +decision
+ResponseResult : +outcome
+ResponseResult : +dry_run
+class ThreatIntelligenceManager
+ThreatIntelligenceManager : +lookup()
+Incident *-- RiskAssessment
+Incident *-- ResponseResult
+ResponseResult *-- ResponseDecision
+ApplicationPipeline ..> ThreatIntelligenceManager
+ApplicationPipeline ..> CorrelationEngine
+ApplicationPipeline ..> IncidentRepository
+ApplicationPipeline ..> Notifier
+CorrelationEngine --> RiskScorer
+CorrelationEngine ..> ResponseManager
+CorrelationEngine ..> Incident
+RiskScorer ..> RiskAssessment
+ResponseManager ..> ResponseDecision
+ResponseManager ..> ResponseResult

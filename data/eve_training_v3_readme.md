@@ -67,5 +67,4 @@ HTTP-активности, IDS, передачи файлов, периодич�
 При миграции все 15 866 записей основного журнала прошли проверку по
 JSON Schema 8.0.8. Дополнительная проверка охватила 5 674 DNS-сообщения
 в 2 837 парах. Источники и границы проверки перечислены в
-[отчёте о миграции](../docs/archive/SURICATA_V3_MIGRATION_REPORT.md).
-
+[отчёте о миграции](https://github.com/Ilya62130/HSE_python_home_work_final/blob/5d6d03cf72730aceb2ec41cb0c14253f0bcd220e/docs/archive/SURICATA_V3_MIGRATION_REPORT.md).

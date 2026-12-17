@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1140" height="614" viewBox="0 0 1140 614"><rect width="100%" height="100%" fill="#101d30"/>
+<text x="570" y="40" text-anchor="middle" fill="#f1f6ff" font-family="Segoe UI, sans-serif" font-size="25">Запуск analyze</text>
+<text x="165" y="88" text-anchor="middle" fill="#41d5c2" font-family="Segoe UI, sans-serif" font-size="17">main</text>
+<path d="M 165 101 L 165 582" stroke="#30445e" stroke-width="2"/>
+<text x="435" y="88" text-anchor="middle" fill="#41d5c2" font-family="Segoe UI, sans-serif" font-size="17">cli</text>
+<path d="M 435 101 L 435 582" stroke="#30445e" stroke-width="2"/>
+<text x="705" y="88" text-anchor="middle" fill="#41d5c2" font-family="Segoe UI, sans-serif" font-size="17">settings</text>
+<path d="M 705 101 L 705 582" stroke="#30445e" stroke-width="2"/>
+<text x="975" y="88" text-anchor="middle" fill="#41d5c2" font-family="Segoe UI, sans-serif" font-size="17">ApplicationPipeline</text>
+<path d="M 975 101 L 975 582" stroke="#30445e" stroke-width="2"/>
+<text x="300" y="141" text-anchor="middle" fill="#f1f6ff" font-family="Segoe UI, sans-serif" font-size="16">1. cli(argv)</text>
+<path d="M 165 154 L 435 154" stroke="#79abff" stroke-width="2"/>
+<path d="M 435 154 L 425 160" stroke="#79abff" stroke-width="2"/>
+<path d="M 435 154 L 425 148" stroke="#79abff" stroke-width="2"/>
+<text x="570" y="215" text-anchor="middle" fill="#f1f6ff" font-family="Segoe UI, sans-serif" font-size="16">2. read_json(path)</text>
+<path d="M 435 228 L 705 228" stroke="#79abff" stroke-width="2"/>
+<path d="M 705 228 L 695 234" stroke="#79abff" stroke-width="2"/>
+<path d="M 705 228 L 695 222" stroke="#79abff" stroke-width="2"/>
+<text x="570" y="289" text-anchor="middle" fill="#f1f6ff" font-family="Segoe UI, sans-serif" font-size="16">3. Settings.model_validate(raw)</text>
+<path d="M 435 302 L 705 302" stroke="#79abff" stroke-width="2"/>
+<path d="M 705 302 L 695 308" stroke="#79abff" stroke-width="2"/>
+<path d="M 705 302 L 695 296" stroke="#79abff" stroke-width="2"/>
+<text x="570" y="363" text-anchor="middle" fill="#f1f6ff" font-family="Segoe UI, sans-serif" font-size="16">4. Настройки</text>
+<path d="M 705 376 L 435 376" stroke="#79abff" stroke-width="2"/>
+<path d="M 435 376 L 445 382" stroke="#79abff" stroke-width="2"/>
+<path d="M 435 376 L 445 370" stroke="#79abff" stroke-width="2"/>
+<text x="705" y="437" text-anchor="middle" fill="#f1f6ff" font-family="Segoe UI, sans-serif" font-size="16">5. Создание с keys и env</text>
+<path d="M 435 450 L 975 450" stroke="#79abff" stroke-width="2"/>
+<path d="M 975 450 L 965 456" stroke="#79abff" stroke-width="2"/>
+<path d="M 975 450 L 965 444" stroke="#79abff" stroke-width="2"/>
+<text x="705" y="511" text-anchor="middle" fill="#f1f6ff" font-family="Segoe UI, sans-serif" font-size="16">6. run()</text>
+<path d="M 435 524 L 975 524" stroke="#79abff" stroke-width="2"/>
+<path d="M 975 524 L 965 530" stroke="#79abff" stroke-width="2"/>
+<path d="M 975 524 L 965 518" stroke="#79abff" stroke-width="2"/>
+</svg>

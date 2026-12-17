@@ -1,0 +1,13 @@
+flowchart LR
+ A["EVE"] -->|байты| B["normalize"]
+ B -->|DataFrame| C["analyze"]
+ D["inventory"] --> C
+ C -->|Evidence и Detection| E["candidates"]
+ E -->|Indicator| F["lookup"]
+ F <-->|JSON и TTL| G[("SQLite")]
+ F -->|observations| H["correlate"]
+ C --> H
+ H -->|Incident| I["AnalysisResult"]
+ I --> G
+ I --> J["export"]
+ J --> K["Документы и PNG"]

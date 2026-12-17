@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1410" height="836" viewBox="0 0 1410 836"><rect width="100%" height="100%" fill="#101d30"/>
+<text x="705" y="40" text-anchor="middle" fill="#f1f6ff" font-family="Segoe UI, sans-serif" font-size="25">Корреляция группы</text>
+<text x="165" y="88" text-anchor="middle" fill="#41d5c2" font-family="Segoe UI, sans-serif" font-size="17">Pipeline</text>
+<path d="M 165 101 L 165 804" stroke="#30445e" stroke-width="2"/>
+<text x="435" y="88" text-anchor="middle" fill="#41d5c2" font-family="Segoe UI, sans-serif" font-size="17">CorrelationEngine</text>
+<path d="M 435 101 L 435 804" stroke="#30445e" stroke-width="2"/>
+<text x="705" y="88" text-anchor="middle" fill="#41d5c2" font-family="Segoe UI, sans-serif" font-size="17">RiskScorer</text>
+<path d="M 705 101 L 705 804" stroke="#30445e" stroke-width="2"/>
+<text x="975" y="88" text-anchor="middle" fill="#41d5c2" font-family="Segoe UI, sans-serif" font-size="17">Repository</text>
+<path d="M 975 101 L 975 804" stroke="#30445e" stroke-width="2"/>
+<text x="1245" y="88" text-anchor="middle" fill="#41d5c2" font-family="Segoe UI, sans-serif" font-size="17">ResponseManager</text>
+<path d="M 1245 101 L 1245 804" stroke="#30445e" stroke-width="2"/>
+<text x="300" y="141" text-anchor="middle" fill="#f1f6ff" font-family="Segoe UI, sans-serif" font-size="16">1. correlate после lookup</text>
+<path d="M 165 154 L 435 154" stroke="#79abff" stroke-width="2"/>
+<path d="M 435 154 L 425 160" stroke="#79abff" stroke-width="2"/>
+<path d="M 435 154 L 425 148" stroke="#79abff" stroke-width="2"/>
+<text x="570" y="215" text-anchor="middle" fill="#f1f6ff" font-family="Segoe UI, sans-serif" font-size="16">2. vt и vulnerability при наличии данных</text>
+<path d="M 435 228 L 705 228" stroke="#79abff" stroke-width="2"/>
+<path d="M 705 228 L 695 234" stroke="#79abff" stroke-width="2"/>
+<path d="M 705 228 L 695 222" stroke="#79abff" stroke-width="2"/>
+<text x="570" y="289" text-anchor="middle" fill="#f1f6ff" font-family="Segoe UI, sans-serif" font-size="16">3. local для каждого сигнала</text>
+<path d="M 435 302 L 705 302" stroke="#79abff" stroke-width="2"/>
+<path d="M 705 302 L 695 308" stroke="#79abff" stroke-width="2"/>
+<path d="M 705 302 L 695 296" stroke="#79abff" stroke-width="2"/>
+<text x="705" y="363" text-anchor="middle" fill="#f1f6ff" font-family="Segoe UI, sans-serif" font-size="16">4. previous по активу</text>
+<path d="M 435 376 L 975 376" stroke="#79abff" stroke-width="2"/>
+<path d="M 975 376 L 965 382" stroke="#79abff" stroke-width="2"/>
+<path d="M 975 376 L 965 370" stroke="#79abff" stroke-width="2"/>
+<text x="705" y="437" text-anchor="middle" fill="#f1f6ff" font-family="Segoe UI, sans-serif" font-size="16">5. history и recent</text>
+<path d="M 975 450 L 435 450" stroke="#79abff" stroke-width="2"/>
+<path d="M 435 450 L 445 456" stroke="#79abff" stroke-width="2"/>
+<path d="M 435 450 L 445 444" stroke="#79abff" stroke-width="2"/>
+<text x="570" y="511" text-anchor="middle" fill="#f1f6ff" font-family="Segoe UI, sans-serif" font-size="16">6. assess(...)</text>
+<path d="M 435 524 L 705 524" stroke="#79abff" stroke-width="2"/>
+<path d="M 705 524 L 695 530" stroke="#79abff" stroke-width="2"/>
+<path d="M 705 524 L 695 518" stroke="#79abff" stroke-width="2"/>
+<text x="840" y="585" text-anchor="middle" fill="#f1f6ff" font-family="Segoe UI, sans-serif" font-size="16">7. decide(risk)</text>
+<path d="M 435 598 L 1245 598" stroke="#79abff" stroke-width="2"/>
+<path d="M 1245 598 L 1235 604" stroke="#79abff" stroke-width="2"/>
+<path d="M 1245 598 L 1235 592" stroke="#79abff" stroke-width="2"/>
+<text x="840" y="659" text-anchor="middle" fill="#f1f6ff" font-family="Segoe UI, sans-serif" font-size="16">8. execute(iid, decision)</text>
+<path d="M 435 672 L 1245 672" stroke="#79abff" stroke-width="2"/>
+<path d="M 1245 672 L 1235 678" stroke="#79abff" stroke-width="2"/>
+<path d="M 1245 672 L 1235 666" stroke="#79abff" stroke-width="2"/>
+<text x="300" y="733" text-anchor="middle" fill="#f1f6ff" font-family="Segoe UI, sans-serif" font-size="16">9. Список Incident</text>
+<path d="M 435 746 L 165 746" stroke="#79abff" stroke-width="2"/>
+<path d="M 165 746 L 175 752" stroke="#79abff" stroke-width="2"/>
+<path d="M 165 746 L 175 740" stroke="#79abff" stroke-width="2"/>
+</svg>

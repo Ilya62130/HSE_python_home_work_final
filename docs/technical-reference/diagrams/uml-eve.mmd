@@ -1,0 +1,35 @@
+classDiagram
+direction LR
+class SuricataLogReader
+SuricataLogReader : +event_types()
+SuricataLogReader : +is_empty()
+SuricataLogReader : +columns()
+SuricataLogReader : +event_count()
+SuricataLogReader : +path_suricata_log()
+SuricataLogReader : +dataframe_log_copy()
+class SuricataLogNormalizer
+SuricataLogNormalizer : +COLUMN_DTYPES
+SuricataLogNormalizer : +normalize()
+class SuricataLogAnalyzer
+SuricataLogAnalyzer : +get_event_statistics()
+SuricataLogAnalyzer : +get_events_by_type()
+SuricataLogAnalyzer : +get_alerts()
+SuricataLogAnalyzer : +get_top_source_ips()
+SuricataLogAnalyzer : +get_top_destination_ips()
+SuricataLogAnalyzer : +detect_dns_anomalies()
+SuricataLogAnalyzer : +detect_port_scanning()
+SuricataLogAnalyzer : +analyze()
+class LogColumnName
+class EventType
+class TransportProtocol
+class DnsMessageType
+class DnsResponseCode
+SuricataLogNormalizer ..> LogColumnName
+SuricataLogNormalizer ..> EventType
+SuricataLogNormalizer ..> DnsMessageType
+SuricataLogAnalyzer ..> LogColumnName
+SuricataLogAnalyzer ..> EventType
+SuricataLogAnalyzer ..> TransportProtocol
+SuricataLogAnalyzer ..> DnsMessageType
+SuricataLogAnalyzer ..> DnsResponseCode
+SuricataLogReader ..> LogColumnName

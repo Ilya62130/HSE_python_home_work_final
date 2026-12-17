@@ -1,0 +1,16 @@
+sequenceDiagram
+autonumber
+participant P0 as Pipeline
+participant P1 as CorrelationEngine
+participant P2 as RiskScorer
+participant P3 as Repository
+participant P4 as ResponseManager
+P0->>P1: correlate после lookup
+P1->>P2: vt и vulnerability при наличии данных
+P1->>P2: local для каждого сигнала
+P1->>P3: previous по активу
+P3->>P1: history и recent
+P1->>P2: assess(...)
+P1->>P4: decide(risk)
+P1->>P4: execute(iid, decision)
+P1->>P0: Список Incident

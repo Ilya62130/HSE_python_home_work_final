@@ -1,0 +1,45 @@
+classDiagram
+direction LR
+class VirusTotalConfiguration
+VirusTotalConfiguration : +api_key
+VirusTotalConfiguration : +url_ip
+VirusTotalConfiguration : +url_hash
+VirusTotalConfiguration : +url_domain
+class VirusTotalClient
+VirusTotalClient : +get_ip_report()
+VirusTotalClient : +get_domain_report()
+VirusTotalClient : +get_file_report()
+VirusTotalClient : +close()
+class ReportClient
+class VirusTotalNormalizer
+VirusTotalNormalizer : +normalize()
+class VirusTotalReport
+VirusTotalReport : +id
+VirusTotalReport : +stats
+VirusTotalReport : +successful
+VirusTotalReport : +total
+VirusTotalReport : +attributes
+class VulnersClient
+VulnersClient : +lookup()
+class VulnersNormalizer
+VulnersNormalizer : +normalize()
+class VulnersReport
+VulnersReport : +vulnerabilities
+class Vulnerability
+Vulnerability : +cve
+Vulnerability : +applicable
+Vulnerability : +cvss
+Vulnerability : +epss
+Vulnerability : +exploit
+Vulnerability : +known
+Vulnerability : +details
+class ThreatIntelligenceManager
+ThreatIntelligenceManager : +lookup()
+ThreatIntelligenceManager ..> VirusTotalNormalizer
+ThreatIntelligenceManager ..> VulnersClient
+ThreatIntelligenceManager ..> VulnersNormalizer
+VirusTotalClient <|-- ReportClient
+VirusTotalClient --> VirusTotalConfiguration
+VirusTotalNormalizer ..> VirusTotalReport
+VulnersNormalizer ..> VulnersReport
+VulnersReport o-- Vulnerability
