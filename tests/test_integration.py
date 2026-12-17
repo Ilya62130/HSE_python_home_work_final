@@ -221,7 +221,12 @@ def test_invalid_records(cfg):
     p.write_text("\n".join(map(json.dumps, records)) + '\n{"a":1,"a":2}\n\n')
     r = ApplicationPipeline(cfg, {}).run()
     assert r["count"] == 2 and sum(r["errors"].values()) == 9
-    assert all(i["risk"]["level"] == "UNKNOWN" for i in r["incidents"])
+    assert len(r["incidents"]) == 2
+    for i in r["incidents"]:
+        assert i["risk"]["level"] == "MEDIUM"
+        assert i["risk"]["score"] == 35
+        assert "S" in i["risk"]["missing"]
+        assert i["response"]["decision"]["action"] == "RECOMMEND"
     with pytest.raises(ValueError):
         local("../input")
 

@@ -2,6 +2,7 @@
 
 from bisect import bisect_right
 from math import sqrt
+from statistics import median
 
 from .models import RiskAssessment, utc
 
@@ -71,10 +72,13 @@ class RiskScorer:
             + min(2, (len(set(d.evidence)) - 1) / 100),
         )
 
-    def assess(self, factors, applicable, quality):
+    def assess(self, factors, applicable, quality, *, estimate_alert=False):
         w = self.c.weights
         parts = {k: factors.get(k) for k in w if k in applicable}
-        contributions = weighted(parts, w)
+        estimated = {}
+        if estimate_alert and "S" in parts and parts["S"] is None:
+            estimated["S"] = median(self.c.scores[f"severity{i}"] for i in range(1, 5))
+        contributions = weighted(parts | estimated, w)
         score = min(100.0, sum(contributions.values())) if contributions else None
         level = (
             LEVELS[bisect_right(self.c.levels, score)]
@@ -82,7 +86,9 @@ class RiskScorer:
             else "UNKNOWN"
         )
         completeness = (
-            sum(w[k] for k in contributions) / sum(w[k] for k in parts) * 100
+            sum(w[k] for k in contributions if k not in estimated)
+            / sum(w[k] for k in parts)
+            * 100
             if parts
             else 0
         )
@@ -100,4 +106,5 @@ class RiskScorer:
             sorted(w.keys() - parts.keys()),
             list(quality),
             utc(),
+            estimated=estimated,
         )

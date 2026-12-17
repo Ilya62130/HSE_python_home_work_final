@@ -188,13 +188,20 @@ class CorrelationEngine:
                 applicable.add("T")
             if relevant or "CR-08" in reasons:
                 applicable.add("V")
+            estimate_alert = local is None and "alert" in rules
+            if estimate_alert:
+                reasons["MISSING_SEVERITY"] = (
+                    "Нет severity. Оценка по медиане шкалы, требуется проверка."
+                )
             factors = {
                 "S": local,
                 "T": t,
                 "V": v,
                 "A": self.c.asset_scores.get(a.importance if a else ""),
-                "C": self.c.group_scores[min(n, 5) - 1] if local is not None else None,
-                "H": h if local is not None or t is not None or v is not None else None,
+                "C": self.c.group_scores[min(n, 5) - 1]
+                if local is not None or estimate_alert
+                else None,
+                "H": h,
             }
             ages = []
             for key, report in hit.items():
@@ -213,7 +220,11 @@ class CorrelationEngine:
                 0 if t == 0 and (local or 0) >= 65 else 100 if hit else 50,
                 100 if hit else 50 if first.flow else 0,
             ]
-            risk = self.scorer.assess(factors, applicable, quality)
+            if estimate_alert:
+                quality[0] = 0
+            risk = self.scorer.assess(
+                factors, applicable, quality, estimate_alert=estimate_alert
+            )
             action = ResponseManager.execute(iid, ResponseManager.decide(risk))
             out.append(
                 Incident(

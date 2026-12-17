@@ -57,7 +57,7 @@ def datasets(r, extended=False):
         "events": ("События Suricata", r["events"]),
         "risk": (
             "Инциденты по уровню риска",
-            {k: levels[k] for k in (*LEVELS, "UNKNOWN")},
+            {k: levels[k] for k in dict.fromkeys((*LEVELS, *levels))},
         ),
     }
 

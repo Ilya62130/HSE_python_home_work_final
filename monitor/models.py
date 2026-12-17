@@ -2,7 +2,7 @@
 
 import json
 from contextvars import ContextVar
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from enum import StrEnum
 from hashlib import sha256
@@ -91,7 +91,8 @@ class RiskAssessment:
     inapplicable: list
     confidence_parts: list
     calculated: str
-    formula: str = "expert-1"
+    formula: str = "expert-1.1"
+    estimated: dict[str, float] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)
