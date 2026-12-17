@@ -88,7 +88,7 @@ def per_cve(rows):
             yield row
             continue
         if not isinstance(details, list):
-            raise ValueError("cvelistMetrics")
+            raise TypeError("cvelistMetrics")
         for entry in details:
             if not isinstance(entry, dict) or not entry.get("cve"):
                 raise ValueError("CVE")

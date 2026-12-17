@@ -41,6 +41,10 @@ def post(channel, text, c, env):
             timeout=(c.connect, c.read),
             stream=True,
         ) as resp:
+            if channel == "telegram" and 200 <= resp.status_code < 300:
+                payload = resp.json()
+                if not isinstance(payload, dict) or payload.get("ok") is not True:
+                    return 400
             return resp.status_code
 
 

@@ -47,7 +47,7 @@ def test_missing_reputation_is_distinct_from_clean():
     scorer = RiskScorer(Settings())
 
     def evaluate(t):
-        return scorer.assess(dict(S=90, T=t, C=0, H=0), set("STCH"), [50] * 5)
+        return scorer.assess({"S": 90, "T": t, "C": 0, "H": 0}, set("STCH"), [50] * 5)
 
     assert evaluate(0).score == pytest.approx(2700 / 70)
     assert evaluate(None).score == 60
@@ -59,5 +59,5 @@ def test_missing_reputation_is_distinct_from_clean():
 def test_median_tracks_custom_scale():
     c = Settings()
     c.scores.update(severity1=98, severity2=66, severity3=54, severity4=22)
-    r = RiskScorer(c).assess(dict(C=0, H=0), set("SCH"), [0] * 5, estimate_alert=True)
+    r = RiskScorer(c).assess({"C": 0, "H": 0}, set("SCH"), [0] * 5, estimate_alert=True)
     assert r.score == 40 and r.estimated == {"S": 60}

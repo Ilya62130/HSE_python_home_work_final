@@ -80,10 +80,13 @@ def datasets(r, extended=False):
                 "indicators": (
                     "Частые IOC",
                     {
-                        k[:45]: v
-                        for k, v in Counter(
-                            {k: v["count"] for k, v in r["indicators"].items()}
-                        ).most_common(10)
+                        f"{index}. {k[:45]}": v
+                        for index, (k, v) in enumerate(
+                            Counter(
+                                {k: v["count"] for k, v in r["indicators"].items()}
+                            ).most_common(10),
+                            1,
+                        )
                     },
                 ),
                 "scores": (

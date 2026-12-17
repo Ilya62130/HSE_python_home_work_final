@@ -26,3 +26,6 @@ requires=["setuptools>=77"]
 build-backend="setuptools.build_meta"
 [tool.mypy]
 ignore_missing_imports=true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
