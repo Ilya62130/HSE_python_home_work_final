@@ -85,3 +85,14 @@ Lines, один объект на строку. Для событий обычн
 пропускают вопросы с некорректными именами. Детекторы сканирования используют
 начало TCP-потока, порт назначения и непустые строковые адреса обоих узлов.
 
+
+## Расширенная версия
+
+`python main.py analyze --config demo-extended.json --plain` показывает на синтетике VT, Vulners, инвентарь, T1071.004 и четыре уровня. Расширенный экспорт включает HTML, PDF, XLSX и 14 PNG. Примеры в reports получены на коротком наборе demo.json. Весь демонстрационный режим автономный. Фактический тариф и доступ к живым API не проверены.
+
+Для постоянного состояния используется локальная SQLite. Команды analyze, monitor, incidents, incident, cache, report, config, status, doctor и response описаны в [руководстве](docs/USER_GUIDE.md). Внешние каналы и операция Windows Firewall выключены. Не используйте ручной исполнитель на рабочей машине. GitHub Actions не публикует пакет в реестр.
+
+- [Настройка и секреты](docs/CONFIGURATION.md) · [Модель риска](docs/RISK_MODEL.md) · [Инциденты и правила](docs/CORRELATION_RULES.md)
+- [Архитектура](docs/ARCHITECTURE.md) · [SQLite](docs/DATABASE_SCHEMA.md) · [Разработка](docs/DEVELOPER_GUIDE.md)
+- [Сигналы](docs/DETECTION_RULES.md) · [ATT&CK](docs/MITRE_MAPPING.md) · [Защита](docs/SECURITY_AUDIT.md)
+- [Испытания](docs/TEST_REPORT.md) · [Производительность](docs/PERFORMANCE_REPORT.md) · [Версии](docs/CHANGELOG.md)
