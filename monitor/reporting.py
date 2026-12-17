@@ -131,32 +131,11 @@ def datasets(r, extended=False):
     return data
 
 
-def charts(r, p, extended=False):
-    from matplotlib.backends.backend_agg import FigureCanvasAgg
-    from matplotlib.figure import Figure
+def charts(r, p, extended=False, visualization=None):
+    from .visualization import save_chart
 
     for name, (title, counts) in datasets(r, extended).items():
-        fig = Figure(figsize=(9, 4.8), layout="constrained")
-        FigureCanvasAgg(fig)
-        ax = fig.subplots()
-        ax.set_title(
-            title + (" · учебные данные" if r["synthetic"] else ""), loc="left", pad=16
-        )
-        if counts and any(counts.values()):
-            bars = ax.barh(
-                list(counts),
-                list(counts.values()),
-                color=["#247969", "#bb8216", "#ce541c", "#a02d46", "#778191"]
-                if name == "risk"
-                else "#275977",
-            )
-            ax.bar_label(bars, padding=5)
-            ax.margins(x=0.18)
-            ax.invert_yaxis()
-        else:
-            ax.text(0.5, 0.5, "Нет данных", ha="center")
-        ax.spines[["top", "right", "bottom"]].set_visible(False)
-        fig.savefig(p / (name + ".png"), dpi=120)
+        save_chart(p / (name + ".png"), name, title, counts, r, visualization)
 
 
 def export(r, c):
@@ -171,7 +150,7 @@ def export(r, c):
         with (p / "incidents.csv").open("w", encoding="utf-8-sig", newline="") as f:
             csv.writer(f).writerows(table(r))
         if c.charts:
-            charts(r, p, c.extended)
+            charts(r, p, c.extended, c.visualization)
         if c.extended:
             documents(r, p)
         (p / "SHA256SUMS").write_text(
