@@ -81,3 +81,54 @@ def test_multiple_cves_never_inherit_advisory_maximum():
     )
     assert b.cve == OTHER and b.cvss is b.epss is b.known is None
     assert normalize()[0].epss is None
+
+
+def test_live_software_envelope_and_identity():
+    item = canonical("software", "example:demo:1.0")
+    payload = {
+        "result": [
+            {
+                "input": {"vendor": "example", "product": "demo", "version": "1.0"},
+                "matched_criteria": "demo",
+                "vulnerabilities": [
+                    {
+                        "id": CODE,
+                        "cvelistMetrics": [
+                            {
+                                "cve": CODE,
+                                "cvss": {"score": 9.2},
+                                "epss": [{"cve": CODE, "epss": 0.83}],
+                                "exploitation": {"wildExploited": True},
+                            }
+                        ],
+                    }
+                ],
+            }
+        ]
+    }
+    (row,) = VulnersNormalizer.normalize(item, payload).vulnerabilities
+    assert (row.cvss, row.epss, row.known, row.applicable) == (9.2, 0.83, True, True)
+    with pytest.raises(ValueError):
+        VulnersNormalizer.normalize(canonical("software", "example:demo:2.0"), payload)
+
+
+def test_direct_cve_precedes_related_advisories():
+    item = canonical("software", "example:demo:1.0")
+    payload = [
+        {
+            "input": {"vendor": "example", "product": "demo", "version": "1.0"},
+            "matched_criteria": "demo",
+            "vulnerabilities": [
+                {"id": "ADVISORY", "cvelistMetrics": [{"cve": CODE, "epss": 0.8}]},
+                {
+                    "id": CODE,
+                    "cvelistMetrics": [
+                        {"cve": OTHER, "epss": 0.9},
+                        {"cve": CODE, "epss": 0.2},
+                    ],
+                },
+            ],
+        }
+    ]
+    (row,) = VulnersNormalizer.normalize(item, payload).vulnerabilities
+    assert row.cve == CODE and row.epss == 0.2

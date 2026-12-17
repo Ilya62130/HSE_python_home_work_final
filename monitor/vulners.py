@@ -82,16 +82,28 @@ def epss_for(code, raw):
 
 
 def per_cve(rows):
-    for row in rows:
+    # Прямой бюллетень CVE приоритетнее косвенного упоминания.
+    seen = set()
+
+    def direct(row):
+        return str(row.get("cve", row.get("id", ""))).startswith("CVE-")
+
+    for row in sorted(rows, key=direct, reverse=True):
+        code = row.get("cve", row.get("id", ""))
         details = row.get("cvelistMetrics")
         if not details:
-            yield row
+            if code not in seen:
+                seen.add(code)
+                yield row
             continue
         if not isinstance(details, list):
             raise TypeError("cvelistMetrics")
         for entry in details:
             if not isinstance(entry, dict) or not entry.get("cve"):
                 raise ValueError("CVE")
+            if (direct(row) and entry["cve"] != code) or entry["cve"] in seen:
+                continue
+            seen.add(entry["cve"])
             # Агрегаты бюллетеня могут относиться к другой CVE.
             yield {
                 **{k: row[k] for k in ("references", "href", "reasons") if k in row},
@@ -109,6 +121,8 @@ class VulnersNormalizer:
             rows = [row]
             matched = None
         else:
+            if isinstance(payload, dict):
+                payload = payload["result"]
             if not isinstance(payload, list) or len(payload) != 1:
                 raise ValueError("Ответ software")
             entry = payload[0]
