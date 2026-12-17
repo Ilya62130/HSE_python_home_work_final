@@ -1,8 +1,8 @@
 # Командная строка
 
-[Оглавление](README.md) · 5d6d03c
+[Техническая документация](README.md) · SuricataLogAnalyzer 2.0.0
 
-Парсер `cli` в [monitor/cli.py](../../monitor/cli.py), маршрутизация `admin` в [monitor/commands.py](../../monitor/commands.py), обёртка [main.py](../../main.py), запись scripts в [pyproject](../../pyproject.toml). Выполнены `python main.py --help` и `python main.py <команда> --help` для каждой из десяти команд, код 0. Это один argparse с позиционным command и общим набором опций. Вложенных парсеров нет. Лишняя **известная** опция часто принимается и игнорируется. Неизвестная вызывает ошибку. Без аргументов main.py подставляет analyze, консольная точка suricata-monitor вызывает cli напрямую и требует команду. Один --config без команды не активирует подстановку.
+Парсер `cli` в [monitor/cli.py](../../monitor/cli.py), маршрутизация `admin` в [monitor/commands.py](../../monitor/commands.py), обёртка [main.py](../../main.py), запись scripts в [pyproject](../../pyproject.toml). У всех десяти команд одна справка `python main.py --help`. Парсер argparse принимает позиционный аргумент command и общий набор опций. Вложенных парсеров нет. Лишняя **известная** опция часто принимается и игнорируется. Неизвестная вызывает ошибку. Без аргументов main.py подставляет analyze, консольная точка suricata-monitor вызывает cli напрямую и требует команду. Один --config без команды не активирует подстановку.
 
 ~~~powershell
 $py = '.\.venv\Scripts\python.exe'
@@ -45,7 +45,7 @@ $py = '.\.venv\Scripts\python.exe'
 |--action block|response, block по умолчанию либо undo|
 |--target 192.0.2.4|response, обязательный IP с проверками [manual](../../monitor/firewall.py)|
 |--port 443|response, обязательное целое 1–65535, локальный TCP-порт|
-|--execute|response, передаёт управление реальному исполнителю после проверок. В учебной команде опустить|
+|--execute|response, передаёт управление реальному исполнителю после проверок. Для предварительной проверки флаг не указывают|
 
 ## Выход и диагностика
 

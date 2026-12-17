@@ -1,10 +1,10 @@
 # От строки EVE до решения
 
-[Оглавление](README.md) · 5d6d03c
+[Техническая документация](README.md) · SuricataLogAnalyzer 2.0.0
 
 ## 1. Источник и идентичность
 
-Читайте последовательно [monitor/events.py](../../monitor/events.py), [suricata/normalizer.py](../../suricata/normalizer.py), [suricata/analyzer.py](../../suricata/analyzer.py), [monitor/pipeline.py](../../monitor/pipeline.py). Например, строка `{"timestamp":"2026-12-01T13:00:00+03:00","event_type":"dns","src_ip":"192.0.2.1","dest_ip":"192.0.2.53","dns":{"version":3,"type":"request","queries":[{"rrname":"A.Example.","rrtype":"A"}]}}` даёт запрос в 10:00 UTC. Для одного короткого имени этот факт сам по себе не даёт сигнала.
+Чтение, нормализация, обнаружение аномалий и управление анализом реализованы соответственно в модулях [monitor/events.py](../../monitor/events.py), [suricata/normalizer.py](../../suricata/normalizer.py), [suricata/analyzer.py](../../suricata/analyzer.py), [monitor/pipeline.py](../../monitor/pipeline.py). Например, строка `{"timestamp":"2026-12-01T13:00:00+03:00","event_type":"dns","src_ip":"192.0.2.1","dest_ip":"192.0.2.53","dns":{"version":3,"type":"request","queries":[{"rrname":"A.Example.","rrtype":"A"}]}}` даёт запрос в 10:00 UTC. Для одного короткого имени этот факт сам по себе не даёт сигнала.
 
 1. `read_batch` читает файл бинарно по строкам, сохраняет пары (начальная позиция в байтах, строка), одновременно обновляет SHA-256. В пакетном режиме разрешена последняя строка без LF. Проверяются размер файла, накопленные байты, длина строки и число строк, включая пустые. Нарушение лимита обрывает пакет. В `ApplicationPipeline.run` OSError/ValueError чтения превращаются в счётчик ошибки и пустую таблицу. Это не свидетельство отсутствия угроз.
 2. `normalize` пропускает пробельные строки, декодирует UTF-8, запрещает повтор ключа и бесконечности. Нужны объект, строковые timestamp и event_type (ASCII, до 64, буквы/цифры/подчёркивания). Запрещены верхние ключи с точкой, начальным подчёркиванием и зарезервированные message_id, dns_client_ip, dns_server_ip. Типы вложенных блоков проверяются. Для TCP flow нужны адреса, порт назначения и flow.start. Для DNS нужны версия 3 и request/response, до 256 элементов каждого из queries/answers. Отдельный счётчик dns_version. Прочие ошибки строки обычно попадают в invalid.

@@ -1,10 +1,10 @@
 # Интеграции и границы передачи
 
-[Оглавление](README.md) · 5d6d03c
+[Техническая документация](README.md) · SuricataLogAnalyzer 2.0.0
 
 ## Путь одного запроса
 
-Основные ветви — [monitor/intelligence.py](../../monitor/intelligence.py) (ThreatIntelligenceManager.lookup, bounded, RateLimiter, CircuitBreaker, RetryPolicy), [monitor/indicators.py](../../monitor/indicators.py) (IOCPolicy.allowed), [monitor/pipeline.py](../../monitor/pipeline.py). Это контракты, которые ожидает код. Доступность сервисов и права тарифов не проверялись.
+Основные ветви — [monitor/intelligence.py](../../monitor/intelligence.py) (ThreatIntelligenceManager.lookup, bounded, RateLimiter, CircuitBreaker, RetryPolicy), [monitor/indicators.py](../../monitor/indicators.py) (IOCPolicy.allowed), [monitor/pipeline.py](../../monitor/pipeline.py). Здесь приведены контракты, которые ожидает клиент. Доступные операции зависят от прав учётной записи.
 
 1. Для ip/domain/hash выбирается vt, для cve/software/cpe — vulners. Выключенный Budget.enabled возвращает DISABLED до чтения кеша. Синтетическая запись fixture по ключу обрабатывается первой, origin=synthetic, без записи в кеш. Ошибка декодирования может дать INVALID.
 2. Ключ кеша — kind:value, версия 1. Свежесть означает expires > time.time(). В hit/miss учитывается и REFRESH. Свежая запись возвращается до проверки разрешения отправки, кроме REFRESH. OFFLINE и CACHE_ONLY после промаха не выходят в сеть. Отличие — fixture допускается только в OFFLINE при synthetic. В ONLINE допускается новый запрос при промахе, в REFRESH и при попадании.
@@ -50,7 +50,7 @@ Session с отключённым trust_env, обычной проверкой T
 <a id="evidence"></a>
 ## Обезличенный протокол предыдущих проверок
 
-По материалам испытаний 17.12.2026 на Python 3.15.2, исходный код f4b9d46. Перенесены результаты из [зафиксированного протокола](https://github.com/Ilya62130/HSE_python_home_work_final/blob/5d6d03cf72730aceb2ec41cb0c14253f0bcd220e/docs/TEST_REPORT.md#L24-L34) и [отчёта о проверке](https://github.com/Ilya62130/HSE_python_home_work_final/blob/5d6d03cf72730aceb2ec41cb0c14253f0bcd220e/FINAL_RELEASE_READINESS_REPORT.md#L66-L79). Реальные запросы при подготовке справочника и очистке не повторялись.
+По материалам испытаний 17.12.2026 на Python 3.15.2, исходный код f4b9d46. Перенесены результаты из [зафиксированного протокола](https://github.com/Ilya62130/HSE_python_home_work_final/blob/5d6d03cf72730aceb2ec41cb0c14253f0bcd220e/docs/TEST_REPORT.md#L24-L34) и [отчёта о проверке](https://github.com/Ilya62130/HSE_python_home_work_final/blob/5d6d03cf72730aceb2ec41cb0c14253f0bcd220e/FINAL_RELEASE_READINESS_REPORT.md#L66-L79). Результаты относятся к указанной дате и не гарантируют доступность сервисов или разрешения текущей учётной записи.
 
 |Направление|Объём|Подтверждённый результат прежнего запуска|
 |---|---:|---|
@@ -60,6 +60,6 @@ Session с отключённым trust_env, обычной проверкой T
 |Telegram|2 POST|Оба HTTP 200 и ok=true, две записи SENT, получение подтверждено владельцем. Повтор первой доставки получил DUPLICATE без отправки.|
 |Webhook, Windows Firewall|0 реальных вызовов|Проверялись с подменами. Доказательств реального исполнения нет.|
 
-Для публичного учебного примера Apache Log4j 2.14.1 сопоставлена CVE-2021-44228 с CVSS 10, EPSS 0,99999 и wildExploited=true. Отдельный признак публичного эксплойта неизвестен. В комбинированном сценарии использовались **искусственные** EVE и инвентарь с тремя свежими записями ранее полученного реального кеша. Факторы 65 / 0 / 99,9997 / 75 / 35 / 0 дали 50,49994, HIGH. Связи CR-08, CR-09, CR-10 и гипотеза T1190 не доказывают уязвимость какого-либо публичного узла. Данные оператора и секреты исключены.
+Для контрольного примера с публичной версией Apache Log4j 2.14.1 сопоставлена CVE-2021-44228 с CVSS 10, EPSS 0,99999 и wildExploited=true. Отдельный признак публичного эксплойта неизвестен. В комбинированном сценарии использовались **искусственные** EVE и инвентарь с тремя свежими записями ранее полученного реального кеша. Факторы 65 / 0 / 99,9997 / 75 / 35 / 0 дали 50,49994, HIGH. Связи CR-08, CR-09, CR-10 и гипотеза T1190 не доказывают уязвимость какого-либо публичного узла. Данные оператора и секреты исключены.
 
 Ограничения приложения не заменяют условия провайдера. Перед реальным запуском проверьте доступные операции своего тарифа — [VirusTotal](https://docs.virustotal.com/reference/public-vs-premium-api), [Vulners Audit](https://docs.vulners.com/docs/api/audit/).

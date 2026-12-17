@@ -1,10 +1,10 @@
-# Рабочие сценарии владельца
+# Руководство оператора
 
-[Оглавление](README.md) · 5d6d03c
+[Техническая документация](README.md) · SuricataLogAnalyzer 2.0.0
 
-Команды выполняются из корня исходников после [установки](INSTALLATION_GUIDE.md). Параметры сверены с [monitor/cli.py](../../monitor/cli.py) и [monitor/commands.py](../../monitor/commands.py). Это примеры для последующего самостоятельного запуска. Команды, меняющие статус, пишут в локальную базу. Для изоляции используйте новые имена файлов и папок.
+Команды выполняются из корня исходников после [установки](INSTALLATION_GUIDE.md). Параметры сверены с [monitor/cli.py](../../monitor/cli.py) и [monitor/commands.py](../../monitor/commands.py). Команды, меняющие статус, пишут в локальную базу. Для изоляции используйте новые имена файлов и папок.
 
-## Без ключей
+## Автономные демонстрационные профили
 
 ~~~powershell
 $py = '.\.venv\Scripts\python.exe'
@@ -14,7 +14,7 @@ $py = '.\.venv\Scripts\python.exe'
 & $py main.py analyze --config demo-extended.json --mode OFFLINE --plain
 ~~~
 
-[Academic](../../demo.json) — четыре инцидента, output/demo, analysis.json, incidents.csv, events.png, risk.png и SHA256SUMS. [Extended](../../demo-extended.json) — 15 событий, 6 инцидентов, 14 PNG, дополнительно analysis.xlsx, analysis.html и analysis.pdf в output/extended. Результаты фикстур имитируют ответы провайдеров. Отсутствие ключей не мешает. Сообщение NOTIFY в логе означает решение, не факт доставки.
+[Базовый демонстрационный сценарий](../../demo.json) — четыре инцидента, output/demo, analysis.json, incidents.csv, events.png, risk.png и SHA256SUMS. [Расширенный демонстрационный сценарий](../../demo-extended.json) — 15 событий, 6 инцидентов, 14 PNG, дополнительно analysis.xlsx, analysis.html и analysis.pdf в output/extended. Результаты фикстур имитируют ответы провайдеров. Отсутствие ключей не мешает. Сообщение NOTIFY в логе означает решение, не факт доставки.
 
 ~~~powershell
 $r = Get-Content output/extended/analysis.json -Encoding UTF8 -Raw | ConvertFrom-Json
@@ -38,7 +38,7 @@ Get-Content output/extended/SHA256SUMS | ForEach-Object {
 & $py main.py analyze --config config.example.json --log data/eve_threat_intelligence_v3.json --output output/ti --mode OFFLINE --extended --plain
 ~~~
 
-Ожидайте сводку по журналам [training](../../data/eve_training_v3_readme.md) и [TI](../../data/eve_threat_intelligence_metadata.json). Имена обоих распознаются как учебные в [monitor/pipeline.py](../../monitor/pipeline.py). Первый даёт базовый экспорт, второй расширенный. Эти команды делят output/state.sqlite. Изменение output не отделяет историю. Для строгого сравнения задайте отдельный database на каждый профиль.
+Ожидайте сводку по журналам [training](../../data/eve_training_v3_readme.md) и [TI](../../data/eve_threat_intelligence_metadata.json). [Конвейер](../../monitor/pipeline.py) помечает результаты обоих наборов как синтетические по имени входного файла. Первый даёт базовый экспорт, второй расширенный. Эти команды делят output/state.sqlite. Изменение output не отделяет историю. Для строгого сравнения задайте отдельный database на каждый профиль.
 
 ## Собственный EVE, OFFLINE и CACHE_ONLY
 
@@ -63,7 +63,7 @@ $p | ConvertTo-Json -Depth 20 | Set-Content -Encoding UTF8 $profilePath
 & $py main.py analyze --config $profilePath --mode CACHE_ONLY --output output/study-cache --plain
 ~~~
 
-В OFFLINE доступны локальные детекторы и свежий кеш. CACHE_ONLY тоже читает кеш, но не разрешает fixture. Промах обычно SKIPPED, устаревшие данные STALE. Проверьте errors, sources и observations. При коде 1 результат может быть частичным. Не используйте демопрофиль с fixture для подстановки своего журнала.
+В OFFLINE доступны локальные детекторы и свежий кеш. CACHE_ONLY тоже читает кеш, но не разрешает fixture. Промах обычно SKIPPED, устаревшие данные STALE. Проверьте errors, sources и observations. При коде 1 результат может быть частичным. Не используйте демонстрационный профиль с fixture для подстановки своего журнала.
 
 ## Мониторинг и повторный запуск
 
@@ -83,7 +83,7 @@ $id = $r.incidents[0].id
 & $py main.py incident --config $demo --id $id
 ~~~
 
-Сопоставьте идентификатор с полной строкой из JSON и текущим состоянием. Только для OPEN либо REOPENED возможен следующий учебный переход в IN_PROGRESS.
+Сопоставьте идентификатор с полной строкой из JSON и текущим состоянием. Только для OPEN либо REOPENED разрешён переход в IN_PROGRESS.
 
 ~~~powershell
 & $py main.py incident --config $demo --id $id --set-status IN_PROGRESS
@@ -93,7 +93,7 @@ $id = $r.incidents[0].id
 & $py main.py report --config $demo --output output/reprint --extended
 ~~~
 
-Ожидайте новую строку истории и обновлённый body. cache показывает число записей, даже ноль при фикстурах. Подробности смотрите [запросами SQLite](DATABASE_REFERENCE.md). report повторяет последний analysis_runs.result. Позднейшее изменение статуса относится к карточке, не к снимку. Источник — [monitor/store.py](../../monitor/store.py).
+При успешном изменении статуса обновляется `body` и добавляется запись истории. cache показывает число записей, даже ноль при фикстурах. Подробности смотрите [запросами SQLite](DATABASE_REFERENCE.md). report повторяет последний analysis_runs.result. Позднейшее изменение статуса относится к карточке, не к снимку. Источник — [monitor/store.py](../../monitor/store.py).
 
 ## Визуализация без повторного анализа
 
@@ -108,11 +108,11 @@ $view | ConvertTo-Json -Depth 20 | Set-Content config.local.view.json -Encoding 
 (Get-ChildItem output/view -Filter *.png).Count
 ~~~
 
-После Extended Demo ожидайте 14. Без явного блока действует dark, для светлой темы доступно light. charts=false отключает отдельные PNG. График availability может сообщать «Нет данных» при отсутствии сетевых результатов. См. [monitor/visualization.py](../../monitor/visualization.py) и [формирование графиков](ALGORITHMS_REFERENCE.md).
+После расширенного демонстрационного сценария команда должна вернуть 14. Без явного блока действует dark, для светлой темы доступно light. charts=false отключает отдельные PNG. График availability может сообщать «Нет данных» при отсутствии сетевых результатов. См. [monitor/visualization.py](../../monitor/visualization.py) и [формирование графиков](ALGORITHMS_REFERENCE.md).
 
-## ONLINE и REFRESH для будущей работы с разрешёнными значениями
+## Проверка интеграций VirusTotal и Vulners
 
-**Эти примеры могут расходовать квоты.** Не запускайте их для автономного знакомства. [Профиль VT](../../config.vt.example.json) и [профиль Vulners](../../config.vulners.example.json) используют data/api-check.jsonl, раздельные базы, выключенные каналы, allowlist и по одному включённому провайдеру. До запуска проверьте разрешение на передачу соответствующего индикатора, заполните нужный ключ, оставьте fixture пустым. synthetic сам по себе не выключает TI.
+**Эти примеры могут расходовать квоты.** Для автономной проверки используйте профили OFFLINE. [Проверка интеграции VirusTotal](../../config.vt.example.json) и [проверка интеграции Vulners](../../config.vulners.example.json) используют data/api-check.jsonl, раздельные базы, выключенные каналы, allowlist и по одному включённому провайдеру. До запуска проверьте разрешение на передачу соответствующего индикатора, заполните нужный ключ, оставьте fixture пустым. synthetic сам по себе не выключает TI.
 
 ~~~powershell
 & $py main.py doctor --config config.vt.example.json
@@ -125,16 +125,16 @@ ONLINE использует свежий кеш до запроса. REFRESH п�
 
 ## Уведомления и безопасное реагирование
 
-Для будущего включения создайте отдельную копию профиля своего несинтетического журнала, например config.local.notify.json. В редакторе задайте telegram=true с TELEGRAM_TOKEN и TELEGRAM_CHAT либо webhook=true с WEBHOOK_URL и точным webhook_host. Оставьте notify_min=HIGH, проверьте notify_limit, notify_retries и template. Можно отключить оба источника TI через vt.enabled и vulners.enabled. Доставка возможна только при ONLINE или REFRESH, подходящем уровне и новом ключе доставки. Следующие две проверки сами сообщений не отправляют.
+Для включения уведомлений создайте отдельную копию профиля своего несинтетического журнала, например config.local.notify.json. В редакторе задайте telegram=true с TELEGRAM_TOKEN и TELEGRAM_CHAT либо webhook=true с WEBHOOK_URL и точным webhook_host. Оставьте notify_min=HIGH, проверьте notify_limit, notify_retries и template. Можно отключить оба источника TI через vt.enabled и vulners.enabled. Доставка возможна только при ONLINE или REFRESH, подходящем уровне и новом ключе доставки. Следующие две проверки сами сообщений не отправляют.
 
 ~~~powershell
 & $py main.py config --config config.local.notify.json
 & $py main.py doctor --config config.local.notify.json
 ~~~
 
-После отдельного разрешения фактический запуск — `& $py main.py analyze --config config.local.notify.json --mode ONLINE --plain`. Итог смотрят в delivery и notification_history, возможны LIMIT, DUPLICATE или ошибка. Отдельной команды проверки отправки нет. [Условия](../../monitor/notify.py).
+Команда запуска с доставкой при выполнении условий — `& $py main.py analyze --config config.local.notify.json --mode ONLINE --plain`. Итог смотрят в delivery и notification_history, возможны LIMIT, DUPLICATE или ошибка. Отдельной команды проверки отправки нет. [Условия](../../monitor/notify.py).
 
-Для разбора ручного реагирования используйте только предварительный расчёт. В примере $id взят выше.
+Для предварительной проверки ручного реагирования используйте только предварительный расчёт. Значение `$id` берётся из реестра демонстрационного профиля.
 
 ~~~powershell
 & $py main.py response --config $demo --id $id --target 192.0.2.4 --port 443 --action block

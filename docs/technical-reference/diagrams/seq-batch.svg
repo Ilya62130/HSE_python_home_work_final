@@ -48,7 +48,7 @@
 <path d="M 165 746 L 1245 746" stroke="#79abff" stroke-width="2"/>
 <path d="M 1245 746 L 1235 752" stroke="#79abff" stroke-width="2"/>
 <path d="M 1245 746 L 1235 740" stroke="#79abff" stroke-width="2"/>
-<text x="840" y="807" text-anchor="middle" fill="#f1f6ff" font-family="Segoe UI, sans-serif" font-size="16">10. deliver для неучебных дел</text>
+<text x="840" y="807" text-anchor="middle" fill="#f1f6ff" font-family="Segoe UI, sans-serif" font-size="16">10. deliver при synthetic=false</text>
 <path d="M 165 820 L 1515 820" stroke="#79abff" stroke-width="2"/>
 <path d="M 1515 820 L 1505 826" stroke="#79abff" stroke-width="2"/>
 <path d="M 1515 820 L 1505 814" stroke="#79abff" stroke-width="2"/>

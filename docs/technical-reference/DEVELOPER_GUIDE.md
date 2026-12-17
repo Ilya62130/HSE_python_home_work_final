@@ -1,16 +1,20 @@
-# Путеводитель разработчика
+# Сопровождение и расширение приложения
 
-[Оглавление](README.md) · 5d6d03c
+[Техническая документация](README.md) · SuricataLogAnalyzer 2.0.0
 
-## Первый проход
+## Диагностика по этапам обработки
 
-1. Начните с [main.py](../../main.py) и `cli` в [monitor/cli.py](../../monitor/cli.py). Разберите отличия argv=None у main и cli. Установите точки останова после Settings.model_validate и перед app.run. Не раскрывайте переменные env и keys в демонстрации отладчика.
-2. В [monitor/pipeline.py](../../monitor/pipeline.py) проследите одну строку [demo.jsonl](../../data/demo.jsonl) от rows до df._id, затем до Detection.evidence и ключей candidates. В [monitor/intelligence.py](../../monitor/intelligence.py) найдите ранний возврат из demo. Для автономного разбора достаточно `python main.py analyze --config demo.json --plain` из venv.
-3. В [monitor/correlation.py](../../monitor/correlation.py) остановитесь после groups и перед assess. Сопоставьте parts, contributions и estimated с [четвёртой карточкой](../../reports/analysis.json#L547). Округление выполняется в display. Затем проследите save и export. Следующий маршрут — [план изучения](STUDY_PLAN.md).
+|Симптом|Точка диагностики|Что сопоставить|
+|---|---|---|
+|Различные результаты запуска|[main](../../main.py), [cli](../../monitor/cli.py)|Переданные аргументы, выбранный JSON и результат Settings.model_validate. В отладочных выгрузках исключайте env и keys.|
+|Пропущено событие|[events.normalize](../../monitor/events.py), [ApplicationPipeline.run](../../monitor/pipeline.py)|Смещение строки, `_id`, счётчики invalid/schema, массив Detection.evidence и ключи candidates.|
+|Нет нового ответа провайдера|[ThreatIntelligenceManager.lookup](../../monitor/intelligence.py)|Статус, origin и refresh_error. Проверьте fixture, срок кеша, политику передачи и бюджет.|
+|Неожиданный уровень риска|[CorrelationEngine.correlate](../../monitor/correlation.py), [RiskScorer.assess](../../monitor/risk.py)|Группы свидетельств, применимость факторов, contributions и estimated. В display балл округляется после присвоения уровня.|
+|Реестр расходится с отчётом|[IncidentRepository](../../monitor/store.py), [export](../../monitor/reporting.py)|Время последнего снимка, текущий статус карточки и манифест файлов. Изменение карточки не обновляет предыдущий снимок.|
 
-## Карта изменений для будущей работы
+## Точки расширения и совместимость
 
-Примеры ниже описывают предполагаемые изменения и их проверки. Они не добавляют новых команд или уже действующих правил.
+Таблица описывает изменения, необходимые при расширении текущих контрактов. Указанные примеры новых правил и форматов не входят в поставку.
 
 |Задача|Последовательность изменений|Что проверить|
 |---|---|---|
@@ -22,9 +26,9 @@
 |Новый параметр|Задать тип и умолчание в [monitor/settings.py](../../monitor/settings.py), парные ограничения в validate_options, потребителя и [шаблон](../../config.example.json). Опцию argparse добавлять только если требуются разовые переопределения.|Отсутствующее поле, границы, неизвестный ключ и приоритет CLI. Секреты оставлять вне Settings.|
 |Изменение данных SQLite|Сверить [схему](DATABASE_REFERENCE.md) с [monitor/store.py](../../monitor/store.py) и [monitor/intelligence.py](../../monitor/intelligence.py). Подготовить явное обновление и резервную копию до новой записи.|Пустая БД, существующая версия, отказ от более новой, внешние ключи и восстановление.|
 
-## Как проверить гипотезу
+## Регрессионный контроль
 
-Пример автономного теста для обсуждения на основе [monitor/risk.py](../../monitor/risk.py). Здесь специально оставлены только два известных фактора. Код приведён как пример для будущего файла тестов.
+Пример проверки контракта [weighted](../../monitor/risk.py). При неизвестной важности актива знаменатель включает веса S и H. Нулевое значение H остаётся известным.
 
 ~~~python
 from monitor.risk import weighted
@@ -39,4 +43,6 @@ def test_missing_factor_does_not_dilute_score():
 
 ## Контроль изменений
 
-Исходный снимок — master 5d6d03c. Команды чтения `git status -sb`, `git rev-parse HEAD`, `git diff --stat`, `git diff --check`. [Рабочий процесс CI](../../.github/workflows/windows.yml) реагирует на push, pull_request и ручной запуск. [Локальные хуки](../../.pre-commit-config.yaml) не означают, что они установлены. Для будущей доработки отделяйте ветку и тесты изменения от публикации. Перед передачей проверьте состав diff, исключите .env, локальные базы, частные отчёты и состояние IDE. В текущей задаче операции публикации не выполнялись.
+Проверьте состав изменений командой `git status -sb`, затем `git diff --stat` и `git diff --check`. Для индекса используйте `git diff --cached`. Исключите рабочие профили, секреты, базы SQLite и частные отчёты. Сопоставьте изменения с тестами и обновите описание затронутых публичных интерфейсов.
+
+[Windows CI](../../.github/workflows/windows.yml) запускается по push, pull_request и вручную. [Локальные хуки](../../.pre-commit-config.yaml) требуют отдельной установки. Перед выпуском проверьте оба автономных профиля и содержимое wheel в изолированном окружении.
