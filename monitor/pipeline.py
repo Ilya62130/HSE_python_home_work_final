@@ -31,11 +31,14 @@ def connect(c):
 class ApplicationPipeline:
     def __init__(self, c, keys, lookup=vt_lookup, env=None):
         self.env = env or {}
+        self.usage = {}
+        self.disabled = {}
+        self.breakers = {}
         self.c = c
         self.keys = keys
         self.lookup = lookup
 
-    def run(self, batch=None):
+    def run(self, batch=None, context=None):
         c = self.c
         start = time.perf_counter()
         run = uuid4().hex
@@ -49,12 +52,32 @@ class ApplicationPipeline:
             source = ""
             df = pd.DataFrame()
             errors[type(exc).__name__] += 1
-        signals, ev, counts = analyze(df, c, assets)
+        window = df
+        if context:
+            window = pd.concat(
+                [normalize(c, source, context, Counter()), df], ignore_index=True
+            )
+        signals, ev, counts = analyze(window, c, assets)
+        if context:
+            fresh = set(df["_id"]) if not df.empty else set()
+            signals = [s for s in signals if fresh.intersection(s.evidence)]
+            keep = fresh | {k for s in signals for k in s.evidence}
+            ev = {k: v for k, v in ev.items() if k in keep}
+            counts = dict.fromkeys(counts, 0) | dict(Counter(s.rule for s in signals))
         index, items = candidates(signals, ev, c)
         with closing(connect(c)) as db:
             ti = ThreatIntelligenceManager(c, db, self.keys, self.lookup)
+            if batch is not None:
+                for name, limit in ti.limits.items():
+                    limit.used = self.usage.get(name, 0)
+                ti.disabled = self.disabled
+                if self.breakers:
+                    ti.breakers = self.breakers
+                self.breakers = ti.breakers
             obs = {i.key: ti.lookup(i) for i in items}
+            self.usage = {name: limit.used for name, limit in ti.limits.items()}
             repo = IncidentRepository(db, c)
+            repo.source = source if batch is None else None
             cases = CorrelationEngine(c, assets, repo.previous).correlate(
                 signals, ev, obs
             )
@@ -65,12 +88,26 @@ class ApplicationPipeline:
                     "UNAVAILABLE",
                     "RATE_LIMITED",
                     "UNAUTHORIZED",
+                    "STALE",
                 ):
                     errors[o["status"]] += 1
                 if "attributes" in o["data"]:
-                    o["data"].pop("attributes")
+                    attrs = o["data"].pop("attributes")
+                    o["data"]["summary"] = {
+                        k: attrs[k]
+                        for k in (
+                            "last_analysis_date",
+                            "reputation",
+                            "size",
+                            "asn",
+                            "country",
+                        )
+                        if k in attrs and isinstance(attrs[k], (int, str))
+                    }
             result = {
                 "schema": 1,
+                "correlation_version": "1",
+                "limitations": ["Эвристическая оценка", "Имитация действий"],
                 "version": VERSION,
                 "run": run,
                 "time": utc(),

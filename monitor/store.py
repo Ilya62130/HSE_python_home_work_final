@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS analysis_runs(id TEXT PRIMARY KEY,stamp TEXT,source T
 CREATE TABLE IF NOT EXISTS checkpoints(path TEXT PRIMARY KEY,identity TEXT,offset INTEGER,anchor TEXT,generation TEXT);
 CREATE TABLE IF NOT EXISTS incidents(id TEXT PRIMARY KEY,sensor TEXT,asset TEXT,stamp REAL,status TEXT,body TEXT);
 CREATE INDEX IF NOT EXISTS prior ON incidents(sensor,asset,stamp);
+CREATE TABLE IF NOT EXISTS incident_sources(id TEXT PRIMARY KEY,source TEXT);
 CREATE TABLE IF NOT EXISTS incident_evidence(id TEXT,incident TEXT REFERENCES incidents(id),hash TEXT,PRIMARY KEY(id,incident));
 CREATE TABLE IF NOT EXISTS incident_history(incident TEXT REFERENCES incidents(id),stamp TEXT,status TEXT);
 CREATE TABLE IF NOT EXISTS incident_responses(id TEXT PRIMARY KEY,incident TEXT REFERENCES incidents(id),stamp TEXT,outcome TEXT);
@@ -35,6 +36,7 @@ class IncidentRepository:
     def __init__(self, db, c):
         self.db = db
         self.c = c
+        self.source = None
         if db.execute("PRAGMA user_version").fetchone()[0] > 1:
             raise ValueError("Версия БД")
         db.executescript(SCHEMA)
@@ -42,8 +44,8 @@ class IncidentRepository:
     def previous(self, iid, asset, start, keys, rules):
         end = datetime.fromisoformat(start).timestamp()
         rows = self.db.execute(
-            "SELECT id,body,stamp FROM incidents WHERE sensor=? AND asset=? AND stamp>=? AND stamp<?",
-            (self.c.sensor, asset, end - self.c.windows["history"], end),
+            "SELECT id,body,stamp FROM incidents WHERE id NOT IN (SELECT id FROM incident_sources WHERE source=?) AND sensor=? AND asset=? AND stamp>=? AND stamp<?",
+            (self.source, self.c.sensor, asset, end - self.c.windows["history"], end),
         )
         related = 0
         recent = 0
@@ -83,6 +85,10 @@ class IncidentRepository:
                         item["status"],
                         json.dumps(item),
                     ),
+                )
+                db.execute(
+                    "INSERT OR IGNORE INTO incident_sources VALUES(?,?)",
+                    (iid, r["source"]),
                 )
                 if not prev:
                     db.execute(

@@ -79,6 +79,7 @@ def read_batch(c):
 
 def normalize(c, source, rows, errors):
     events = []
+    columns = set()
     for pos, line in rows:
         if not line.strip():
             continue
@@ -132,6 +133,24 @@ def normalize(c, source, rows, errors):
                 and not event["flow"].get("start")
             ):
                 raise ValueError()
+            if (
+                len(event["event_type"]) > 64
+                or not event["event_type"].isascii()
+                or not event["event_type"].replace("_", "").isalnum()
+            ):
+                raise ValueError()
+            if "alert" in event and not isinstance(
+                event["alert"].get("signature", ""), str
+            ):
+                raise ValueError()
+            if "dns" in event:
+                for k in ("answers", "queries"):
+                    if len(event["dns"].get(k, [])) > 256:
+                        raise ValueError()
+            fields = set(SuricataLogNormalizer._flatten_dict(event))
+            if len(columns | fields) > 512:
+                raise ValueError()
+            columns.update(fields)
             event["_id"] = digest(c.sensor, source, pos)
             events.append(event)
         except TypeError, ValueError, RecursionError, UnicodeError:
@@ -152,6 +171,8 @@ def normalize(c, source, rows, errors):
                 [batch(items[:mid]), batch(items[mid:])], ignore_index=True
             )
 
+    if len(events) * len(columns) > 16000000:
+        raise ValueError("Ширина таблицы")
     return batch(events)
 
 
@@ -213,7 +234,11 @@ def analyze(df, c, assets):
                 if type(v) in (str, int, float) and pd.notna(v)
             }
             reason = (
-                str(row.get("alert.signature") or "Сигнатура Suricata")[:250]
+                (
+                    row.get("alert.signature")
+                    if isinstance(row.get("alert.signature"), str)
+                    else "Сигнатура Suricata"
+                )[:250]
                 if rule == "alert"
                 else f"{rule} — {metrics}, критерии {opts}"
             )
@@ -222,6 +247,42 @@ def analyze(df, c, assets):
                     Detection(rule, tuple(sorted(ids)), metrics, opts, reason)
                 )
     selected = {eid for s in signals for eid in s.evidence}
+    if "flow_id" in df and selected:
+        from dataclasses import replace
+
+        context = {}
+        for rec in (
+            df.reindex(columns=["_id", "flow_id", "src_ip", "dest_ip", "timestamp"])
+            .dropna()
+            .itertuples(index=False, name=None)
+        ):
+            eid, fid, src, dst, stamp = rec
+            context.setdefault((fid, *sorted((src, dst))), []).append((eid, stamp))
+        related = {}
+        for items in context.values():
+            if len(items) > 1024:
+                continue
+            for eid, t in items:
+                if eid in selected:
+                    related[eid] = {
+                        k
+                        for k, u in items
+                        if abs((u - t).total_seconds()) <= c.windows["network"]
+                    }
+        signals = [
+            replace(
+                s,
+                evidence=tuple(
+                    sorted(
+                        {key for eid in s.evidence for key in related.get(eid, (eid,))}
+                    )
+                ),
+            )
+            if s.rule == "alert"
+            else s
+            for s in signals
+        ]
+        selected = {eid for s in signals for eid in s.evidence}
     subset = df if c.extraction == "ALL" else df[df["_id"].isin(selected)]
     for r in subset.to_dict("records"):
 

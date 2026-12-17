@@ -1,4 +1,5 @@
 {
+  "overlap": 2000,
   "batch": 5000,
   "telegram": false,
   "webhook": false,
@@ -94,6 +95,12 @@
     "dns_nxdomain",
     "long_dns_names"
   ],
+  "vuln_weights": {
+    "B": 50.0,
+    "E": 25.0,
+    "X": 15.0,
+    "K": 10.0
+  },
   "scores": {
     "long_dns_names": 25.0,
     "high_entropy_domains": 40.0,

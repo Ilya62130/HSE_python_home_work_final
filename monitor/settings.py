@@ -33,6 +33,7 @@ class Asset(Strict):
     owner: str = ""
     category: str = ""
     cia: dict[str, str] = {}
+    exposure: Literal["public", "internal", "unknown"] = "unknown"
     importance: Literal["LOW", "MEDIUM", "HIGH", "CRITICAL", "UNKNOWN"] = "UNKNOWN"
     software: list[SoftwareProduct] = []
 
@@ -45,6 +46,7 @@ class Budget(Strict):
 
 
 class Settings(Strict):
+    overlap: int = Field(default=2000, ge=0, le=50000)
     batch: PositiveInt = 5000
     telegram: bool = False
     webhook: bool = False
@@ -103,6 +105,7 @@ class Settings(Strict):
         "dns_nxdomain",
         "long_dns_names",
     ]
+    vuln_weights: dict[str, PositiveFloat] = {"B": 50, "E": 25, "X": 15, "K": 10}
     scores: dict[str, float] = {
         "long_dns_names": 25,
         "high_entropy_domains": 40,
@@ -182,17 +185,55 @@ class Settings(Strict):
             or not 0 < self.levels[0] < self.levels[1] < self.levels[2] <= 100
         ):
             raise ValueError("Границы риска")
-        for key in ("weights", "scores", "ttl", "windows"):
+        for key in ("weights", "vuln_weights", "scores", "ttl", "windows"):
             if set(getattr(self, key)) != set(type(self).model_fields[key].default):
                 raise ValueError(key)
         if len(self.confidence_weights) != 5 or any(
             not 0 <= v <= 100 for v in self.scores.values()
         ):
             raise ValueError("Веса")
+        if self.vt.minute > 4 or self.vt.day > 500:
+            raise ValueError("Квота Public VT")
+        if (
+            self.max_line > 4194304
+            or self.max_events > 500000
+            or self.max_bytes > 268435456
+        ):
+            raise ValueError("Лимит ресурсов")
+        if self.multiplier > 10 or self.delay > 60 or self.max_delay > 120:
+            raise ValueError("Предел ожидания")
+        if (
+            self.template.replace("{id}", "").replace("{level}", "").count("{")
+            or len(self.template) > 512
+        ):
+            raise ValueError("Шаблон")
         for x in self.trusted_networks:
             ip_network(x, strict=False)
         if self.fixture and (not self.synthetic or self.mode != "OFFLINE"):
             raise ValueError("Фикстуры только для офлайн-демонстрации")
+        import pandas as pd
+
+        from .events import DEFAULTS
+
+        for rule, options in self.detectors.items():
+            if rule not in DEFAULTS or options.keys() - DEFAULTS[rule].keys():
+                raise ValueError("Параметр правила")
+            for name, value in options.items():
+                if name == "window":
+                    if not isinstance(value, str) or not pd.Timedelta(0) < pd.Timedelta(
+                        value
+                    ) <= pd.Timedelta("30d"):
+                        raise ValueError("Окно")
+                elif (
+                    type(value) not in (int, float)
+                    or value < 0
+                    or (not value and name != "max_coefficient_variation")
+                    or (type(DEFAULTS[rule][name]) is int and type(value) is not int)
+                    or ("ratio_threshold" in name and value > 1)
+                ):
+                    raise ValueError("Порог")
+        for network in self.lab_networks:
+            ip_network(network)
         if self.detectors.keys() - self.scores.keys():
             raise ValueError("Неизвестный детектор")
         return self

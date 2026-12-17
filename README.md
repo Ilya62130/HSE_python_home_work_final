@@ -15,7 +15,7 @@ python main.py analyze --log data/eve_training_v3.json --threshold 50
 python -m pytest -q
 ```
 
-Используйте analyze для полноценного запуска. Вызов без параметров оставлен для прежнего INI-сценария. По умолчанию используется config.json либо config.example.json. Скопируйте пример в config.json и .env.example в .env без перезаписи существующих файлов. Настройте VT_API_KEY только локально. Переменные процесса приоритетнее .env. Для перехода с INI перенесите PATH_TO_EVE_LOG в log и API_KEY_VIRUS_TOTAL в VT_API_KEY вручную. Не публикуйте секреты. Избегайте каталогов с общим доступом.
+Используйте analyze для полноценного запуска. Без параметров запускается analyze. Вызов main.main() из Python сохраняет прежний INI-сценарий. По умолчанию используется config.json либо config.example.json. Скопируйте пример в config.json и .env.example в .env без перезаписи существующих файлов. Настройте VT_API_KEY только локально. Переменные процесса приоритетнее .env. Для перехода с INI перенесите PATH_TO_EVE_LOG в log и API_KEY_VIRUS_TOTAL в VT_API_KEY вручную. Не публикуйте секреты. Избегайте каталогов с общим доступом.
 
 ## Задание повышенной сложности
 

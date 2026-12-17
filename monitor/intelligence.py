@@ -49,7 +49,14 @@ def bounded(session, method, url, c, deadline, **kwargs):
             if len(body) + len(part) > c.response_bytes:
                 raise ValueError("Размер ответа")
             body.extend(part)
-        data = json.loads(body)
+        from .events import finite_float, unique_pairs
+
+        data = json.loads(
+            body,
+            object_pairs_hook=unique_pairs,
+            parse_constant=finite_float,
+            parse_float=finite_float,
+        )
         if r.status_code == 404:
             if data.get("error", {}).get("code") == "NotFoundError":
                 return None

@@ -27,7 +27,7 @@ class RiskScorer:
         return 100 * sqrt((s["malicious"] + 0.5 * s["suspicious"]) / n)
 
     @staticmethod
-    def vulnerability(v):
+    def vulnerability(v, weights=None):
         parts = {
             "B": v.get("cvss"),
             "E": v.get("epss"),
@@ -38,7 +38,11 @@ class RiskScorer:
             k: x * (10 if k == "B" else 100) for k, x in parts.items() if x is not None
         }
         return (
-            sum(weighted(values, {"B": 50, "E": 25, "X": 15, "K": 10}).values())
+            sum(
+                weighted(
+                    values, weights or {"B": 50, "E": 25, "X": 15, "K": 10}
+                ).values()
+            )
             if values
             else None
         )

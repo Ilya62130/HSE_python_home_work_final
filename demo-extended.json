@@ -1,0 +1,9 @@
+{
+  "log": "data/demo-extended.jsonl",
+  "output": "output/extended",
+  "database": "output/extended.sqlite",
+  "fixture": "data/mock-ti.json",
+  "synthetic": true,
+  "inventory": "data/assets.example.json",
+  "extended": true
+}

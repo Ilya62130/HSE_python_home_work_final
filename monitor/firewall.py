@@ -2,7 +2,9 @@
 
 import ctypes
 import os
-import subprocess
+
+# Только фиксированный исполнитель NetSecurity.
+import subprocess  # nosec B404
 from ipaddress import ip_address, ip_network
 from pathlib import Path
 
@@ -38,7 +40,12 @@ def windows(action, rid, ip, port):
             "-Command",
             CREATE if action == "block" else UNDO,
         ],
-        env=dict(os.environ, SLA_ID=rid, SLA_IP=ip, SLA_PORT=str(port)),
+        env={
+            "SystemRoot": os.environ["SystemRoot"],
+            "SLA_ID": rid,
+            "SLA_IP": ip,
+            "SLA_PORT": str(port),
+        },
         check=True,
         capture_output=True,
         timeout=20,

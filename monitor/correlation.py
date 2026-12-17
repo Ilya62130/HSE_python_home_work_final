@@ -86,7 +86,8 @@ class CorrelationEngine:
                 (
                     x
                     for item in vulns
-                    if (x := self.scorer.vulnerability(item)) is not None
+                    if (x := self.scorer.vulnerability(item, self.c.vuln_weights))
+                    is not None
                 ),
                 default=None,
             )
@@ -131,7 +132,11 @@ class CorrelationEngine:
                         k.split(":")[0]
                     ]
                     reasons[code] = "Совпадение IOC с вредоносным вердиктом"
-            if "dns_beaconing" in rules and "CR-02" in reasons:
+            if (
+                "dns_beaconing" in rules
+                and "CR-02" in reasons
+                and duration <= self.c.windows["c2"]
+            ):
                 reasons["CR-03"] = "Периодичность и репутация домена, возможное C2"
                 mitre["T1071.004"] = reasons["CR-03"]
             if {"long_dns_names", "high_entropy_domains"} <= rules:
@@ -152,15 +157,31 @@ class CorrelationEngine:
                 reasons["CR-08"] = (
                     "Сигнатура содержит CVE, требуется проверка эксплуатации"
                 )
+            if "CR-08" in reasons and a:
+                matched_cves = {v["cve"] for v in vulns} & {
+                    k[4:] for k in keys if k.startswith("cve:")
+                }
+                if matched_cves and a.exposure == "public" and first.dst == asset:
+                    mitre["T1190"] = (
+                        "Публичный актив, сигнатура и совпадающая CVE инвентаря"
+                    )
+                if (
+                    matched_cves
+                    and a.exposure == "internal"
+                    and first.src in self.assets
+                    and first.dst == asset
+                    and first.src != asset
+                ):
+                    mitre["T1210"] = "Два инвентарных узла и сигнатура с применимой CVE"
             if vulns:
                 reasons["CR-09"] = "Совпадение версии из инвентаря"
-            if n >= 2:
+            if n >= 2 and duration <= self.c.windows["multi"]:
                 reasons["CR-10"] = "Несколько групп признаков"
             if recent:
                 reasons["CR-11"] = "Предыдущий связанный инцидент"
             if any(e.event == "dns" for e in records):
                 reasons["CR-12"] = "Аномальная DNS-активность"
-            if n >= 3 and len(ids) > 1:
+            if n >= 3 and len(ids) > 1 and duration <= self.c.windows["multi"]:
                 reasons["CR-13"] = "Связанные события нескольких групп"
             applicable = set("SACH")
             if any(k.startswith(("domain:", "ip:", "hash:")) for k in keys):
@@ -175,14 +196,22 @@ class CorrelationEngine:
                     a.importance if a else ""
                 ),
                 "C": [0, 0, 35, 60, 80, 100][min(n, 5)] if local is not None else None,
-                "H": h,
+                "H": h if local is not None or t is not None or v is not None else None,
             }
+            ages = []
+            for key, report in hit.items():
+                reference = datetime.fromisoformat(ti[key]["fetched"]).timestamp()
+                when = report.get("attributes", {}).get("last_analysis_date")
+                if isinstance(when, int) and 0 < when <= reference:
+                    ages.append(100 * 2 ** (-(reference - when) / 2592000))
+                elif "vulnerabilities" in report:
+                    ages.append(50.0)
             quality = [
                 100
                 * sum(bool(e.src and e.dst and e.flow) for e in records)
                 / len(records),
                 min(100, 25 * n),
-                100 if hit else 0,
+                min(ages, default=0),
                 0 if t == 0 and (local or 0) >= 65 else 100 if hit else 50,
                 100 if hit else 50 if first.flow else 0,
             ]

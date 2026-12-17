@@ -96,6 +96,9 @@ class Notifier:
                         break
                 except requests.ConnectTimeout:
                     state = "TIMEOUT"
+                except requests.Timeout:
+                    state = "TIMEOUT"
+                    break
                 except (
                     requests.RequestException,
                     ValueError,
@@ -103,6 +106,7 @@ class Notifier:
                     KeyError,
                     AttributeError,
                 ):
+                    state = "FAILED"
                     break
                 if attempt < c.notify_retries:
                     time.sleep(min(2**attempt, 4))

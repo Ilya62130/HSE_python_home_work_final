@@ -46,6 +46,20 @@ def tick(app, writer=export):
                         "INSERT OR REPLACE INTO checkpoints VALUES(?,?,?,?,?)",
                         (key, identity, 0, anchor(f, 0), generation),
                     )
+            context = []
+            if c.overlap and pos:
+                begin = max(0, pos - min(c.max_bytes // 4, 4194304))
+                f.seek(begin)
+                data = f.read(pos - begin)
+                lines = data.split(b"\n")[:-1]
+                if begin:
+                    lines = lines[1:]
+                cursor = pos
+                for raw in reversed(lines[-c.overlap :]):
+                    cursor -= len(raw) + 1
+                    if len(raw) < c.max_line:
+                        context.append((cursor, raw + b"\n"))
+                context.reverse()
             f.seek(pos)
             rows = []
             total = 0
@@ -61,7 +75,7 @@ def tick(app, writer=export):
             if not rows:
                 return None
             checksum = anchor(f, pos)
-        result = app.run((generation, rows))
+        result = app.run((generation, rows), context)
         writer(result, c)
         with db:
             db.execute(

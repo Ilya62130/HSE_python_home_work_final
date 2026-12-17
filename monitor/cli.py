@@ -5,6 +5,7 @@ import json
 import logging
 import os
 import sqlite3
+from contextlib import nullcontext
 from logging.handlers import RotatingFileHandler
 
 from dotenv import dotenv_values
@@ -40,6 +41,7 @@ def configure(c):
         local(out / "monitor.log"),
         maxBytes=c.log_bytes,
         backupCount=c.backups,
+        delay=True,
         encoding="utf8",
     )
     handler.setFormatter(SafeFormatter())
@@ -158,7 +160,7 @@ def cli(argv=None):
         with (
             console.status("Обработка EVE")
             if not args.plain and console.is_terminal
-            else __import__("contextlib").nullcontext()
+            else nullcontext()
         ):
             result = app.run()
             export(result, c)

@@ -4,11 +4,12 @@ import re
 from ipaddress import ip_address, ip_network
 
 import idna
-from publicsuffix2 import PublicSuffixList
+from publicsuffix2 import PSL_FILE, PublicSuffixList
 
 from .models import Indicator
 
-PSL = PublicSuffixList()
+with open(PSL_FILE, encoding="utf-8") as psl_file:
+    PSL = PublicSuffixList(psl_file)
 
 
 def canonical(kind: str, value: str, role: str = "") -> Indicator:
@@ -83,6 +84,23 @@ class IOCPolicy:
                 except ValueError:
                     continue
         if i.kind == "domain":
+            if any(
+                v == x or v.endswith("." + x)
+                for x in (
+                    "localhost",
+                    "local",
+                    "test",
+                    "example",
+                    "invalid",
+                    "internal",
+                    "onion",
+                    "arpa",
+                    "example.com",
+                    "example.org",
+                    "example.net",
+                )
+            ):
+                return False
             if not i.registered or PSL.get_tld(v) == v or "." not in v:
                 return False
             for s in c.internal_domain_suffixes + c.trusted_domains + blocked:
