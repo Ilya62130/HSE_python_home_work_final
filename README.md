@@ -150,3 +150,7 @@ Lines, один объект на строку. Для событий обычн
 - [Архитектура](docs/ARCHITECTURE.md) · [SQLite](docs/DATABASE_SCHEMA.md) · [Разработка](docs/DEVELOPER_GUIDE.md)
 - [Сигналы](docs/DETECTION_RULES.md) · [ATT&CK](docs/MITRE_MAPPING.md) · [Защита](docs/SECURITY_AUDIT.md)
 - [Испытания](docs/TEST_REPORT.md) · [Производительность](docs/PERFORMANCE_REPORT.md) · [Версии](docs/CHANGELOG.md)
+
+## История проекта
+
+[Миграция журналов Suricata](docs/archive/SURICATA_V3_MIGRATION_REPORT.md) и [аудит архитектуры](docs/archive/PROJECT_ARCHITECTURE_AUDIT.md) описывают предыдущие этапы разработки.
