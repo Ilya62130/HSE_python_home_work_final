@@ -1,18 +1,10 @@
-requests
-idna>=3.20
-pandas>=3.1.1
-numpy>=2.5.4
-matplotlib
-seaborn
+# Приложение и его зависимости из pyproject.toml
+-e .
+
+# Тесты, анализ и сборка
 pandas-stubs
 ruff>=0.17.7
 pytest
-
-rich
-pydantic>=2
-publicsuffix2
-python-dotenv
-openpyxl
 coverage
 mypy
 types-requests

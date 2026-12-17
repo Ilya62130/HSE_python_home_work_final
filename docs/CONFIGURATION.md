@@ -32,7 +32,7 @@ CLI имеет приоритет над JSON для --log, --threshold (дли�
 
 ## Файлы и приоритеты
 
-Из корня запускайте CLI с --config config.json. Локальная копия полного config.example.json и .env исключены из Git. После клонирования см. [быстрый старт](../README.md). Публичные demo.json и demo-extended.json — независимые частичные конфигурации OFFLINE с подменой ответов. Профили config.vt.example.json и config.vulners.example.json предназначены только для [отдельной проверки связи](../CONFIGURATION_MIGRATION_REPORT.md), по умолчанию они тоже автономны.
+Из корня запускайте CLI с --config config.json. Локальная копия полного config.example.json и .env исключены из Git. После клонирования см. [быстрый старт](../README.md). Публичные demo.json и demo-extended.json — независимые частичные конфигурации OFFLINE с подменой ответов. Профили config.vt.example.json и config.vulners.example.json предназначены только для [отдельной проверки связи](archive/CONFIGURATION_MIGRATION_REPORT.md), по умолчанию они тоже автономны.
 
 Для обычных параметров порядок такой — явные аргументы CLI, один выбранный JSON, значения Settings. Файлы не накладываются друг на друга. В корне Settings нет обязательных полей, {} допустим. Полные карты при замене обязательны, log, output и database не могут быть пустыми. Проверка config валидирует схему. doctor дополнительно проверяет существование файла журнала и локальное наличие обоих ключей. Код 0 у doctor не гарантирует авторизацию.
 

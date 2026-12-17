@@ -18,12 +18,13 @@ jobs:
       - run: ruff format --check .
       - run: mypy monitor virustotal suricata main.py configuration.py enums.py
       - run: bandit -r monitor virustotal suricata main.py configuration.py -ll
-      - run: python -m pip_audit --local
+      - run: python -m pip_audit --local --skip-editable
       - run: python -m coverage run --branch --source=monitor,suricata,virustotal,configuration,enums,main -m pytest -q
       - run: python -m coverage report
-      - run: python -m build --wheel
+      - run: python -m build
       - run: cyclonedx-py environment --output-format JSON -o dist/sbom.json
       - run: python main.py analyze --config demo.json --extended --plain
+      - run: python main.py analyze --config demo-extended.json --plain
       - uses: actions/upload-artifact@v4
         with:
           name: windows-release

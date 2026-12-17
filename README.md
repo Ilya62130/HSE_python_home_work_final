@@ -25,7 +25,7 @@ python main.py doctor --config config.json
 python main.py analyze --config config.json --plain
 ```
 
-Ключи для автономного режима не нужны. В локальном .env задаются VT_API_KEY и VULNERS_API_KEY. Переменные процесса имеют приоритет. doctor показывает только наличие ключей и доступность лога. Сеть для обогащения требует явного ONLINE или REFRESH и точного allowlist. [Справочник настроек](docs/CONFIGURATION.md) и [перенос INI и ограниченная проверка API](CONFIGURATION_MIGRATION_REPORT.md). Прежний Python-вызов main.main() по-прежнему требует локальный config.ini.
+Ключи для автономного режима не нужны. В локальном .env задаются VT_API_KEY и VULNERS_API_KEY. Переменные процесса имеют приоритет. doctor показывает только наличие ключей и доступность лога. Сеть для обогащения требует явного ONLINE или REFRESH и точного allowlist. [Справочник настроек](docs/CONFIGURATION.md) и [перенос INI и ограниченная проверка API](docs/archive/CONFIGURATION_MIGRATION_REPORT.md). Прежний Python-вызов main.main() по-прежнему требует локальный config.ini.
 
 ## Задание повышенной сложности
 
