@@ -45,6 +45,21 @@ class Budget(Strict):
 
 
 class Settings(Strict):
+    batch: PositiveInt = 5000
+    telegram: bool = False
+    webhook: bool = False
+    webhook_host: str = ""
+    notify_min: Literal["LOW", "MEDIUM", "HIGH", "CRITICAL"] = "HIGH"
+    notify_limit: PositiveInt = 5
+    notify_retries: int = Field(default=1, ge=0, le=3)
+    template: str = "Suricata {id} {level}"
+    firewall_lab: bool = False
+    lab_networks: list[str] = []
+    min_confidence: float = Field(default=80, ge=0, le=100)
+    min_completeness: float = Field(default=75, ge=0, le=100)
+    extended: bool = False
+    file_logging: bool = True
+
     log: str = "data/eve_training_v3.json"
     output: str = "output"
     database: str = "output/state.sqlite"

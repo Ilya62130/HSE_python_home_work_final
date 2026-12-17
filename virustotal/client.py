@@ -181,7 +181,7 @@ class VirusTotalClient:
                 message = "Ошибка подключения к VirusTotal."
             else:
                 message = "Ошибка при выполнении HTTP-запроса к VirusTotal."
-            if self._session.headers["x-apikey"] in str(exc):
+            if str(self._session.headers["x-apikey"]) in str(exc):
                 exc.args = (message,)
             logger.error("%s", message)
             raise

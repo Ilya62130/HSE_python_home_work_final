@@ -15,6 +15,7 @@ from .correlation import CorrelationEngine
 from .events import analyze, candidates, normalize, read_batch
 from .intelligence import ThreatIntelligenceManager, vt_lookup
 from .models import utc
+from .notify import Notifier
 from .settings import inventory, local
 from .store import IncidentRepository
 
@@ -28,7 +29,8 @@ def connect(c):
 
 
 class ApplicationPipeline:
-    def __init__(self, c, keys, lookup=vt_lookup):
+    def __init__(self, c, keys, lookup=vt_lookup, env=None):
+        self.env = env or {}
         self.c = c
         self.keys = keys
         self.lookup = lookup
@@ -79,6 +81,12 @@ class ApplicationPipeline:
                 "source": source,
                 "mode": c.mode,
                 "count": len(df),
+                "timeline": dict(Counter(df.timestamp.dt.strftime("%Y-%m-%d %H:%M")))
+                if not df.empty
+                else {},
+                "top": dict(Counter(df.src_ip.dropna()).most_common(10))
+                if "src_ip" in df
+                else {},
                 "events": dict(Counter(df.event_type)) if not df.empty else {},
                 "detectors": counts,
                 "indicators": index,
@@ -96,6 +104,17 @@ class ApplicationPipeline:
                 "elapsed": time.perf_counter() - start,
             }
             repo.save(result)
+            notifier = Notifier(db, c, self.env)
+            if not result["synthetic"]:
+                for item in result["incidents"]:
+                    item["delivery"] = notifier.deliver(item)
+            with db:
+                import json
+
+                db.execute(
+                    "UPDATE analysis_runs SET result=? WHERE id=?",
+                    (json.dumps(result), run),
+                )
         if errors:
             logging.getLogger("monitor").warning("Неполный анализ %s", dict(errors))
         logging.getLogger("monitor").info(

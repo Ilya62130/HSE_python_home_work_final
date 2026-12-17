@@ -1,6 +1,7 @@
 """Командный интерфейс без вывода секретов и тел исключений."""
 
 import argparse
+import json
 import logging
 import os
 import sqlite3
@@ -10,9 +11,20 @@ from dotenv import dotenv_values
 from rich.console import Console
 from rich.table import Table
 
+from .commands import admin
+from .models import utc
 from .pipeline import ApplicationPipeline
 from .reporting import export
 from .settings import Settings, local, read_json
+from .watch import monitor
+
+
+class SafeFormatter(logging.Formatter):
+    def format(self, record):
+        return json.dumps(
+            {"time": utc(), "level": record.levelname, "message": record.getMessage()},
+            ensure_ascii=False,
+        )
 
 
 def configure(c):
@@ -30,8 +42,11 @@ def configure(c):
         backupCount=c.backups,
         encoding="utf8",
     )
-    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
-    log.addHandler(handler)
+    handler.setFormatter(SafeFormatter())
+    if c.file_logging:
+        log.addHandler(handler)
+    else:
+        handler.close()
     if c.console:
         log.addHandler(logging.StreamHandler())
 
@@ -68,7 +83,21 @@ def display(r, console):
 
 def cli(argv=None):
     parser = argparse.ArgumentParser(description="Анализ Suricata EVE")
-    parser.add_argument("command", choices=["analyze", "config", "doctor"])
+    parser.add_argument(
+        "command",
+        choices=[
+            "analyze",
+            "config",
+            "doctor",
+            "incidents",
+            "incident",
+            "monitor",
+            "cache",
+            "report",
+            "response",
+            "status",
+        ],
+    )
     parser.add_argument("--config")
     parser.add_argument("--log")
     parser.add_argument("--output")
@@ -77,6 +106,16 @@ def cli(argv=None):
     )
     parser.add_argument("--threshold", type=int, help="Минимальная длина имени")
     parser.add_argument("--plain", action="store_true")
+    parser.add_argument("--once", action="store_true")
+    parser.add_argument("--extended", action="store_true")
+    parser.add_argument("--id")
+    parser.add_argument("--set-status")
+    parser.add_argument("--backup")
+    parser.add_argument("--purge", action="store_true")
+    parser.add_argument("--execute", action="store_true")
+    parser.add_argument("--target")
+    parser.add_argument("--action", choices=["block", "undo"], default="block")
+    parser.add_argument("--port", type=int)
     args = parser.parse_args(argv)
     try:
         path = args.config or (
@@ -92,6 +131,8 @@ def cli(argv=None):
             raw.setdefault("detectors", {}).setdefault("long_dns_names", {})[
                 "threshold"
             ] = args.threshold
+        if args.extended:
+            raw["extended"] = True
         c = Settings.model_validate(raw)
         if args.command == "config":
             print("Конфигурация корректна")
@@ -106,12 +147,20 @@ def cli(argv=None):
             no_color=args.plain or not c.color,
             force_terminal=False if args.plain else None,
         )
+        app = ApplicationPipeline(c, keys, env=env)
+        if args.command == "monitor":
+            result = monitor(app, args.once)
+            if result:
+                display(result, console)
+            return int(bool(result and result["errors"]))
+        if args.command != "analyze":
+            return admin(args, c, console)
         with (
             console.status("Обработка EVE")
             if not args.plain and console.is_terminal
             else __import__("contextlib").nullcontext()
         ):
-            result = ApplicationPipeline(c, keys).run()
+            result = app.run()
             export(result, c)
         if c.console:
             display(result, console)
