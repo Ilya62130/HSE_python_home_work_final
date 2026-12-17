@@ -50,7 +50,7 @@ class Configuration:
     def __post_init__(self) -> None:
         """Загружает параметры из config.ini во время создания объекта."""
         config_path = Path(__file__).with_name("config.ini")
-        config = ConfigParser()
+        config = ConfigParser(interpolation=None)
 
         if not config.read(config_path, encoding="utf-8"):
             raise FileNotFoundError(f"Не найден файл конфигурации: {config_path}")

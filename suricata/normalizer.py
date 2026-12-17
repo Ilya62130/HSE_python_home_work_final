@@ -75,8 +75,12 @@ class SuricataLogNormalizer:
         result = {}
         for key, value in data.items():
             new_key = f"{parent_key}.{key}" if parent_key else key
+            if new_key in result:
+                raise ValueError("Коллизия ключей EVE")
             if isinstance(value, dict):
                 nested = SuricataLogNormalizer._flatten_dict(value, new_key)
+                if result.keys() & nested.keys():
+                    raise ValueError("Коллизия ключей EVE")
                 result.update(nested)
             else:
                 result[new_key] = deepcopy(value)

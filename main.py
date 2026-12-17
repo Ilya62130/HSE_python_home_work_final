@@ -33,33 +33,34 @@ def main() -> None:
         LogColumnName.SOURCE_IP.value,
         LogColumnName.DNS_RRNAME.value,
     ]
+    results = analyzer.analyze()
     detectors = (
         (
             "Длинные доменные имена",
-            analyzer._detect_long_dns_names,
+            results["long_dns_names"],
             [*domain_columns, "domain_length"],
         ),
         (
             "Высокая энтропия доменной метки",
-            analyzer._detect_high_entropy_domains,
+            results["high_entropy_domains"],
             [*domain_columns, "dns_label", "domain_entropy"],
         ),
         (
             "DNS Flood, фиксированное окно",
-            analyzer._detect_dns_flood_fixed_window,
+            results["dns_flood_fixed_window"],
             None,
         ),
         (
             "DNS Flood, скользящее окно",
-            analyzer._detect_dns_flood_sliding_window,
+            results["dns_flood_sliding_window"],
             None,
         ),
-        ("DNS DGA", analyzer._detect_dns_dga, None),
-        ("DNS NXDOMAIN", analyzer._detect_dns_nxdomain, None),
-        ("DNS Beaconing", analyzer._detect_dns_beaconing, None),
+        ("DNS DGA", results["dns_dga"], None),
+        ("DNS NXDOMAIN", results["dns_nxdomain"], None),
+        ("DNS Beaconing", results["dns_beaconing"], None),
     )
     for name, detect, columns in detectors:
-        result = detect(dns_events)
+        result = detect
         print(f"{name}: {len(result)}")
         if not result.empty:
             if columns is not None:
