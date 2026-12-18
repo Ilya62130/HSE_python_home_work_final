@@ -1212,7 +1212,9 @@ def __init__(self, c, keys, lookup=vt_lookup, env=None, *, stage=None): ...
 
 
 ~~~python
-def run(self, batch=None, context=None, *, identifier: str | None = None) -> AnalysisResult: ...
+def run(
+    self, batch=None, context=None, *, identifier: str | None = None
+) -> AnalysisResult: ...
 ~~~
 
 Результат — `result`. Явный raise — нет.
