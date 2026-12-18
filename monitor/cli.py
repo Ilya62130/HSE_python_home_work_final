@@ -149,15 +149,23 @@ def cli(argv=None):
     )
     parser.add_argument("--port", help="Локальный порт TCP", type=int)
     parser.add_argument("ids", nargs="*", help="ID запусков")
-    parser.add_argument("--run-id")
-    parser.add_argument("--export", action="store_true")
-    parser.add_argument("--cleanup", action="store_true")
-    parser.add_argument("--confirm")
+    parser.add_argument("--run-id", help="Исходный запуск для report")
+    parser.add_argument(
+        "--export", action="store_true", help="Сохранить сравнение в JSON и CSV"
+    )
+    parser.add_argument(
+        "--cleanup", action="store_true", help="Предпросмотр очистки runs"
+    )
+    parser.add_argument(
+        "--confirm", help="Полный ID кандидата для удаления с runs --cleanup"
+    )
     parser.add_argument("--latest", action="store_true")
-    parser.add_argument("--verify", action="store_true")
+    parser.add_argument(
+        "--verify", action="store_true", help="Код 1 при неподтверждённой целостности"
+    )
     parser.add_argument("--limit", type=int, default=20)
-    parser.add_argument("--since")
-    parser.add_argument("--until")
+    parser.add_argument("--since", help="Начало периода ISO 8601, по умолчанию UTC")
+    parser.add_argument("--until", help="Конец периода ISO 8601 включительно")
     parser.add_argument(
         "--status", choices=["RUNNING", "FAILED", "INTERRUPTED", "COMPLETED", "LEGACY"]
     )

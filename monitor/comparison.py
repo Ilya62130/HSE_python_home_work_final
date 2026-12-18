@@ -117,6 +117,8 @@ def compare(db: sqlite3.Connection, left: Metadata, right: Metadata) -> Metadata
         for k in sorted(c.keys() | d.keys())
         if c.get(k) is None or c.get(k) != d.get(k)
     ]
+    if c["status"] != "COMPLETED" or d["status"] != "COMPLETED":
+        warnings.append("Сравнение включает неполные или старые данные")
     if c["history_count"] or d["history_count"]:
         warnings.append("История могла влиять на оценку")
     if c["cache_count"] or d["cache_count"]:

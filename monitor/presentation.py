@@ -408,13 +408,34 @@ class Presentation:
                 *(self.text(metric(v, 4) if isinstance(v, float) else v) for v in row),
             )
         self.console.print(table)
-        self.fields(
-            "Инциденты · отсутствие не доказывает устранение угрозы",
-            [
-                (item["id"], item["status"] + " " + ", ".join(item["fields"]))
-                for item in data["incidents"]
-            ],
-        )
+
+        def describe(items: list[DictRow], field: str) -> str:
+            return ", ".join(
+                self.clean(
+                    v[field]["recommendation"] if field == "decision" else v[field]
+                )
+                for v in items
+            )
+
+        self.section("Инциденты · отсутствие не доказывает устранение угрозы")
+        for item in data["incidents"]:
+            self.console.print(self.text(item["id"]), self.text(item["status"]))
+            if item["status"] != "Изменён":
+                continue
+            for key in item["fields"]:
+                if key in ("evidence", "factors"):
+                    self.console.print(
+                        "  Изменены свидетельства"
+                        if key == "evidence"
+                        else "  Изменены факторы риска"
+                    )
+                    continue
+                self.console.print(
+                    self.text(key),
+                    self.text(describe(item["before"], key)),
+                    "→",
+                    self.text(describe(item["after"], key)),
+                )
 
     def record(self, m: DictRow, check: str | None = None) -> None:
         risk = m.get("risk_distribution")

@@ -364,3 +364,65 @@ def test_batches(cfg, monkeypatch):
     assert invoke(cfg, "run", m["run_id"], "--verify") == 0
     assert invoke(cfg, "report", "--run-id", m["run_id"]) == 0
     assert len(list(Path(cfg.output).glob("exports/*/snapshots/*/analysis.json"))) == 2
+
+
+def test_secret_snapshot(cfg, monkeypatch):
+    values = ["private-value-" + str(n) for n in range(5)]
+    for name, value in zip(
+        (
+            "VT_API_KEY",
+            "VULNERS_API_KEY",
+            "TELEGRAM_TOKEN",
+            "TELEGRAM_CHAT",
+            "WEBHOOK_URL",
+        ),
+        values,
+        strict=True,
+    ):
+        monkeypatch.setenv(name, value)
+    cfg.template = " ".join(values)
+    cfg.webhook_host = "example.org"
+    assert invoke(cfg, "analyze", "--mode", "CACHE_ONLY") == 0
+    root = next(Path(cfg.output).glob("runs/*"))
+    raw = (root / "config.snapshot.json").read_bytes()
+    assert all(v.encode() not in raw for v in values)
+    assert json.loads(raw)["mode"] == "CACHE_ONLY"
+    assert "webhook_host" not in json.loads(raw)
+
+
+def test_junction(cfg, monkeypatch):
+    root = Path(cfg.output) / "runs"
+    original = Path.is_junction
+    monkeypatch.setattr(
+        Path, "is_junction", lambda self: self == root or original(self)
+    )
+    with pytest.raises(ValueError):
+        RunManager(cfg, "analyze")
+    assert not root.exists()
+
+
+def test_pending_policy(cfg):
+    from monitor.retention import candidates
+
+    cfg.runs.max_saved_runs = 1
+    with RunManager(cfg, "monitor").lifecycle() as active:
+        assert invoke(cfg, "analyze") == 0
+        with closing(connect(cfg)) as db:
+            assert not candidates(db, cfg)
+        assert invoke(cfg, "runs", "--cleanup", "--confirm", active.id) == 2
+        assert active.path.exists()
+
+
+def test_history_immutable(cfg):
+    from monitor.runs import load_results, records
+
+    assert invoke(cfg, "analyze") == 0
+    with closing(connect(cfg)) as db:
+        m = records(db)[0]
+        before = load_results(db, m)
+        with db:
+            db.execute("UPDATE incidents SET status='RESOLVED'")
+        assert load_results(db, m) == before
+        assert sum(m["outcome_statistics"].values()) == 4
+    assert invoke(cfg, "runs", "--limit", "0") == 2
+    assert invoke(cfg, "run", "../../outside") == 2

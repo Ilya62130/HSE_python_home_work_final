@@ -261,6 +261,14 @@ def metrics(r: AnalysisResult) -> Metadata:
         "source_statistics": r["sources"],
         "api_requests": {k: stats.get(k + "_requests", 0) for k in ("vt", "vulners")},
         "cache_statistics": {k: stats.get(k, 0) for k in ("hit", "miss")},
+        "outcome_statistics": dict(Counter(i["response"]["outcome"] for i in cases)),
+        "delivery_statistics": dict(
+            Counter(
+                f"{channel}.{status}"
+                for i in cases
+                for channel, status in i.get("delivery", {}).items()
+            )
+        ),
         "response_statistics": dict(
             Counter(i["response"]["decision"]["action"] for i in cases)
         ),

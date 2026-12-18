@@ -25,7 +25,7 @@ def admin(args, c, view: Presentation) -> int:
                 view.comparison(data)
                 if args.export:
                     view.fields(
-                        "Экспорт", [("Каталог", export_comparison(c.output, data))]
+                        "Экспорт", [("Каталог", str(export_comparison(c.output, data)))]
                     )
             case "runs" if args.cleanup:
                 if args.confirm:
