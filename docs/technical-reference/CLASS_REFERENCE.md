@@ -4,7 +4,7 @@
 
 ## Состав интерфейсов
 
-52 класса приложения определяют 129 методов, включая свойства. Из 52 классов 19 описывают данные и настройки (12 dataclass, 2 TypedDict и 5 моделей Pydantic). Базовый класс строгой валидации учитывается отдельно. Ещё шесть классов задают перечисления StrEnum. HTTPFailure представляет ошибку HTTP.
+55 классов приложения определяют 138 методов, включая свойства. Из 55 классов 20 описывают данные и настройки (12 dataclass, 2 TypedDict и 6 моделей Pydantic). Базовый класс строгой валидации учитывается отдельно. Ещё шесть классов задают перечисления StrEnum. HTTPFailure представляет ошибку HTTP.
 
 ## Обозначения
 
@@ -46,7 +46,7 @@ url_domain: str = ""
 
 Связанные типы в теле — нет прямых ссылок на другие классы проекта.
 
-Создание — [intelligence.__init__](../../monitor/intelligence.py#L68-L77). Потребители в других модулях — [monitor/intelligence.py](../../monitor/intelligence.py), [virustotal/client.py](../../virustotal/client.py).
+Создание — [intelligence.__init__](../../monitor/intelligence.py#L72-L81). Потребители в других модулях — [monitor/intelligence.py](../../monitor/intelligence.py), [virustotal/client.py](../../virustotal/client.py).
 
 Пример из [tests/test_configuration.py](../../tests/test_configuration.py#L11-L11)
 
@@ -278,9 +278,9 @@ def format(self, record): ...
 
 Связанные типы в теле — Incident, ResponseManager, RiskScorer.
 
-Создание — [pipeline.run](../../monitor/pipeline.py#L44-L174). Потребители в других модулях — [monitor/pipeline.py](../../monitor/pipeline.py).
+Создание — [pipeline.run](../../monitor/pipeline.py#L44-L176). Потребители в других модулях — [monitor/pipeline.py](../../monitor/pipeline.py).
 
-Пример из [monitor/pipeline.py](../../monitor/pipeline.py#L90-L90)
+Пример из [monitor/pipeline.py](../../monitor/pipeline.py#L92-L92)
 
 ~~~python
 CorrelationEngine(c, assets, repo.previous)
@@ -327,7 +327,7 @@ def correlate(self, signals, ev, ti): ...
 
 Операции с состоянием или данными — `ResponseManager.execute, ages.append, out.append`.
 
-Места вызова по имени — [pipeline.run](../../monitor/pipeline.py#L44-L174).
+Места вызова по имени — [pipeline.run](../../monitor/pipeline.py#L44-L176).
 
 ## monitor.indicators.IOCPolicy
 
@@ -339,7 +339,7 @@ def correlate(self, signals, ev, ti): ...
 
 Связанные типы в теле — Indicator.
 
-Создание — [intelligence.__init__](../../monitor/intelligence.py#L190-L203). Потребители в других модулях — [monitor/intelligence.py](../../monitor/intelligence.py).
+Создание — [intelligence.__init__](../../monitor/intelligence.py#L233-L248). Потребители в других модулях — [monitor/intelligence.py](../../monitor/intelligence.py).
 
 Пример из [tests/test_integration.py](../../tests/test_integration.py#L150-L150)
 
@@ -371,7 +371,7 @@ def allowed(self, i: Indicator) -> bool: ...
 
 Результат — `True` / `False`. Явный raise — нет.
 
-Места вызова по имени — [intelligence.lookup](../../monitor/intelligence.py#L205-L314).
+Места вызова по имени — [intelligence.lookup](../../monitor/intelligence.py#L250-L359).
 
 ## monitor.indicators.IOCExtractor
 
@@ -408,7 +408,7 @@ IOCExtractor.extract
 
 ## monitor.intelligence.HTTPFailure
 
-[monitor/intelligence.py](../../monitor/intelligence.py#L23-L27) · Exception · Переносит HTTP статус и Retry-After в политику повторов.
+[monitor/intelligence.py](../../monitor/intelligence.py#L27-L31) · Exception · Переносит HTTP статус и Retry-After в политику повторов.
 
 Базы — Exception. Декораторы — нет.
 
@@ -416,7 +416,7 @@ IOCExtractor.extract
 
 Связанные типы в теле — нет прямых ссылок на другие классы проекта.
 
-Создание — [intelligence.bounded](../../monitor/intelligence.py#L30-L64). Потребители в других модулях — нет явных упоминаний.
+Создание — [intelligence.bounded](../../monitor/intelligence.py#L34-L68). Потребители в других модулях — нет явных упоминаний.
 
 Пример из [tests/test_extended.py](../../tests/test_extended.py#L229-L229)
 
@@ -426,7 +426,7 @@ HTTPFailure(429, "1")
 
 Тесты — [tests/test_extended.py](../../tests/test_extended.py), [tests/test_integration.py](../../tests/test_integration.py), [tests/test_release.py](../../tests/test_release.py).
 
-#### [__init__](../../monitor/intelligence.py#L24-L27) · служебный
+#### [__init__](../../monitor/intelligence.py#L28-L31) · служебный
 
 Инициализация состояния
 
@@ -439,7 +439,7 @@ def __init__(self, status, after=None): ...
 
 ## monitor.intelligence.ReportClient
 
-[monitor/intelligence.py](../../monitor/intelligence.py#L67-L81) · класс · Специализация клиента VT с общим бюджетом времени.
+[monitor/intelligence.py](../../monitor/intelligence.py#L71-L85) · класс · Специализация клиента VT с общим бюджетом времени.
 
 Базы — VirusTotalClient. Декораторы — нет.
 
@@ -447,9 +447,9 @@ def __init__(self, status, after=None): ...
 
 Связанные типы в теле — VirusTotalClient, VirusTotalConfiguration.
 
-Создание — [intelligence.vt_lookup](../../monitor/intelligence.py#L84-L90). Потребители в других модулях — нет явных упоминаний.
+Создание — [intelligence.vt_lookup](../../monitor/intelligence.py#L88-L94). Потребители в других модулях — нет явных упоминаний.
 
-Пример из [monitor/intelligence.py](../../monitor/intelligence.py#L85-L85)
+Пример из [monitor/intelligence.py](../../monitor/intelligence.py#L89-L89)
 
 ~~~python
 ReportClient(c, key, end)
@@ -457,7 +457,7 @@ ReportClient(c, key, end)
 
 Тесты — косвенные сценарии, см. [tests/test_extended.py](../../tests/test_extended.py) и [tests/test_integration.py](../../tests/test_integration.py).
 
-#### [__init__](../../monitor/intelligence.py#L68-L77) · служебный
+#### [__init__](../../monitor/intelligence.py#L72-L81) · служебный
 
 Инициализация состояния
 
@@ -468,7 +468,7 @@ def __init__(self, c, key, end): ...
 
 Результат — нет явного значения (None). Явный raise — нет.
 
-#### [_request](../../monitor/intelligence.py#L79-L81) · внутренний
+#### [_request](../../monitor/intelligence.py#L83-L85) · внутренний
 
 Читает ограниченный ответ VT
 
@@ -483,7 +483,7 @@ def _request(self, url): ...
 
 ## monitor.intelligence.RateLimiter
 
-[monitor/intelligence.py](../../monitor/intelligence.py#L93-L118) · класс · Резервирует одну попытку в SQLite и памяти.
+[monitor/intelligence.py](../../monitor/intelligence.py#L101-L161) · класс · Резервирует одну попытку в SQLite и памяти.
 
 Базы — object. Декораторы — нет.
 
@@ -491,30 +491,30 @@ def _request(self, url): ...
 
 Связанные типы в теле — нет прямых ссылок на другие классы проекта.
 
-Создание — [intelligence.__init__](../../monitor/intelligence.py#L190-L203). Потребители в других модулях — нет явных упоминаний.
+Создание — [intelligence.__init__](../../monitor/intelligence.py#L233-L248). Потребители в других модулях — нет явных упоминаний.
 
 Пример из [monitor/intelligence.py](../../monitor/intelligence.py#L202-L202)
 
 ~~~python
-RateLimiter(db, n, getattr(c, n))
+RateLimiter(db, n, getattr(c, n), keys.get(n))
 ~~~
 
 Тесты — косвенные сценарии, см. [tests/test_extended.py](../../tests/test_extended.py) и [tests/test_integration.py](../../tests/test_integration.py).
 
-#### [__init__](../../monitor/intelligence.py#L94-L100) · служебный
+#### [__init__](../../monitor/intelligence.py#L102-L111) · служебный
 
 Инициализация состояния
 
 
 ~~~python
-def __init__(self, db, name, budget): ...
+def __init__(self, db, name, budget, token=None): ...
 ~~~
 
 Результат — нет явного значения (None). Явный raise — нет.
 
 Операции с состоянием или данными — `self.db.execute`.
 
-#### [reserve](../../monitor/intelligence.py#L102-L118) · публичный
+#### [reserve](../../monitor/intelligence.py#L144-L161) · публичный
 
 Проверяет три бюджета и записывает разрешённую попытку, возвращает bool
 
@@ -527,11 +527,11 @@ def reserve(self): ...
 
 Операции с состоянием или данными — `self.db.execute`.
 
-Места вызова по имени — [intelligence.lookup](../../monitor/intelligence.py#L205-L314).
+Места вызова по имени — [intelligence.lookup](../../monitor/intelligence.py#L250-L359).
 
 ## monitor.intelligence.ThreatIntelligenceCache
 
-[monitor/intelligence.py](../../monitor/intelligence.py#L121-L155) · класс · Хранит нормализованные ответы по ключу IOC.
+[monitor/intelligence.py](../../monitor/intelligence.py#L164-L198) · класс · Хранит нормализованные ответы по ключу IOC.
 
 Базы — object. Декораторы — нет.
 
@@ -539,9 +539,9 @@ def reserve(self): ...
 
 Связанные типы в теле — нет прямых ссылок на другие классы проекта.
 
-Создание — [commands.admin](../../monitor/commands.py#L14-L85), [intelligence.__init__](../../monitor/intelligence.py#L190-L203). Потребители в других модулях — [monitor/commands.py](../../monitor/commands.py).
+Создание — [commands.admin](../../monitor/commands.py#L16-L125), [intelligence.__init__](../../monitor/intelligence.py#L233-L248). Потребители в других модулях — [monitor/commands.py](../../monitor/commands.py).
 
-Пример из [monitor/commands.py](../../monitor/commands.py#L44-L44)
+Пример из [monitor/commands.py](../../monitor/commands.py#L84-L84)
 
 ~~~python
 ThreatIntelligenceCache(db, c)
@@ -549,7 +549,7 @@ ThreatIntelligenceCache(db, c)
 
 Тесты — косвенные сценарии, см. [tests/test_extended.py](../../tests/test_extended.py) и [tests/test_integration.py](../../tests/test_integration.py).
 
-#### [__init__](../../monitor/intelligence.py#L122-L127) · служебный
+#### [__init__](../../monitor/intelligence.py#L165-L170) · служебный
 
 Инициализация состояния
 
@@ -562,7 +562,7 @@ def __init__(self, db, c): ...
 
 Операции с состоянием или данными — `db.execute`.
 
-#### [get](../../monitor/intelligence.py#L129-L134) · публичный
+#### [get](../../monitor/intelligence.py#L172-L177) · публичный
 
 Пара свежесть и декодированное значение
 
@@ -575,7 +575,7 @@ def get(self, key): ...
 
 Операции с состоянием или данными — `self.db.execute`.
 
-#### [put](../../monitor/intelligence.py#L136-L149) · публичный
+#### [put](../../monitor/intelligence.py#L179-L192) · публичный
 
 Заменяет запись и ограничивает размер кеша
 
@@ -588,9 +588,9 @@ def put(self, key, value, kind): ...
 
 Операции с состоянием или данными — `self.db.execute`.
 
-Места вызова по имени — [intelligence.lookup](../../monitor/intelligence.py#L205-L314).
+Места вызова по имени — [intelligence.lookup](../../monitor/intelligence.py#L250-L359).
 
-#### [purge](../../monitor/intelligence.py#L151-L155) · публичный
+#### [purge](../../monitor/intelligence.py#L194-L198) · публичный
 
 Удаляет просроченные строки, возвращает число
 
@@ -603,11 +603,11 @@ def purge(self): ...
 
 Операции с состоянием или данными — `self.db.execute`.
 
-Места вызова по имени — [commands.admin](../../monitor/commands.py#L14-L85).
+Места вызова по имени — [commands.admin](../../monitor/commands.py#L16-L125).
 
 ## monitor.intelligence.CircuitBreaker
 
-[monitor/intelligence.py](../../monitor/intelligence.py#L158-L168) · класс · Считает последовательные сбои и время запрета.
+[monitor/intelligence.py](../../monitor/intelligence.py#L201-L211) · класс · Считает последовательные сбои и время запрета.
 
 Базы — object. Декораторы — нет.
 
@@ -615,9 +615,9 @@ def purge(self): ...
 
 Связанные типы в теле — нет прямых ссылок на другие классы проекта.
 
-Создание — [intelligence.__init__](../../monitor/intelligence.py#L190-L203). Потребители в других модулях — нет явных упоминаний.
+Создание — [intelligence.__init__](../../monitor/intelligence.py#L233-L248). Потребители в других модулях — нет явных упоминаний.
 
-Пример из [monitor/intelligence.py](../../monitor/intelligence.py#L203-L203)
+Пример из [monitor/intelligence.py](../../monitor/intelligence.py#L248-L248)
 
 ~~~python
 CircuitBreaker(c)
@@ -625,7 +625,7 @@ CircuitBreaker(c)
 
 Тесты — косвенные сценарии, см. [tests/test_extended.py](../../tests/test_extended.py) и [tests/test_integration.py](../../tests/test_integration.py).
 
-#### [__init__](../../monitor/intelligence.py#L159-L162) · служебный
+#### [__init__](../../monitor/intelligence.py#L202-L205) · служебный
 
 Инициализация состояния
 
@@ -636,7 +636,7 @@ def __init__(self, c): ...
 
 Результат — нет явного значения (None). Явный raise — нет.
 
-#### [fail](../../monitor/intelligence.py#L164-L168) · публичный
+#### [fail](../../monitor/intelligence.py#L207-L211) · публичный
 
 Увеличивает счётчик, при пороге открывает цепь
 
@@ -647,11 +647,11 @@ def fail(self): ...
 
 Результат — нет явного значения (None). Явный raise — нет.
 
-Места вызова по имени — [intelligence.lookup](../../monitor/intelligence.py#L205-L314).
+Места вызова по имени — [intelligence.lookup](../../monitor/intelligence.py#L250-L359).
 
 ## monitor.intelligence.RetryPolicy
 
-[monitor/intelligence.py](../../monitor/intelligence.py#L171-L186) · класс · Определяет паузу после временного сбоя.
+[monitor/intelligence.py](../../monitor/intelligence.py#L214-L229) · класс · Определяет паузу после временного сбоя.
 
 Базы — object. Декораторы — нет.
 
@@ -669,7 +669,7 @@ RetryPolicy.delay
 
 Тесты — [tests/test_extended.py](../../tests/test_extended.py).
 
-#### [delay](../../monitor/intelligence.py#L173-L186) · публичный
+#### [delay](../../monitor/intelligence.py#L216-L229) · публичный
 
 Возвращает секунды ожидания
 
@@ -680,11 +680,11 @@ RetryPolicy.delay
 
 Результат — `min(c.max_delay, c.delay * c.multiplier ** k + secrets.randbelow(1000) / 1000)` / `max(0, int(after))` / `max(0, parsedate_to_datetime(after).timestamp() - time.time())` / `float('inf')`. Явный raise — нет.
 
-Места вызова по имени — [intelligence.lookup](../../monitor/intelligence.py#L205-L314).
+Места вызова по имени — [intelligence.lookup](../../monitor/intelligence.py#L250-L359).
 
 ## monitor.intelligence.ThreatIntelligenceManager
 
-[monitor/intelligence.py](../../monitor/intelligence.py#L189-L314) · класс · Выбирает источник и управляет получением наблюдения.
+[monitor/intelligence.py](../../monitor/intelligence.py#L232-L359) · класс · Выбирает источник и управляет получением наблюдения.
 
 Базы — object. Декораторы — нет.
 
@@ -692,7 +692,7 @@ RetryPolicy.delay
 
 Связанные типы в теле — CircuitBreaker, HTTPFailure, IOCPolicy, RateLimiter, RetryPolicy, ThreatIntelligence, ThreatIntelligenceCache, VirusTotalNormalizer, VulnersClient, VulnersNormalizer.
 
-Создание — [pipeline.run](../../monitor/pipeline.py#L44-L174). Потребители в других модулях — [monitor/pipeline.py](../../monitor/pipeline.py).
+Создание — [pipeline.run](../../monitor/pipeline.py#L44-L176). Потребители в других модулях — [monitor/pipeline.py](../../monitor/pipeline.py).
 
 Пример из [tests/test_extended.py](../../tests/test_extended.py#L215-L215)
 
@@ -702,7 +702,7 @@ ThreatIntelligenceManager(cfg, db, {"vulners": "fake"})
 
 Тесты — [tests/test_extended.py](../../tests/test_extended.py), [tests/test_integration.py](../../tests/test_integration.py), [tests/test_release.py](../../tests/test_release.py).
 
-#### [__init__](../../monitor/intelligence.py#L190-L203) · служебный
+#### [__init__](../../monitor/intelligence.py#L233-L248) · служебный
 
 Инициализация состояния
 
@@ -713,7 +713,7 @@ def __init__(self, c, db, keys, lookup=vt_lookup): ...
 
 Результат — нет явного значения (None). Явный raise — нет.
 
-#### [lookup](../../monitor/intelligence.py#L205-L314) · публичный
+#### [lookup](../../monitor/intelligence.py#L250-L359) · публичный
 
 Получает ответ для одного индикатора
 
@@ -726,7 +726,7 @@ def lookup(self, i): ...
 
 Операции с состоянием или данными — `self.cache.put, self.limits[name].reserve, time.sleep`.
 
-Места вызова по имени — [pipeline.run](../../monitor/pipeline.py#L44-L174).
+Места вызова по имени — [pipeline.run](../../monitor/pipeline.py#L44-L176).
 
 ## monitor.models.SourceStatus
 
@@ -896,9 +896,9 @@ origin: str
 
 Связанные типы в теле — нет прямых ссылок на другие классы проекта.
 
-Создание — [intelligence.lookup](../../monitor/intelligence.py#L205-L314), [intelligence.result](../../monitor/intelligence.py#L210-L213). Потребители в других модулях — [monitor/intelligence.py](../../monitor/intelligence.py).
+Создание — [intelligence.lookup](../../monitor/intelligence.py#L250-L359), [intelligence.result](../../monitor/intelligence.py#L255-L258). Потребители в других модулях — [monitor/intelligence.py](../../monitor/intelligence.py).
 
-Пример из [monitor/intelligence.py](../../monitor/intelligence.py#L212-L212)
+Пример из [monitor/intelligence.py](../../monitor/intelligence.py#L257-L257)
 
 ~~~python
 ThreatIntelligence(name, key, status, data or {}, utc(), origin)
@@ -1139,7 +1139,7 @@ snapshot: AnalysisResult = app.run()
 
 Связанные типы в теле — нет прямых ссылок на другие классы проекта.
 
-Создание — [pipeline.run](../../monitor/pipeline.py#L44-L174). Потребители в других модулях — [monitor/pipeline.py](../../monitor/pipeline.py).
+Создание — [pipeline.run](../../monitor/pipeline.py#L44-L176). Потребители в других модулях — [monitor/pipeline.py](../../monitor/pipeline.py).
 
 Пример из [tests/test_extended.py](../../tests/test_extended.py#L173-L173)
 
@@ -1173,11 +1173,11 @@ def deliver(self, item): ...
 
 Операции с состоянием или данными — `db.execute, self.send, time.sleep`.
 
-Места вызова по имени — [pipeline.run](../../monitor/pipeline.py#L44-L174).
+Места вызова по имени — [pipeline.run](../../monitor/pipeline.py#L44-L176).
 
 ## monitor.pipeline.ApplicationPipeline
 
-[monitor/pipeline.py](../../monitor/pipeline.py#L33-L174) · класс · Координация анализа и сохранения состояния между пакетами.
+[monitor/pipeline.py](../../monitor/pipeline.py#L33-L176) · класс · Координация анализа и сохранения состояния между пакетами.
 
 Базы — object. Декораторы — нет.
 
@@ -1185,7 +1185,7 @@ def deliver(self, item): ...
 
 Связанные типы в теле — AnalysisResult, CorrelationEngine, IncidentRepository, Notifier, ProcessingStatistics, ThreatIntelligenceManager.
 
-Создание — [cli.cli](../../monitor/cli.py#L93-L245). Потребители в других модулях — [monitor/cli.py](../../monitor/cli.py).
+Создание — [cli.cli](../../monitor/cli.py#L93-L285). Потребители в других модулях — [monitor/cli.py](../../monitor/cli.py).
 
 Пример из [tests/test_extended.py](../../tests/test_extended.py#L47-L47)
 
@@ -1206,20 +1206,20 @@ def __init__(self, c, keys, lookup=vt_lookup, env=None, *, stage=None): ...
 
 Результат — нет явного значения (None). Явный raise — нет.
 
-#### [run](../../monitor/pipeline.py#L44-L174) · публичный
+#### [run](../../monitor/pipeline.py#L44-L176) · публичный
 
 Возвращает AnalysisResult после сохранения и возможной доставки
 
 
 ~~~python
-def run(self, batch=None, context=None) -> AnalysisResult: ...
+def run(self, batch=None, context=None, *, identifier: str | None = None) -> AnalysisResult: ...
 ~~~
 
 Результат — `result`. Явный raise — нет.
 
 Операции с состоянием или данными — `db.execute, logging.getLogger('monitor').info, logging.getLogger('monitor').warning, notifier.deliver, repo.save`.
 
-Места вызова по имени — [cli.cli](../../monitor/cli.py#L93-L245), [firewall.windows](../../monitor/firewall.py#L28-L52), [watch.tick](../../monitor/watch.py#L20-L85).
+Места вызова по имени — [cli.cli](../../monitor/cli.py#L93-L285), [firewall.windows](../../monitor/firewall.py#L28-L52), [watch.tick](../../monitor/watch.py#L20-L87).
 
 ## monitor.response.ResponseManager
 
@@ -1265,7 +1265,7 @@ ResponseManager.execute
 
 Результат — `ResponseResult(d, 'SIMULATED' if d.action == 'SIMULATE_BLOCK' else 'RECORDED')`. Явный raise — нет.
 
-Места вызова по имени — [commands.admin](../../monitor/commands.py#L14-L85), [correlation.correlate](../../monitor/correlation.py#L53-L244), [firewall.manual](../../monitor/firewall.py#L55-L128), [intelligence.__init__](../../monitor/intelligence.py#L94-L100).
+Места вызова по имени — [commands.admin](../../monitor/commands.py#L16-L125), [correlation.correlate](../../monitor/correlation.py#L53-L244), [firewall.manual](../../monitor/firewall.py#L55-L128), [intelligence.__init__](../../monitor/intelligence.py#L102-L111).
 
 ## monitor.risk.RiskScorer
 
@@ -1279,7 +1279,7 @@ ResponseManager.execute
 
 Создание — [correlation.__init__](../../monitor/correlation.py#L12-L16). Потребители в других модулях — [monitor/correlation.py](../../monitor/correlation.py).
 
-Пример из [tests/test_release.py](../../tests/test_release.py#L175-L175)
+Пример из [tests/test_release.py](../../tests/test_release.py#L176-L176)
 
 ~~~python
 RiskScorer(Settings())
@@ -1335,7 +1335,7 @@ def local(self, d, duration): ...
 
 Результат — `min(100, self.c.scores[d.rule] + min(5, max(0, ratio - 1) * 5) + min(3, duration / 300) + min(2, (len(set(d.evidence)) - 1) / 100))` / `self.c.scores['severity' + str(min(n, 4))]` / `None`. Явный raise — нет.
 
-Места вызова по имени — [cli.configure](../../monitor/cli.py#L37-L64), [cli.load_secrets](../../monitor/cli.py#L78-L90), [cli.cli](../../monitor/cli.py#L93-L245), [correlation.correlate](../../monitor/correlation.py#L53-L244).
+Места вызова по имени — [cli.configure](../../monitor/cli.py#L37-L64), [cli.load_secrets](../../monitor/cli.py#L78-L90), [cli.cli](../../monitor/cli.py#L93-L285), [correlation.correlate](../../monitor/correlation.py#L53-L244).
 
 #### [assess](../../monitor/risk.py#L75-L110) · публичный
 
@@ -1434,7 +1434,7 @@ software: list[SoftwareProduct] = []
 
 Создание — нет прямого вызова конструктора в функциях приложения. Потребители в других модулях — нет явных упоминаний.
 
-Пример из [monitor/settings.py](../../monitor/settings.py#L306-L306)
+Пример из [monitor/settings.py](../../monitor/settings.py#L312-L312)
 
 ~~~python
 Asset.model_validate
@@ -1463,7 +1463,7 @@ enabled: bool = True
 
 Создание — нет прямого вызова конструктора в функциях приложения. Потребители в других модулях — нет явных упоминаний.
 
-Пример из [monitor/settings.py](../../monitor/settings.py#L164-L164)
+Пример из [monitor/settings.py](../../monitor/settings.py#L170-L170)
 
 ~~~python
 Budget()
@@ -1501,7 +1501,7 @@ Visualization(theme=theme, dpi=80)
 
 ## monitor.settings.Settings
 
-[monitor/settings.py](../../monitor/settings.py#L56-L281) · Strict · Единая проверка пользовательского JSON.
+[monitor/settings.py](../../monitor/settings.py#L61-L287) · Strict · Единая проверка пользовательского JSON.
 
 Базы — Strict. Декораторы — нет.
 
@@ -1659,7 +1659,7 @@ Settings(log=str(path))
 
 Тесты — [tests/test_configuration.py](../../tests/test_configuration.py), [tests/test_extended.py](../../tests/test_extended.py), [tests/test_integration.py](../../tests/test_integration.py), [tests/test_json_environment.py](../../tests/test_json_environment.py), [tests/test_release.py](../../tests/test_release.py), [tests/test_release_channels.py](../../tests/test_release_channels.py), [tests/test_risk_release.py](../../tests/test_risk_release.py), [tests/test_visualization.py](../../tests/test_visualization.py).
 
-#### [validate_options](../../monitor/settings.py#L200-L281) · публичный
+#### [validate_options](../../monitor/settings.py#L206-L287) · публичный
 
 Проверяет взаимосвязи и возвращает модель
 
@@ -1682,7 +1682,7 @@ Settings(log=str(path))
 
 Связанные типы в теле — нет прямых ссылок на другие классы проекта.
 
-Создание — [commands.admin](../../monitor/commands.py#L14-L85), [pipeline.run](../../monitor/pipeline.py#L44-L174), [watch.tick](../../monitor/watch.py#L20-L85). Потребители в других модулях — [monitor/commands.py](../../monitor/commands.py), [monitor/pipeline.py](../../monitor/pipeline.py), [monitor/watch.py](../../monitor/watch.py).
+Создание — [commands.admin](../../monitor/commands.py#L16-L125), [pipeline.run](../../monitor/pipeline.py#L44-L176), [watch.tick](../../monitor/watch.py#L20-L87). Потребители в других модулях — [monitor/commands.py](../../monitor/commands.py), [monitor/pipeline.py](../../monitor/pipeline.py), [monitor/watch.py](../../monitor/watch.py).
 
 Пример из [tests/test_extended.py](../../tests/test_extended.py#L92-L92)
 
@@ -1731,7 +1731,7 @@ def save(self, r): ...
 
 Операции с состоянием или данными — `db.execute`.
 
-Места вызова по имени — [pipeline.run](../../monitor/pipeline.py#L44-L174), [reporting.documents](../../monitor/reporting.py#L167-L261).
+Места вызова по имени — [pipeline.run](../../monitor/pipeline.py#L44-L176), [reporting.documents](../../monitor/reporting.py#L167-L261).
 
 #### [latest](../../monitor/store.py#L122-L128) · публичный
 
@@ -1746,7 +1746,7 @@ def latest(self): ...
 
 Операции с состоянием или данными — `self.db.execute`.
 
-Места вызова по имени — [commands.admin](../../monitor/commands.py#L14-L85).
+Места вызова по имени — [commands.admin](../../monitor/commands.py#L16-L125).
 
 #### [change](../../monitor/store.py#L130-L143) · публичный
 
@@ -1761,7 +1761,7 @@ def change(self, iid, status): ...
 
 Операции с состоянием или данными — `self.db.execute`.
 
-Места вызова по имени — [commands.admin](../../monitor/commands.py#L14-L85).
+Места вызова по имени — [commands.admin](../../monitor/commands.py#L16-L125).
 
 #### [backup](../../monitor/store.py#L145-L150) · публичный
 
@@ -1776,7 +1776,7 @@ def backup(self, path): ...
 
 Операции с состоянием или данными — `p.open, self.db.backup`.
 
-Места вызова по имени — [commands.admin](../../monitor/commands.py#L14-L85), [store.backup](../../monitor/store.py#L145-L150).
+Места вызова по имени — [commands.admin](../../monitor/commands.py#L16-L125), [store.backup](../../monitor/store.py#L145-L150).
 
 #### [cleanup](../../monitor/store.py#L152-L157) · публичный
 
@@ -1791,7 +1791,7 @@ def cleanup(self): ...
 
 Операции с состоянием или данными — `self.db.execute`.
 
-Места вызова по имени — [commands.admin](../../monitor/commands.py#L14-L85).
+Места вызова по имени — [commands.admin](../../monitor/commands.py#L16-L125).
 
 ## monitor.vulners.VulnersClient
 
@@ -1824,7 +1824,7 @@ VulnersClient.lookup
 
 Результат — `bounded(session, 'POST', c.vulners_url + '/v4/audit/' + endpoint, c, end, headers={'X-Api-Key': key}, json=body)`. Явный raise — нет.
 
-Места вызова по имени — [pipeline.run](../../monitor/pipeline.py#L44-L174).
+Места вызова по имени — [pipeline.run](../../monitor/pipeline.py#L44-L176).
 
 ## monitor.vulners.Vulnerability
 
@@ -1925,7 +1925,7 @@ VulnersNormalizer.normalize
 
 Операции с состоянием или данными — `details.update, out.append`.
 
-Места вызова по имени — [events.normalize](../../monitor/events.py#L80-L176), [events.batch](../../monitor/events.py#L162-L172), [intelligence.lookup](../../monitor/intelligence.py#L205-L314), [intelligence.decode](../../monitor/intelligence.py#L219-L226).
+Места вызова по имени — [events.normalize](../../monitor/events.py#L80-L176), [events.batch](../../monitor/events.py#L162-L172), [intelligence.lookup](../../monitor/intelligence.py#L250-L359), [intelligence.decode](../../monitor/intelligence.py#L264-L271).
 
 ## suricata.analyzer.SuricataLogAnalyzer
 
@@ -1945,7 +1945,7 @@ _DOMAIN_LABEL = re.compile("[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9_])?")
 
 Создание — [events.analyze](../../monitor/events.py#L208-L315). Потребители в других модулях — [monitor/events.py](../../monitor/events.py), [suricata/__init__.py](../../suricata/__init__.py).
 
-Пример из [tests/test_release.py](../../tests/test_release.py#L103-L103)
+Пример из [tests/test_release.py](../../tests/test_release.py#L104-L104)
 
 ~~~python
 SuricataLogAnalyzer(df)
@@ -2073,7 +2073,7 @@ def analyze(self, settings=None): ...
 
 Результат — `self.detect_dns_anomalies(settings) | self.detect_port_scanning(settings) | {'alert': self.get_alerts()}`. Явный raise — нет.
 
-Места вызова по имени — [events.analyze](../../monitor/events.py#L208-L315), [pipeline.run](../../monitor/pipeline.py#L44-L174).
+Места вызова по имени — [events.analyze](../../monitor/events.py#L208-L315), [pipeline.run](../../monitor/pipeline.py#L44-L176).
 
 #### [_validate_dataframe](../../suricata/analyzer.py#L134-L137) · внутренний
 
@@ -2425,7 +2425,7 @@ def normalize(self, dataframe: pd.DataFrame) -> pd.DataFrame: ...
 
 Результат — `normalized_df`. Явный raise — нет.
 
-Места вызова по имени — [events.normalize](../../monitor/events.py#L80-L176), [events.batch](../../monitor/events.py#L162-L172), [intelligence.lookup](../../monitor/intelligence.py#L205-L314), [intelligence.decode](../../monitor/intelligence.py#L219-L226).
+Места вызова по имени — [events.normalize](../../monitor/events.py#L80-L176), [events.batch](../../monitor/events.py#L162-L172), [intelligence.lookup](../../monitor/intelligence.py#L250-L359), [intelligence.decode](../../monitor/intelligence.py#L264-L271).
 
 #### [_validate_dataframe](../../suricata/normalizer.py#L48-L54) · внутренний
 
@@ -2741,7 +2741,7 @@ def __init__(
 
 Результат — `parsed_url`. Явный raise — TypeError, ValueError.
 
-Места вызова по имени — [intelligence._request](../../monitor/intelligence.py#L79-L81), [client._report_url](../../virustotal/client.py#L146-L152), [client._request](../../virustotal/client.py#L154-L238).
+Места вызова по имени — [intelligence._request](../../monitor/intelligence.py#L83-L85), [client._report_url](../../virustotal/client.py#L146-L152), [client._request](../../virustotal/client.py#L154-L238).
 
 #### [_report_url](../../virustotal/client.py#L146-L152) · внутренний
 
@@ -2896,7 +2896,7 @@ VirusTotalReport(
 
 Создание — нет прямого вызова конструктора в функциях приложения. Потребители в других модулях — [monitor/intelligence.py](../../monitor/intelligence.py).
 
-Пример из [tests/test_release.py](../../tests/test_release.py#L119-L119)
+Пример из [tests/test_release.py](../../tests/test_release.py#L120-L120)
 
 ~~~python
 VirusTotalNormalizer.normalize
@@ -2915,15 +2915,15 @@ VirusTotalNormalizer.normalize
 
 Результат — `VirusTotalReport(key, stats, ok, sum(raw.values()) if raw else None, {k: deepcopy(a[k]) for k in fields.split() if k in a})`. Явный raise — ValueError.
 
-Места вызова по имени — [events.normalize](../../monitor/events.py#L80-L176), [events.batch](../../monitor/events.py#L162-L172), [intelligence.lookup](../../monitor/intelligence.py#L205-L314), [intelligence.decode](../../monitor/intelligence.py#L219-L226).
+Места вызова по имени — [events.normalize](../../monitor/events.py#L80-L176), [events.batch](../../monitor/events.py#L162-L172), [intelligence.lookup](../../monitor/intelligence.py#L250-L359), [intelligence.decode](../../monitor/intelligence.py#L264-L271).
 
 ## Консольные компоненты
 
 [Parser](../../monitor/cli.py#L67-L72) наследует ArgumentParser. Метод error выводит справку по использованию и код 2 без повтора пользовательских аргументов.
 
-[Diagnostics](../../monitor/presentation.py#L522-L561) наследует logging.Handler. Метод emit передаёт предупреждения в stderr. При мониторинге срочные срабатывания показываются сразу с коротким ID. В пакетном режиме рекомендации и результаты включены в таблицу.
+[Diagnostics](../../monitor/presentation.py#L631-L670) наследует logging.Handler. Метод emit передаёт предупреждения в stderr. При мониторинге срочные срабатывания показываются сразу с коротким ID. В пакетном режиме рекомендации и результаты включены в таблицу.
 
-[Presentation](../../monitor/presentation.py#L132-L519) получает Console и значения для маскирования. Методы используют готовые результаты приложения.
+[Presentation](../../monitor/presentation.py#L132-L628) получает Console и значения для маскирования. Методы используют готовые результаты приложения.
 
 |Методы|Ответственность|
 |---|---|
@@ -2934,3 +2934,13 @@ VirusTotalNormalizer.normalize
 |incidents, action|Сортировка для вывода, рекомендации, исходы действий и доставка|
 |listing, detail|Реестр и карточка с историей статусов|
 |reports, doctor, firewall|Фактические файлы, диагностика и результат ручной команды|
+
+## Управление запусками
+
+|Класс|Ответственность|
+|---|---|
+|[RunOptions](../../monitor/settings.py)|Вложенная модель Settings.runs и ограничения каталога|
+|[RunManager](../../monitor/runs.py)|Владеет ID, каталогом, снимком настроек и метаданными. lifecycle задаёт границы сессии, interval принимает диапазон, publish сохраняет результат и persist обновляет рабочие метаданные|
+|[RunError](../../monitor/runs.py)|Предсказуемая ошибка поиска, проверки или политики хранения|
+
+Presentation.record, comparison и finished выводят карточку, сравнение и итог. RateLimiter.shared резервирует межпрофильную квоту.

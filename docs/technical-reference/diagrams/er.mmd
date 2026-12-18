@@ -1,4 +1,12 @@
 erDiagram
+run_catalog {
+ TEXT id PK
+ TEXT started
+ TEXT directory UK
+ TEXT metadata
+ TEXT digest
+}
+run_catalog |o..o{ analysis_runs : snapshots
 schema_migrations {
   INTEGER version PK
 }

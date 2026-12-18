@@ -2,7 +2,7 @@
 
 [Техническая документация](README.md) · SuricataLogAnalyzer 2.0.0
 
-Пути указаны относительно корня репозитория. В составе проекта 50 файлов Python, включая 29 модулей приложения, 20 файлов тестового набора и один сценарий измерения производительности. Локальные .env, config.json, .venv, .coverage, кеши, output, dist и рабочие БД создаются локально и не входят в поставку. Политика в [.gitignore](../../.gitignore). Пользовательские настройки .vscode исключены из Git.
+Пути указаны относительно корня репозитория. В составе проекта 56 файлов Python, включая 33 модуля приложения, 22 файла тестового набора и один сценарий измерения производительности. Локальные .env, config.json, .venv, .coverage, кеши, output, dist и рабочие БД создаются локально и не входят в поставку. Политика в [.gitignore](../../.gitignore). Пользовательские настройки .vscode исключены из Git.
 
 ## ./
 
@@ -140,3 +140,35 @@
 | [virustotal/__init__.py](../../virustotal/__init__.py) | Эксплуатация | Публичный интерфейс клиента VirusTotal. |
 | [virustotal/client.py](../../virustotal/client.py) | Эксплуатация | Клиент для взаимодействия с VirusTotal API v3. |
 | [virustotal/normalizer.py](../../virustotal/normalizer.py) | Эксплуатация | Проверка соответствия и нормализация ответа VT без ввода-вывода. |
+
+## Данные запусков
+
+Модули [runs](../../monitor/runs.py), [comparison](../../monitor/comparison.py), [retention](../../monitor/retention.py) и [тесты](../../tests/test_runs.py) входят в репозиторий. Пример локального профиля с расширенным экспортом приведён ниже. База может находиться отдельно.
+
+~~~text
+output/
+  state.sqlite
+  monitor.log
+  runs/
+    2026-12-18_11-02-18_OFFLINE_d858fc4d293a/
+      run.json
+      config.snapshot.json
+      analysis.json
+      incidents.csv
+      analysis.html
+      analysis.pdf
+      analysis.xlsx
+      charts/
+        events.png
+        risk.png
+      SHA256SUMS
+    <сессия мониторинга>/
+      run.json
+      config.snapshot.json
+      snapshots/000001/
+      SHA256SUMS
+  exports/<run_id>_<uuid>/
+  comparisons/<uuid>/
+~~~
+
+Показаны два из четырнадцати графиков. Набор зависит от charts и extended. Временный .active существует во время работы. Содержимое output в Git не включают.

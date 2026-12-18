@@ -22,19 +22,21 @@ python -m pip check
 python main.py config --config demo.json
 python main.py analyze --config demo.json --mode OFFLINE --plain
 $LASTEXITCODE
-Import-Csv .\output\demo\incidents.csv | Format-Table level, score, action
-Get-ChildItem .\output\demo
+$dir = (Get-ChildItem output/demo/runs -Directory | Sort-Object CreationTimeUtc -Descending | Select-Object -First 1).FullName
+Import-Csv "$dir/incidents.csv" | Format-Table level, score, action
+Get-ChildItem $dir
 ```
 
 Ожидаемый код завершения — `0`. В таблице будет четыре инцидента, по одному на каждый уровень риска. Чтобы получить также HTML, PDF, Excel и полный комплект графиков, выполните в том же окне:
 
 ```powershell
 python main.py analyze --config demo-extended.json --mode OFFLINE --plain
-$r = Get-Content .\output\extended\analysis.json -Raw -Encoding UTF8 | ConvertFrom-Json
+$dir = (Get-ChildItem output/extended/runs -Directory | Sort-Object CreationTimeUtc -Descending | Select-Object -First 1).FullName
+$r = Get-Content "$dir/analysis.json" -Raw -Encoding UTF8 | ConvertFrom-Json
 $r.count
 $r.incidents.Count
-(Get-ChildItem .\output\extended -Filter *.png).Count
-Invoke-Item .\output\extended\analysis.html
+(Get-ChildItem  "$dir/charts" -Filter *.png).Count
+Invoke-Item "$dir/analysis.html"
 ```
 
 Ожидаются **15 событий, 6 инцидентов и 14 PNG**. Последняя команда открывает отчёт в приложении по умолчанию. Оба профиля используют синтетические события и локальные ответы провайдеров. Отдельные `config.json` и `.env` для этих запусков не нужны.
@@ -143,7 +145,7 @@ python main.py doctor --config config.vulners.example.json
 python main.py analyze --config config.vulners.example.json --mode ONLINE --plain
 ```
 
-Проверьте `observations` в `output/check-vt/analysis.json` и `output/check-vulners/analysis.json`. Значения `origin=api` и `status=SUCCESS` подтверждают получение и обработку нового ответа. При повторном запуске возможен `origin=cache`.
+Проверьте `observations` в `output/check-vt/runs/<запуск>/analysis.json` и `output/check-vulners/runs/<запуск>/analysis.json`. Значения `origin=api` и `status=SUCCESS` подтверждают получение и обработку нового ответа. При повторном запуске возможен `origin=cache`.
 
 Для совместной обработки своего журнала задайте в рабочем профиле `vt.enabled` и `vulners.enabled`, бюджеты обоих провайдеров и точные канонические значения `allowlist` без префикса типа. Оставьте `fixture` пустым, укажите `inventory` для проверки ПО. После проверки профиля используйте `python main.py analyze --config config.json --mode ONLINE --extended --plain`. Проверка политики может запретить передачу даже при наличии индикатора в списке. [Контракты API и обработка ошибок](docs/technical-reference/API_INTEGRATION_REFERENCE.md).
 
@@ -176,10 +178,10 @@ python main.py analyze --config config.vulners.example.json --mode ONLINE --plai
 
 |Профиль|Каталог|Результаты при первом запуске|
 |---|---|---|
-|[Базовый демонстрационный сценарий](demo.json)|`output/demo/`|`analysis.json`, `incidents.csv`, `events.png` и `risk.png`|
-|[Расширенный демонстрационный сценарий](demo-extended.json)|`output/extended/`|JSON, CSV, `analysis.html`, `analysis.pdf`, `analysis.xlsx` и 14 PNG|
+|[Базовый демонстрационный сценарий](demo.json)|`output/demo/runs/<запуск>/`|`analysis.json`, `incidents.csv`, `events.png` и `risk.png`|
+|[Расширенный демонстрационный сценарий](demo-extended.json)|`output/extended/runs/<запуск>/`|JSON, CSV, `analysis.html`, `analysis.pdf`, `analysis.xlsx` и 14 PNG|
 
-Экспорт заменяет одноимённые файлы. Список файлов текущего запуска и их контрольные суммы содержатся в `SHA256SUMS`. JSON включает свидетельства и вклады факторов риска, CSV подходит для фильтрации инцидентов.
+Каждый запуск получает отдельный каталог. Графики находятся в `charts/`. Список файлов текущего запуска и их контрольные суммы содержатся в `SHA256SUMS`. JSON включает свидетельства и вклады факторов риска, CSV подходит для фильтрации инцидентов.
 
 [Пример JSON](reports/analysis.json) · [Реестр CSV](reports/incidents.csv) · [Контрольные суммы](reports/SHA256SUMS)
 
@@ -206,7 +208,8 @@ python main.py analyze --config config.vulners.example.json --mode ONLINE --plai
 
 ```powershell
 python main.py incidents --config demo.json
-$demo = Get-Content .\output\demo\analysis.json -Raw -Encoding UTF8 | ConvertFrom-Json
+$dir = (Get-ChildItem output/demo/runs -Directory | Sort-Object CreationTimeUtc -Descending | Select-Object -First 1).FullName
+$demo = Get-Content "$dir/analysis.json" -Raw -Encoding UTF8 | ConvertFrom-Json
 $id = $demo.incidents[0].id
 python main.py incident --config demo.json --id $id
 python main.py cache --config demo.json
@@ -214,7 +217,24 @@ python main.py status --config demo.json
 python main.py report --config demo.json --output output/reprint
 ```
 
-`report` экспортирует последний снимок запуска из базы профиля. Актуальный статус после ручного изменения смотрите через `incident`. Для пакетного анализа код `0` означает завершение без зарегистрированных ошибок, `1` — частичный результат, `2` — ошибку аргументов или операции. Проверьте разделы `errors` и `sources` и файл `monitor.log`. [Все команды и параметры](docs/technical-reference/CLI_REFERENCE.md).
+`report` создаёт производный комплект последнего запуска с данными в `<output>/exports/`. Актуальный статус после ручного изменения смотрите через `incident`. Для пакетного анализа код `0` означает завершение без зарегистрированных ошибок, `1` — частичный результат, `2` — ошибку аргументов или операции. Проверьте разделы `errors` и `sources` и файл `monitor.log`. [Все команды и параметры](docs/technical-reference/CLI_REFERENCE.md).
+
+## История и воспроизводимость
+
+После двух запусков с одним профилем получите ID из истории. Замените $a и $b значениями из вывода. Допустим однозначный префикс.
+
+~~~powershell
+python main.py runs --config demo.json --limit 5
+$a = Read-Host 'Первый ID'
+$b = Read-Host 'Второй ID'
+python main.py run $a --config demo.json --verify
+python main.py compare $a $b --config demo.json --export
+python main.py report --config demo.json --run-id $a --extended
+~~~
+
+Каталог `<output>/runs/ГГГГ-ММ-ДД_чч-мм-сс_РЕЖИМ_префикс/` использует UTC. Файлы `run.json` и `config.snapshot.json` описывают результат и применённые настройки. Пакеты мониторинга находятся в `snapshots/`. Для синтетических и рабочих журналов укажите разные `database`. Смена `output` сама по себе сохраняет общую историю. Операции просмотра, сравнения и повторного экспорта используют сохранённые данные.
+
+[История, сравнение и хранение](docs/technical-reference/USER_GUIDE.md#история-запусков) · [Параметры CLI](docs/technical-reference/CLI_REFERENCE.md#управление-запусками)
 
 ## Безопасность
 
@@ -225,7 +245,7 @@ python main.py report --config demo.json --output output/reprint
 
 ## Тестирование и качество кода
 
-В контрольном прогоне на Windows прошли 914 тестов. Совокупное покрытие строк и ветвей составило 94,48%. Сетевой доступ тестов блокируется [общей фикстурой](tests/conftest.py).
+Результаты контрольного прогона приведены в [справочнике тестирования](docs/technical-reference/TESTING_REFERENCE.md). Сетевой доступ тестов блокируется [общей фикстурой](tests/conftest.py).
 
 ```powershell
 python -m pytest -q

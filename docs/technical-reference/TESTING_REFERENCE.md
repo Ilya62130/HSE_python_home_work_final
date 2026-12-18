@@ -4,7 +4,7 @@
 
 ## Состав тестов
 
-`pytest --collect-only` обнаруживает 914 тестовых случаев. Параметризованная функция `test_*` может включать несколько случаев. В таблицах ниже приведены имена функций, ссылки, число вариантов и проверяемые условия. В раскрываемых списках сохранены все идентификаторы для запуска через pytest с именем узла в одинарных кавычках. Тела вспомогательных фикстур и классов тестов доступны по ссылкам. [conftest](../../tests/conftest.py) на всю сессию подменяет сетевые операции socket и предоставляет dns_frame. tmp_path отделяет файлы, monkeypatch и Mock заменяют транспорт или системный исполнитель. Проверка mock подтверждает вызов и реакцию на заданный ответ, не доступность внешнего сервиса.
+`pytest --collect-only` обнаруживает 943 тестовых случая. Параметризованная функция `test_*` может включать несколько случаев. В таблицах ниже приведены имена функций, ссылки, число вариантов и проверяемые условия. В раскрываемых списках сохранены все идентификаторы для запуска через pytest с именем узла в одинарных кавычках. Тела вспомогательных фикстур и классов тестов доступны по ссылкам. [conftest](../../tests/conftest.py) на всю сессию подменяет сетевые операции socket и предоставляет dns_frame. tmp_path отделяет файлы, monkeypatch и Mock заменяют транспорт или системный исполнитель. Проверка mock подтверждает вызов и реакцию на заданный ответ, не доступность внешнего сервиса.
 
 - Unit — изолированный расчёт, например [риск](../../tests/test_risk_release.py) и [DNS](../../tests/test_dns_detectors.py). Важны границы равенства, некорректные типы и пустые данные.
 - Интеграция — [test_all_detectors_and_replay и test_cross_batch](../../tests/test_integration.py), реальные локальные файлы и SQLite с контролируемыми внешними входами. [Релизные каналы](../../tests/test_release_channels.py) используют подмену POST и обработчика.
@@ -13,7 +13,7 @@
 
 ## Воспроизведение проверок
 
-Команды из [windows.yml](../../.github/workflows/windows.yml) в окружении из [requirements](../../requirements.txt). Coverage со сбором ветвей учитывает также исходы переходов. Для опорного прогона 2737/2848 строк и 874/974 ветвей, итого (2737+874)/(2848+974) = 94,48%. В чистой копии на Windows с CPython 3.15.2 прошли все 914 тестов. Проверки Ruff, Mypy, Bandit и pip check завершились без ошибок.
+Команды из [windows.yml](../../.github/workflows/windows.yml) в окружении из [requirements](../../requirements.txt). Coverage со сбором ветвей учитывает также исходы переходов. Для контрольного прогона в чистой копии на Windows с CPython 3.15 прошли 943 теста. Покрыты 3241/3382 строк (95,83%) и 1042/1166 ветвей (89,37%), всего 94,17%. Проверки Ruff, Mypy, Bandit и pip check завершились без ошибок.
 
 ~~~powershell
 $py = '.\.venv\Scripts\python.exe'
@@ -515,15 +515,15 @@ tests/test_integration.py::test_cpe_validation
 | [test_cfg09_required](../../tests/test_json_environment.py#L104-L108) | 1 |  | pytest.raises(ValidationError); pytest.raises(ValidationError) |
 | [test_cfg10_defaults](../../tests/test_json_environment.py#L111-L114) | 1 |  | c.mode == 'OFFLINE' and c.log == 'data/eve_training_v3.json'; c.vt.run == c.vulners.run == 1 |
 | [test_cfg11_override](../../tests/test_json_environment.py#L117-L134) | 1 | workspace | cli(['analyze', '--plain', '--log', str(ROOT / 'data/demo.jsonl'), '--output', 'other', '--mode', 'CACHE_ONLY']) ==; r['count'] == 4 and r['mode'] == 'CACHE_ONLY' |
-| [test_cfg12_cfg13_no_leaks](../../tests/test_json_environment.py#L137-L149) | 1 | workspace, monkeypatch, capsys | cli(['analyze', '--mode', 'ONLINE', '--plain']) == 1; send.call_count == 2 |
-| [test_cfg14_secret_in_json](../../tests/test_json_environment.py#L152-L159) | 1 | workspace, capsys | MARK not in str(error.value); cli(['analyze']) == 2 |
-| [test_cfg15_independent](../../tests/test_json_environment.py#L163-L189) | 4 | workspace, providers, monkeypatch | cli(['analyze', '--mode', 'ONLINE', '--plain']) == 0; len(r['incidents']) == 1 |
-| [test_cfg16_demo](../../tests/test_json_environment.py#L192-L198) | 1 | workspace | cli(['analyze', '--config', 'demo.json', '--plain']) == 0; len(read_json('output/demo/analysis.json')['incidents']) == 4 |
-| [test_cfg17_migration](../../tests/test_json_environment.py#L201-L217) | 1 | workspace | c.log == 'data/eve_training_v3.json' and (ROOT / c.log).exists(); (ROOT / 'data/eve_threat_intelligence_v3.json').exists() |
-| [test_cfg18_endpoints](../../tests/test_json_environment.py#L230-L248) | 5 | kind, value, path, monkeypatch | send.call_args.args == ('GET' if vt else 'POST', base + path); send.call_args.kwargs['verify'] and (not send.call_args.kwargs['allow_redirects']) |
-| [test_cfg19_cfg20_offline](../../tests/test_json_environment.py#L251-L262) | 1 | workspace, monkeypatch | cli(['analyze', '--plain']) == 0; r['mode'] == 'OFFLINE' and r['incidents'][0]['response']['dry_run'] |
-| [test_cfg18_single_request_profile](../../tests/test_json_environment.py#L266-L289) | 2 | workspace, monkeypatch, provider | c.mode == 'OFFLINE' and c.retries == 0 and c.synthetic; len(c.allowlist) == 1 and getattr(c, provider).run == 1 |
-| [reply](../../tests/test_json_environment.py#L167-L179) | 0 | session, method, url | session.headers['x-apikey'] == MARK; kwargs['headers']['X-Api-Key'] == MARK |
+| [test_cfg12_cfg13_no_leaks](../../tests/test_json_environment.py#L137-L159) | 1 | workspace, monkeypatch, capsys | cli(['analyze', '--mode', 'ONLINE', '--plain']) == 1; send.call_count == 2 |
+| [test_cfg14_secret_in_json](../../tests/test_json_environment.py#L162-L169) | 1 | workspace, capsys | MARK not in str(error.value); cli(['analyze']) == 2 |
+| [test_cfg15_independent](../../tests/test_json_environment.py#L173-L199) | 4 | workspace, providers, monkeypatch | cli(['analyze', '--mode', 'ONLINE', '--plain']) == 0; len(r['incidents']) == 1 |
+| [test_cfg16_demo](../../tests/test_json_environment.py#L202-L215) | 1 | workspace | cli(['analyze', '--config', 'demo.json', '--plain']) == 0; len(read_json('output/demo/analysis.json')['incidents']) == 4 |
+| [test_cfg17_migration](../../tests/test_json_environment.py#L218-L234) | 1 | workspace | c.log == 'data/eve_training_v3.json' and (ROOT / c.log).exists(); (ROOT / 'data/eve_threat_intelligence_v3.json').exists() |
+| [test_cfg18_endpoints](../../tests/test_json_environment.py#L247-L265) | 5 | kind, value, path, monkeypatch | send.call_args.args == ('GET' if vt else 'POST', base + path); send.call_args.kwargs['verify'] and (not send.call_args.kwargs['allow_redirects']) |
+| [test_cfg19_cfg20_offline](../../tests/test_json_environment.py#L268-L279) | 1 | workspace, monkeypatch | cli(['analyze', '--plain']) == 0; r['mode'] == 'OFFLINE' and r['incidents'][0]['response']['dry_run'] |
+| [test_cfg18_single_request_profile](../../tests/test_json_environment.py#L283-L306) | 2 | workspace, monkeypatch, provider | c.mode == 'OFFLINE' and c.retries == 0 and c.synthetic; len(c.allowlist) == 1 and getattr(c, provider).run == 1 |
+| [reply](../../tests/test_json_environment.py#L177-L189) | 0 | session, method, url | session.headers['x-apikey'] == MARK; kwargs['headers']['X-Api-Key'] == MARK |
 
 
 <details><summary>Все варианты (40)</summary>
@@ -799,15 +799,15 @@ tests/test_reader.py::test_reject_json_constant_names_the_rejected_token
 | Функция | Узлов | Входы | Примеры условий или ожидаемых ошибок |
 | --- | --- | --- | --- |
 | [demo](../../tests/test_release.py#L26-L32) | 0 | tmp_path | См. тело и вызываемые проверки |
-| [test_cli_demo](../../tests/test_release.py#L35-L54) | 1 | demo, tmp_path | cli(['analyze', '--plain', '--config', str(p)]) == 0; r['synthetic'] and r['count'] == 4 |
-| [test_partial](../../tests/test_release.py#L57-L65) | 1 | demo, tmp_path | ApplicationPipeline(demo, {}).run()['errors'] == {'FileNotFoundError': 1}; r['count'] == 2 and r['errors'] == {'invalid': 1} |
-| [test_private](../../tests/test_release.py#L90-L94) | 12 | kind, value | not IOCPolicy(Settings(allowlist=[i.value], trusted_domains=['example.com'])).allowed(i) |
-| [test_idna_and_copy](../../tests/test_release.py#L97-L108) | 1 |  | SuricataLogAnalyzer._normalize_domain_name('faß.de') == canonical('domain', 'faß.de').value; x.get_events_by_type('dns').a[0] == [1] |
-| [test_hash](../../tests/test_release.py#L112-L119) | 3 | length, alg | VirusTotalNormalizer.normalize(i, data).successful is None; pytest.raises(ValueError) |
-| [test_errors](../../tests/test_release.py#L132-L143) | 5 | code, state, demo | r['status'] == state and 'private' not in str(r); m.limits['vt'].used == 1 |
-| [test_manager_cache_and_wrong_object](../../tests/test_release.py#L146-L159) | 1 | demo | m.lookup(i)['status'] == 'SUCCESS'; m.lookup(i)['origin'] == 'cache' |
-| [test_score](../../tests/test_release.py#L174-L179) | 7 | score, level | r.level == level and r.score == score; r.completeness == (0 if score is None else pytest.approx(3000 / 55)) |
-| [send](../../tests/test_release.py#L133-L134) | 0 |  | См. тело и вызываемые проверки |
+| [test_cli_demo](../../tests/test_release.py#L35-L55) | 1 | demo, tmp_path | cli(['analyze', '--plain', '--config', str(p)]) == 0; r['synthetic'] and r['count'] == 4 |
+| [test_partial](../../tests/test_release.py#L58-L66) | 1 | demo, tmp_path | ApplicationPipeline(demo, {}).run()['errors'] == {'FileNotFoundError': 1}; r['count'] == 2 and r['errors'] == {'invalid': 1} |
+| [test_private](../../tests/test_release.py#L91-L95) | 12 | kind, value | not IOCPolicy(Settings(allowlist=[i.value], trusted_domains=['example.com'])).allowed(i) |
+| [test_idna_and_copy](../../tests/test_release.py#L98-L109) | 1 |  | SuricataLogAnalyzer._normalize_domain_name('faß.de') == canonical('domain', 'faß.de').value; x.get_events_by_type('dns').a[0] == [1] |
+| [test_hash](../../tests/test_release.py#L113-L120) | 3 | length, alg | VirusTotalNormalizer.normalize(i, data).successful is None; pytest.raises(ValueError) |
+| [test_errors](../../tests/test_release.py#L133-L144) | 5 | code, state, demo | r['status'] == state and 'private' not in str(r); m.limits['vt'].used == 1 |
+| [test_manager_cache_and_wrong_object](../../tests/test_release.py#L147-L160) | 1 | demo | m.lookup(i)['status'] == 'SUCCESS'; m.lookup(i)['origin'] == 'cache' |
+| [test_score](../../tests/test_release.py#L175-L180) | 7 | score, level | r.level == level and r.score == score; r.completeness == (0 if score is None else pytest.approx(3000 / 55)) |
+| [send](../../tests/test_release.py#L134-L135) | 0 |  | См. тело и вызываемые проверки |
 
 
 <details><summary>Все варианты (31)</summary>
@@ -1572,3 +1572,9 @@ tests/test_presentation.py::test_color_and_theme
 ~~~
 
 </details>
+
+## Управление запусками
+
+[29 случаев](../../tests/test_runs.py) запускаются отдельно через `python -m pytest -q tests/test_runs.py`. Временные базы разделяют рабочее состояние и общий бюджет. Проверки охватывают одинаковое время начала, параллельные процессы и профили, смену интервалов квоты, аварийный выход дочернего процесса, прерывание, ошибку диска, снимки мониторинга и отсутствие новых событий. Проверки целостности изменяют только тестовые файлы. Сценарий сравнения использует подмену транспорта ONLINE, затем проверяет попадание в кеш.
+
+Для сравнения с контрольным выпуском используйте одинаковые входы и чистое состояние. Из анализа исключите только run, time, elapsed, observations.*.fetched и incidents[].risk.calculated. Сверяйте CSV и каждый файл charts по байтам. Базовый профиль даёт 4 события, 4 инцидента и 2 PNG. Расширенный даёт 15 событий, 6 инцидентов и 14 PNG.

@@ -4,9 +4,13 @@ participant P0 as main
 participant P1 as cli
 participant P2 as settings
 participant P3 as ApplicationPipeline
+participant R as RunManager
 P0->>P1: cli(argv)
 P1->>P2: read_json(path)
 P1->>P2: Settings.model_validate(raw)
 P2->>P1: Настройки
 P1->>P3: Создание с keys и env
-P1->>P3: run()
+P1->>R: Регистрация и снимок настроек
+P1->>P3: run(identifier)
+P3-->>P1: Результат
+P1->>R: publish и завершение
