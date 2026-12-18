@@ -5,16 +5,16 @@ import json
 import logging
 import os
 import sqlite3
+import sys
 from contextlib import nullcontext
 from logging.handlers import RotatingFileHandler
 
 from dotenv import dotenv_values
-from rich.console import Console
-from rich.table import Table
 
 from .commands import admin
 from .models import run_id, utc
 from .pipeline import ApplicationPipeline
+from .presentation import RISK, Diagnostics, Presentation, terminal
 from .reporting import export
 from .settings import Settings, local, read_json
 from .watch import monitor
@@ -34,7 +34,7 @@ class SafeFormatter(logging.Formatter):
         )
 
 
-def configure(c):
+def configure(c, diagnostics=None):
     out = local(c.output)
     out.mkdir(parents=True, exist_ok=True)
     log = logging.getLogger("monitor")
@@ -56,41 +56,20 @@ def configure(c):
     else:
         handler.close()
     if c.console:
-        stream = logging.StreamHandler()
-        stream.setLevel(logging.WARNING)
-        log.addHandler(stream)
+        log.addHandler(
+            diagnostics
+            or Diagnostics(Presentation(terminal(not c.color, stderr=True)), False)
+        )
     if not log.handlers:
         log.addHandler(logging.NullHandler())
 
 
-def display(r, console):
-    console.print("СИНТЕТИЧЕСКИЕ ДАННЫЕ" if r["synthetic"] else "Анализ EVE")
-    console.print(
-        "Событий",
-        r["count"],
-        "IOC",
-        len(r["indicators"]),
-        "инцидентов",
-        len(r["incidents"]),
-    )
-    console.print(r["detectors"], r["sources"], r["statistics"])
-    if r["errors"]:
-        console.print("Ошибки обработки", r["errors"])
-    table = Table("Инцидент", "Риск", "Балл", "Уверенность", "Полнота", "Действие")
-    for i in sorted(
-        r["incidents"], key=lambda x: x["risk"]["score"] or 0, reverse=True
-    )[:20]:
-        s = i["risk"]
-        table.add_row(
-            i["id"][:10],
-            s["level"],
-            str(round(s["score"], 2) if s["score"] is not None else "—"),
-            f"{s['confidence']:.1f}",
-            f"{s['completeness']:.1f}",
-            i["response"]["decision"]["recommendation"],
-            style={"HIGH": "yellow", "CRITICAL": "red"}.get(s["level"]),
-        )
-    console.print(table)
+class Parser(argparse.ArgumentParser):
+    """Исключаем повторный вывод недоверенных значений аргументов."""
+
+    def error(self, message):
+        self.print_usage(file=sys.stderr)
+        self.exit(2, "Ошибка аргументов. Проверьте параметры через --help.\n")
 
 
 API_KEYS = {"vt": "VT_API_KEY", "vulners": "VULNERS_API_KEY"}
@@ -112,7 +91,7 @@ def load_secrets() -> dict[str, str]:
 
 
 def cli(argv=None):
-    parser = argparse.ArgumentParser(description="Анализ Suricata EVE")
+    parser = Parser(prog="main.py", color=False, description="Анализ Suricata EVE")
     parser.add_argument(
         "command",
         choices=[
@@ -127,31 +106,54 @@ def cli(argv=None):
             "response",
             "status",
         ],
+        help="Команда анализа или управления",
     )
-    parser.add_argument("--config")
-    parser.add_argument("--log")
-    parser.add_argument("--output")
+    parser.add_argument("--config", help="Путь к настройкам JSON")
+    parser.add_argument("--log", help="Журнал Suricata EVE")
+    parser.add_argument("--output", help="Каталог результатов")
     parser.add_argument(
-        "--mode", choices=["OFFLINE", "CACHE_ONLY", "ONLINE", "REFRESH"]
+        "--mode",
+        help="Режим обогащения",
+        choices=["OFFLINE", "CACHE_ONLY", "ONLINE", "REFRESH"],
     )
     parser.add_argument("--threshold", type=int, help="Минимальная длина имени")
-    parser.add_argument("--plain", action="store_true")
-    parser.add_argument("--once", action="store_true")
-    parser.add_argument("--extended", action="store_true")
-    parser.add_argument("--id")
-    parser.add_argument("--set-status")
-    parser.add_argument("--backup")
-    parser.add_argument("--purge", action="store_true")
-    parser.add_argument("--execute", action="store_true")
-    parser.add_argument("--target")
-    parser.add_argument("--action", choices=["block", "undo"], default="block")
-    parser.add_argument("--port", type=int)
+    parser.add_argument(
+        "--plain", help="Статический вывод без цвета и анимации", action="store_true"
+    )
+    parser.add_argument("--once", help="Один цикл мониторинга", action="store_true")
+    parser.add_argument(
+        "--extended", help="Все графики и дополнительные отчёты", action="store_true"
+    )
+    parser.add_argument("--id", help="Полный идентификатор инцидента")
+    parser.add_argument("--set-status", help="Новый статус инцидента")
+    parser.add_argument("--backup", help="Новый путь для резервной копии SQLite")
+    parser.add_argument(
+        "--purge",
+        help="Удалить истёкшие записи кеша или снимки запусков",
+        action="store_true",
+    )
+    parser.add_argument(
+        "--execute",
+        help="Запросить выполнение вместо предварительного просмотра",
+        action="store_true",
+    )
+    parser.add_argument("--target", help="Удалённый IP для правила")
+    parser.add_argument(
+        "--action",
+        help="Добавить или отменить правило",
+        choices=["block", "undo"],
+        default="block",
+    )
+    parser.add_argument("--port", help="Локальный порт TCP", type=int)
     args = parser.parse_args(argv)
+    console = terminal(args.plain)
+    view = Presentation(console)
     try:
         path = args.config or (
             "config.json" if local("config.json").exists() else "config.example.json"
         )
-        raw = read_json(path)
+        with view.busy("Загрузка конфигурации"):
+            raw = read_json(path)
         if not isinstance(raw, dict):
             raise TypeError("Ожидается объект JSON")
         for k in ("log", "output", "mode"):
@@ -170,21 +172,27 @@ def cli(argv=None):
         if args.extended:
             raw["extended"] = True
         c = Settings.model_validate(raw)
+        plain = args.plain or not c.color
+        console = terminal(plain)
         if args.command == "config":
-            print("Конфигурация корректна")
+            Presentation(console).section("Конфигурация корректна")
             return 0
         env = load_secrets()
+        view = Presentation(console, env.values())
         keys = {provider: env.get(name) for provider, name in API_KEYS.items()}
         if args.command == "doctor":
-            for provider, name in API_KEYS.items():
-                print(
-                    name, "задан" if keys[provider] else "отсутствует или некорректен"
-                )
-            for name in ("TELEGRAM_TOKEN", "TELEGRAM_CHAT", "WEBHOOK_URL"):
-                print(name, "задан" if name in env else "отсутствует")
-            print("Журнал доступен" if local(c.log).is_file() else "Журнал отсутствует")
-            return int(not local(c.log).is_file())
-        configure(c)
+            available = local(c.log).is_file()
+            view.doctor(
+                (*API_KEYS.values(), "TELEGRAM_TOKEN", "TELEGRAM_CHAT", "WEBHOOK_URL"),
+                env,
+                available,
+            )
+            return int(not available)
+        watch = args.command == "monitor"
+        diagnostics = Diagnostics(
+            Presentation(terminal(plain, stderr=True), env.values()), watch
+        )
+        configure(c, diagnostics)
         if args.command in ("analyze", "monitor") and c.mode in ("ONLINE", "REFRESH"):
             for provider, name in API_KEYS.items():
                 if getattr(c, provider).enabled and not keys[provider]:
@@ -193,27 +201,30 @@ def cli(argv=None):
                         name,
                         provider,
                     )
-        console = Console(
-            no_color=args.plain or not c.color,
-            force_terminal=False if args.plain else None,
-        )
-        app = ApplicationPipeline(c, keys, env=env)
-        if args.command == "monitor":
-            result = monitor(app, args.once)
-            if result:
-                display(result, console)
+        if args.command not in ("analyze", "monitor"):
+            return admin(args, c, view)
+        app = ApplicationPipeline(c, keys, env=env, stage=view.stage)
+        if c.console:
+            view.header(c, watch)
+        if watch:
+
+            def completed(result):
+                if c.console:
+                    view.summary(result)
+                    view.reports(c.output)
+
+            result = monitor(app, args.once, on_result=completed)
+            if args.once and result is None and c.console:
+                console.print("Новых завершённых записей нет.")
             return int(bool(result and result["errors"]))
-        if args.command != "analyze":
-            return admin(args, c, console)
-        with (
-            console.status("Обработка EVE")
-            if not args.plain and console.is_terminal
-            else nullcontext()
-        ):
+        with view.busy("Чтение журнала") if c.console else nullcontext():
             result = app.run()
+        if c.console:
+            view.summary(result)
+        with view.busy("Формирование отчётов") if c.console else nullcontext():
             export(result, c)
         if c.console:
-            display(result, console)
+            view.reports(c.output)
         return int(bool(result["errors"]))
     except (
         ValueError,
@@ -224,8 +235,11 @@ def cli(argv=None):
         KeyError,
         RecursionError,
     ) as exc:
-        print(
-            "Не удалось выполнить операцию. Проверьте конфигурацию, данные и права.",
-            type(exc).__name__,
+        console.print(
+            view.text(
+                "Не удалось выполнить операцию. Проверьте конфигурацию, данные и права. "
+                + type(exc).__name__,
+                RISK["CRITICAL"],
+            )
         )
         return 2

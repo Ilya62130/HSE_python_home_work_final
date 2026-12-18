@@ -31,7 +31,8 @@ def connect(c):
 
 
 class ApplicationPipeline:
-    def __init__(self, c, keys, lookup=vt_lookup, env=None):
+    def __init__(self, c, keys, lookup=vt_lookup, env=None, *, stage=None):
+        self.stage = stage or (lambda title: None)
         self.env = env or {}
         self.usage = {}
         self.disabled = {}
@@ -50,6 +51,7 @@ class ApplicationPipeline:
         logging.getLogger("monitor").info("Начало %s", run)
         try:
             source, rows = batch if batch is not None else read_batch(c)
+            self.stage("Нормализация EVE")
             df = normalize(c, source, rows, errors)
         except (OSError, ValueError) as exc:
             source = ""
@@ -60,6 +62,7 @@ class ApplicationPipeline:
             window = pd.concat(
                 [normalize(c, source, context, Counter()), df], ignore_index=True
             )
+        self.stage("Обнаружение угроз")
         signals, ev, counts = analyze(window, c, assets)
         if context:
             fresh = set(df["_id"]) if not df.empty else set()
@@ -67,8 +70,10 @@ class ApplicationPipeline:
             keep = fresh | {k for s in signals for k in s.evidence}
             ev = {k: v for k, v in ev.items() if k in keep}
             counts = dict.fromkeys(counts, 0) | dict(Counter(s.rule for s in signals))
+        self.stage("Извлечение IOC")
         index, items = candidates(signals, ev, c)
         with closing(connect(c)) as db:
+            self.stage("Threat Intelligence")
             ti = ThreatIntelligenceManager(c, db, self.keys, self.lookup)
             if batch is not None:
                 for name, limit in ti.limits.items():
@@ -81,6 +86,7 @@ class ApplicationPipeline:
             self.usage = {name: limit.used for name, limit in ti.limits.items()}
             repo = IncidentRepository(db, c)
             repo.source = source if batch is None else None
+            self.stage("Корреляция, оценка риска и реагирование")
             cases = CorrelationEngine(c, assets, repo.previous).correlate(
                 signals, ev, obs
             )
@@ -147,6 +153,7 @@ class ApplicationPipeline:
                 "errors": dict(errors),
                 "elapsed": time.perf_counter() - start,
             }
+            self.stage("Сохранение инцидентов и проверка каналов доставки")
             repo.save(result)
             notifier = Notifier(db, c, self.env)
             if not result["synthetic"]:
