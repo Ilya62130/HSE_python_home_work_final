@@ -1,5 +1,11 @@
 classDiagram
 direction LR
+class RunManager
+class RunError
+class RunOptions
+Strict <|-- RunOptions
+Settings *-- RunOptions
+RunManager --> Settings
 class VirusTotalConfiguration
 class LogColumnName
 class EventType

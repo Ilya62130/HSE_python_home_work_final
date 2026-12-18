@@ -24,6 +24,11 @@ class Visualization
 Visualization : +theme
 Visualization : +dpi
 Visualization : +language
+class RunOptions
+RunOptions : +directory
+RunOptions : +max_saved_runs
+Strict <|-- RunOptions
+Settings *-- RunOptions
 class Settings
 Settings : +overlap
 Settings : +batch

@@ -2,7 +2,7 @@
 
 [Техническая документация](README.md) · SuricataLogAnalyzer 2.0.0
 
-Справочник охватывает 48 функций верхнего уровня и 9 вложенных функций приложения, а также две функции верхнего уровня и одну вложенную функцию в [сценарии измерения производительности](../../scripts/benchmark.py). Обозначения соответствуют [справочнику классов](CLASS_REFERENCE.md). Локальные функции перечислены под своим модулем.
+Справочник охватывает 78 функций верхнего уровня и 12 вложенных функций приложения, а также две функции верхнего уровня и одну вложенную функцию в [сценарии измерения производительности](../../scripts/benchmark.py). Обозначения соответствуют [справочнику классов](CLASS_REFERENCE.md). Локальные функции перечислены под своим модулем.
 
 ## [main.py](../../main.py)
 
@@ -32,7 +32,7 @@ def configure(c, diagnostics=None): ...
 
 Операции с состоянием или данными — `h.close, handler.close, log.setLevel, out.mkdir`.
 
-Места вызова по имени — [cli.cli](../../monitor/cli.py#L93-L245).
+Места вызова по имени — [cli.cli](../../monitor/cli.py#L93-L285).
 
 #### [load_secrets](../../monitor/cli.py#L78-L90) · публичный
 
@@ -45,9 +45,9 @@ def load_secrets() -> dict[str, str]: ...
 
 Результат — `result`. Явный raise — нет.
 
-Места вызова по имени — [cli.cli](../../monitor/cli.py#L93-L245).
+Места вызова по имени — [cli.cli](../../monitor/cli.py#L93-L285).
 
-#### [cli](../../monitor/cli.py#L93-L245) · публичный
+#### [cli](../../monitor/cli.py#L93-L285) · публичный
 
 Разбирает параметры и возвращает код
 
@@ -74,7 +74,7 @@ def cli(argv=None): ...
 
 ## [monitor/commands.py](../../monitor/commands.py)
 
-#### [admin](../../monitor/commands.py#L14-L85) · публичный
+#### [admin](../../monitor/commands.py#L16-L125) · публичный
 
 Обслуживает команды SQLite и ручной ответ
 
@@ -87,7 +87,7 @@ def admin(args, c, view: Presentation) -> int: ...
 
 Операции с состоянием или данными — `view.fields, db.execute, repo.backup`.
 
-Места вызова по имени — [cli.cli](../../monitor/cli.py#L93-L245).
+Места вызова по имени — [cli.cli](../../monitor/cli.py#L93-L285).
 
 Локальная функция [root](../../monitor/correlation.py#L21-L25) — `x`.
 
@@ -128,7 +128,7 @@ def read_batch(c): ...
 
 Операции с состоянием или данными — `h.update, path.open, rows.append`.
 
-Места вызова по имени — [pipeline.run](../../monitor/pipeline.py#L44-L174).
+Места вызова по имени — [pipeline.run](../../monitor/pipeline.py#L44-L176).
 
 #### [normalize](../../monitor/events.py#L80-L176) · публичный
 
@@ -143,7 +143,7 @@ def normalize(c, source, rows, errors): ...
 
 Операции с состоянием или данными — `columns.update, event['event_type'].replace, events.append`.
 
-Места вызова по имени — [events.normalize](../../monitor/events.py#L80-L176), [events.batch](../../monitor/events.py#L162-L172), [intelligence.lookup](../../monitor/intelligence.py#L205-L314), [intelligence.decode](../../monitor/intelligence.py#L219-L226).
+Места вызова по имени — [events.normalize](../../monitor/events.py#L80-L176), [events.batch](../../monitor/events.py#L162-L172), [intelligence.lookup](../../monitor/intelligence.py#L250-L359), [intelligence.decode](../../monitor/intelligence.py#L264-L271).
 
 #### [match_group](../../monitor/events.py#L179-L205) · публичный
 
@@ -171,7 +171,7 @@ def analyze(df, c, assets): ...
 
 Операции с состоянием или данными — `context.setdefault((fid, *sorted((src, dst))), []).append, signals.append`.
 
-Места вызова по имени — [events.analyze](../../monitor/events.py#L208-L315), [pipeline.run](../../monitor/pipeline.py#L44-L174).
+Места вызова по имени — [events.analyze](../../monitor/events.py#L208-L315), [pipeline.run](../../monitor/pipeline.py#L44-L176).
 
 #### [candidates](../../monitor/events.py#L318-L366) · публичный
 
@@ -186,7 +186,7 @@ def candidates(signals, evidence, c): ...
 
 Операции с состоянием или данными — `r.replace, rec['rules'].update`.
 
-Места вызова по имени — [pipeline.run](../../monitor/pipeline.py#L44-L174).
+Места вызова по имени — [pipeline.run](../../monitor/pipeline.py#L44-L176).
 
 Локальная функция [batch](../../monitor/events.py#L162-L172) — `items`.
 
@@ -222,7 +222,7 @@ def manual(
 
 Операции с состоянием или данными — `db.execute`.
 
-Места вызова по имени — [commands.admin](../../monitor/commands.py#L14-L85).
+Места вызова по имени — [commands.admin](../../monitor/commands.py#L16-L125).
 
 ## [monitor/indicators.py](../../monitor/indicators.py)
 
@@ -243,7 +243,7 @@ def canonical(kind: str, value: str, role: str = "") -> Indicator: ...
 
 ## [monitor/intelligence.py](../../monitor/intelligence.py)
 
-#### [bounded](../../monitor/intelligence.py#L30-L64) · публичный
+#### [bounded](../../monitor/intelligence.py#L34-L68) · публичный
 
 Ограничивает чтение HTTP и декодирует JSON
 
@@ -256,9 +256,9 @@ def bounded(session, method, url, c, deadline, **kwargs): ...
 
 Операции с состоянием или данными — `session.request`.
 
-Места вызова по имени — [intelligence._request](../../monitor/intelligence.py#L79-L81), [vulners.lookup](../../monitor/vulners.py#L18-L40).
+Места вызова по имени — [intelligence._request](../../monitor/intelligence.py#L83-L85), [vulners.lookup](../../monitor/vulners.py#L18-L40).
 
-#### [vt_lookup](../../monitor/intelligence.py#L84-L90) · публичный
+#### [vt_lookup](../../monitor/intelligence.py#L88-L94) · публичный
 
 Выбирает метод ReportClient
 
@@ -269,11 +269,11 @@ def vt_lookup(i, c, key, end): ...
 
 Результат — отчёт из выбранного метода клиента либо `None`. Явный raise — нет.
 
-Локальная функция [result](../../monitor/intelligence.py#L210-L213) — `status, data=None, origin='local'`.
+Локальная функция [result](../../monitor/intelligence.py#L255-L258) — `status, data=None, origin='local'`.
 
-Локальная функция [decode](../../monitor/intelligence.py#L219-L226) — `payload, origin`.
+Локальная функция [decode](../../monitor/intelligence.py#L264-L271) — `payload, origin`.
 
-Локальная функция [fallback](../../monitor/intelligence.py#L238-L245) — `status`.
+Локальная функция [fallback](../../monitor/intelligence.py#L283-L290) — `status`.
 
 ## [monitor/models.py](../../monitor/models.py)
 
@@ -288,7 +288,7 @@ def utc() -> str: ...
 
 Результат — `datetime.now(UTC).isoformat()`. Явный raise — нет.
 
-Места вызова по имени — [cli.format](../../monitor/cli.py#L24-L34), [firewall.manual](../../monitor/firewall.py#L55-L128), [intelligence.lookup](../../monitor/intelligence.py#L205-L314), [intelligence.result](../../monitor/intelligence.py#L210-L213).
+Места вызова по имени — [cli.format](../../monitor/cli.py#L24-L34), [firewall.manual](../../monitor/firewall.py#L55-L128), [intelligence.lookup](../../monitor/intelligence.py#L250-L359), [intelligence.result](../../monitor/intelligence.py#L255-L258).
 
 #### [digest](../../monitor/models.py#L18-L21) · публичный
 
@@ -335,7 +335,7 @@ def connect(c): ...
 
 Операции с состоянием или данными — `db.execute, p.parent.mkdir`.
 
-Места вызова по имени — [commands.admin](../../monitor/commands.py#L14-L85), [pipeline.connect](../../monitor/pipeline.py#L25-L30), [pipeline.run](../../monitor/pipeline.py#L44-L174), [store.backup](../../monitor/store.py#L145-L150).
+Места вызова по имени — [commands.admin](../../monitor/commands.py#L16-L125), [pipeline.connect](../../monitor/pipeline.py#L25-L30), [pipeline.run](../../monitor/pipeline.py#L44-L176), [store.backup](../../monitor/store.py#L145-L150).
 
 ## [monitor/reporting.py](../../monitor/reporting.py)
 
@@ -406,7 +406,7 @@ def export(r, c): ...
 
 Операции с состоянием или данными — `(p / 'SHA256SUMS').write_text, (p / 'analysis.json').write_text, (p / 'incidents.csv').open, f.replace, out.mkdir`.
 
-Места вызова по имени — [cli.cli](../../monitor/cli.py#L93-L245), [commands.admin](../../monitor/commands.py#L14-L85).
+Места вызова по имени — [cli.cli](../../monitor/cli.py#L93-L285), [commands.admin](../../monitor/commands.py#L16-L125).
 
 #### [documents](../../monitor/reporting.py#L167-L261) · публичный
 
@@ -440,7 +440,7 @@ def weighted(parts, weights): ...
 
 ## [monitor/settings.py](../../monitor/settings.py)
 
-#### [local](../../monitor/settings.py#L284-L292) · публичный
+#### [local](../../monitor/settings.py#L290-L298) · публичный
 
 Отклоняет небезопасные пути
 
@@ -451,9 +451,9 @@ def local(path: str | Path) -> Path: ...
 
 Результат — `p`. Явный raise — ValueError.
 
-Места вызова по имени — [cli.configure](../../monitor/cli.py#L37-L64), [cli.load_secrets](../../monitor/cli.py#L78-L90), [cli.cli](../../monitor/cli.py#L93-L245), [correlation.correlate](../../monitor/correlation.py#L53-L244).
+Места вызова по имени — [cli.configure](../../monitor/cli.py#L37-L64), [cli.load_secrets](../../monitor/cli.py#L78-L90), [cli.cli](../../monitor/cli.py#L93-L285), [correlation.correlate](../../monitor/correlation.py#L53-L244).
 
-#### [read_json](../../monitor/settings.py#L295-L299) · публичный
+#### [read_json](../../monitor/settings.py#L301-L305) · публичный
 
 Читает ограниченный JSON
 
@@ -464,9 +464,9 @@ def read_json(path): ...
 
 Результат — `json.loads(p.read_text(encoding='utf-8-sig'))`. Явный raise — ValueError.
 
-Места вызова по имени — [cli.cli](../../monitor/cli.py#L93-L245), [intelligence.__init__](../../monitor/intelligence.py#L190-L203), [settings.inventory](../../monitor/settings.py#L302-L308).
+Места вызова по имени — [cli.cli](../../monitor/cli.py#L93-L285), [intelligence.__init__](../../monitor/intelligence.py#L233-L248), [settings.inventory](../../monitor/settings.py#L308-L314).
 
-#### [inventory](../../monitor/settings.py#L302-L308) · публичный
+#### [inventory](../../monitor/settings.py#L308-L314) · публичный
 
 Строит индекс активов по IP
 
@@ -477,7 +477,7 @@ def inventory(c): ...
 
 Результат — `{str(ip_address(a.ip)): a for a in map(Asset.model_validate, read_json(c.inventory) if c.inventory else [])}`. Явный raise — нет.
 
-Места вызова по имени — [firewall.manual](../../monitor/firewall.py#L55-L128), [pipeline.run](../../monitor/pipeline.py#L44-L174).
+Места вызова по имени — [firewall.manual](../../monitor/firewall.py#L55-L128), [pipeline.run](../../monitor/pipeline.py#L44-L176).
 
 ## [monitor/visualization.py](../../monitor/visualization.py)
 
@@ -645,37 +645,37 @@ def anchor(f, pos): ...
 
 Результат — `sha256(f.read(min(pos, 256))).hexdigest()`. Явный raise — нет.
 
-Места вызова по имени — [watch.tick](../../monitor/watch.py#L20-L85).
+Места вызова по имени — [watch.tick](../../monitor/watch.py#L20-L87).
 
-#### [tick](../../monitor/watch.py#L20-L85) · публичный
+#### [tick](../../monitor/watch.py#L20-L87) · публичный
 
 Обрабатывает порцию и фиксирует позицию
 
 
 ~~~python
-def tick(app, writer=export): ...
+def tick(app, writer=export, *, interval=None): ...
 ~~~
 
 Результат — `result` / `None`. Явный raise — ValueError.
 
 Операции с состоянием или данными — `app.run, context.append, db.execute, path.open, rows.append`.
 
-Места вызова по имени — [watch.monitor](../../monitor/watch.py#L88-L104).
+Места вызова по имени — [watch.monitor](../../monitor/watch.py#L90-L114).
 
-#### [monitor](../../monitor/watch.py#L88-L104) · публичный
+#### [monitor](../../monitor/watch.py#L90-L114) · публичный
 
 Опрашивает файл до остановки. on_result получает готовый снимок после сохранения позиции.
 
 
 ~~~python
-def monitor(app, once=False, *, on_result=None): ...
+def monitor(app, once=False, *, on_result=None, session=None): ...
 ~~~
 
 Результат — `None` / `result`. Явный raise — нет.
 
 Операции с состоянием или данными — `time.sleep`.
 
-Места вызова по имени — [cli.cli](../../monitor/cli.py#L93-L245).
+Места вызова по имени — [cli.cli](../../monitor/cli.py#L93-L285).
 
 ## [scripts/benchmark.py](../../scripts/benchmark.py)
 
@@ -704,3 +704,12 @@ def measure(n, core): ...
 Операции с состоянием или данными — `ApplicationPipeline(c, {}).run, costs.append, src.open, target.open`.
 
 Локальная функция [timed](../../scripts/benchmark.py#L50-L53) — `store, r`.
+
+## Управление запусками
+
+|Модуль|Функции|
+|---|---|
+|[runs](../../monitor/runs.py)|snapshot отбирает настройки, metrics извлекает счётчики, render изолирует экспорт. lease и activity используют блокировку ОС. atomic и write_json заменяют файл в одном каталоге. files, checksum, manifest, seal и verify защищают комплект|
+|[runs](../../monitor/runs.py)|initialize и save регистрируют сессию. records объединяет каталог со старыми снимками, select_runs фильтрует, resolve проверяет префикс, load_results читает снимки, reexport создаёт производные документы|
+|[comparison](../../monitor/comparison.py)|summarize группирует по ID, flatten разворачивает метрики, compare вычисляет разности и изменения, export_comparison создаёт JSON и CSV|
+|[retention](../../monitor/retention.py)|candidates отбирает проверенные комплекты, remove требует полный ID|

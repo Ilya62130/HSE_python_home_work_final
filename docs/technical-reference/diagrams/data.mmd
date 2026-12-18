@@ -9,5 +9,8 @@ flowchart LR
  C --> H
  H -->|Incident| I["AnalysisResult"]
  I --> G
- I --> J["export"]
+ I --> R["RunManager"]
+ R --> G
+ R --> J["export"]
+ R --> S["run.json и SHA256SUMS"]
  J --> K["Документы и PNG"]

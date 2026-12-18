@@ -17,7 +17,7 @@ def anchor(f, pos):
     return sha256(f.read(min(pos, 256))).hexdigest()
 
 
-def tick(app, writer=export):
+def tick(app, writer=export, *, interval=None):
     c = app.c
     path = local(c.log)
     key = c.sensor + ":" + str(path.absolute())
@@ -75,6 +75,8 @@ def tick(app, writer=export):
             if not rows:
                 return None
             checksum = anchor(f, pos)
+        if interval:
+            interval(generation, rows[0][0], pos)
         result = app.run((generation, rows), context)
         writer(result, c)
         with db:
@@ -85,15 +87,21 @@ def tick(app, writer=export):
         return result
 
 
-def monitor(app, once=False, *, on_result=None):
+def monitor(app, once=False, *, on_result=None, session=None):
     try:
         while True:
             try:
-                result = tick(app)
+                result = (
+                    tick(app)
+                    if session is None
+                    else tick(app, session.publish, interval=session.interval)
+                )
             except FileNotFoundError:
-                if once:
+                if once or (session and session.active):
                     raise
                 result = None
+            if session:
+                session.active = False
             if result and on_result is not None:
                 on_result(result)
             if once:
@@ -101,4 +109,6 @@ def monitor(app, once=False, *, on_result=None):
             if not result:
                 time.sleep(app.c.poll)
     except KeyboardInterrupt:
+        if session and session.active:
+            raise
         return None

@@ -1,4 +1,5 @@
 {
+  "runs": {"directory": "runs", "max_saved_runs": 100},
   "visualization": {
     "theme": "dark",
     "dpi": 300,

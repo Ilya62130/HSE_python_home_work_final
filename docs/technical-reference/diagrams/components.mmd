@@ -19,7 +19,13 @@ flowchart TD
  ApplicationPipeline --> Notifier
  admin --> IncidentRepository
  admin --> manual
- admin --> export
- cli --> export
- watch --> export
+ admin --> comparison
+ admin --> retention
+ admin --> reexport
+ reexport --> export
+ cli --> RunManager
+ watch --> RunManager
+ RunManager --> export
+ RunManager --> run_catalog
+ comparison --> run_catalog
  export --> save_chart

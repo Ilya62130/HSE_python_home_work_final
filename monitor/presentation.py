@@ -395,6 +395,115 @@ class Presentation:
                 "Полный список доступен в SQLite и после экспорта в отчётах."
             )
 
+    def comparison(self, data: DictRow) -> None:
+        self.fields("Сравнение", list(zip(("A", "B"), data["runs"], strict=True)))
+        if data["warnings"]:
+            self.fields(
+                "Различия и ограничения", [("Проверить", k) for k in data["warnings"]]
+            )
+        table = Table("Метрика", "A", "B", "B − A", expand=True)
+        for key, row in data["metrics"].items():
+            table.add_row(
+                self.text(key),
+                *(self.text(metric(v, 4) if isinstance(v, float) else v) for v in row),
+            )
+        self.console.print(table)
+
+        def describe(items: list[DictRow], field: str) -> str:
+            return ", ".join(
+                self.clean(
+                    v[field]["recommendation"] if field == "decision" else v[field]
+                )
+                for v in items
+            )
+
+        self.section("Инциденты · отсутствие не доказывает устранение угрозы")
+        for item in data["incidents"]:
+            self.console.print(self.text(item["id"]), self.text(item["status"]))
+            if item["status"] != "Изменён":
+                continue
+            for key in item["fields"]:
+                if key in ("evidence", "factors"):
+                    self.console.print(
+                        "  Изменены свидетельства"
+                        if key == "evidence"
+                        else "  Изменены факторы риска"
+                    )
+                    continue
+                self.console.print(
+                    self.text(key),
+                    self.text(describe(item["before"], key)),
+                    "→",
+                    self.text(describe(item["after"], key)),
+                )
+
+    def record(self, m: DictRow, check: str | None = None) -> None:
+        risk = m.get("risk_distribution")
+        self.fields(
+            "Запуск " + m["run_id"],
+            [
+                ("Начало UTC", m["started_at"]),
+                ("Режим", m["mode"]),
+                ("Состояние", m.get("activity", m["status"])),
+                ("Журнал", m["input_file"]),
+                ("События", m.get("event_count")),
+                ("Инциденты", m.get("incident_count")),
+                (
+                    "HIGH / CRITICAL",
+                    f"{risk.get('HIGH', 0)} / {risk.get('CRITICAL', 0)}"
+                    if risk is not None
+                    else None,
+                ),
+                ("Всего, с", metric(m.get("duration_seconds"), 3)),
+                ("Каталог", m["directory"]),
+            ],
+        )
+        if check:
+            self.fields(
+                "Метаданные",
+                [
+                    ("Целостность", check),
+                    *(
+                        (key, value)
+                        for key, value in m.items()
+                        if not key.startswith("_")
+                        and not isinstance(value, (list, dict))
+                    ),
+                ],
+            )
+            for key, group in m.items():
+                if isinstance(group, dict):
+                    self.fields(
+                        key,
+                        (
+                            (f"{k} · {sub}", n)
+                            for k, v in group.items()
+                            for sub, n in (
+                                v.items() if isinstance(v, dict) else [("число", v)]
+                            )
+                        ),
+                    )
+            self.section("Артефакты")
+            for name in m.get("artifacts", []):
+                self.console.print(self.text(name))
+            for batch in m.get("snapshots", []):
+                self.fields("Пакет", batch.items())
+
+    def finished(self, m: DictRow) -> None:
+        self.fields(
+            "Итог запуска",
+            [
+                ("Состояние", m["status"]),
+                ("Анализ, с", metric(m["analysis_duration_seconds"], 3)),
+                ("Экспорт, с", metric(m["export_duration_seconds"], 3)),
+                ("Всего, с", metric(m["duration_seconds"], 3)),
+                ("Файлов с манифестом", len(m["artifacts"]) + 1),
+                ("Всего PNG", sum(f.endswith(".png") for f in m["artifacts"])),
+                ("Каталог", m["directory"]),
+                ("SHA256SUMS", "Создан"),
+            ],
+        )
+
     def reports(self, output: str) -> None:
         directory = local(output)
         manifest = directory / "SHA256SUMS"
@@ -403,7 +512,7 @@ class Presentation:
                 name
                 for line in manifest.read_text(encoding="ascii").splitlines()
                 if (name := line.partition("  ")[2])
-                and Path(name).name == name
+                and (not Path(name).is_absolute() and ".." not in Path(name).parts)
                 and (directory / name).is_file()
             ]
         except OSError, UnicodeError:
@@ -415,7 +524,7 @@ class Presentation:
         main = [
             name
             for name in files
-            if name not in png or name in ("events.png", "risk.png")
+            if name not in png or Path(name).name in ("events.png", "risk.png")
         ]
         self.fields(
             "Отчёты",

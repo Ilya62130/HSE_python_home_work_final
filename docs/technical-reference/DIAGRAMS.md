@@ -10,21 +10,21 @@
 | 1 | C4 · Контекст | [Mermaid](diagrams/context.mmd) |
 | 2 | C4 · Контейнеры | [Mermaid](diagrams/containers.mmd) |
 | 3 | Компоненты приложения | [Mermaid](diagrams/components.mmd) |
-| 4 | UML · все 52 класса | [Mermaid](diagrams/all-classes.mmd) |
+| 4 | UML · все 55 классов | [Mermaid](diagrams/all-classes.mmd) |
 | 5 | UML · Настройки и вход | [Mermaid](diagrams/uml-settings.mmd) |
 | 6 | UML · Чтение и анализ EVE | [Mermaid](diagrams/uml-eve.mmd) |
 | 7 | UML · Модели инцидента | [Mermaid](diagrams/uml-models.mmd) |
 | 8 | UML · Политика и управление TI | [Mermaid](diagrams/uml-ti.mmd) |
 | 9 | UML · Адаптеры провайдеров | [Mermaid](diagrams/uml-providers.mmd) |
 | 10 | UML · Корреляция и реакция | [Mermaid](diagrams/uml-cases.mmd) |
-| 11 | Последовательность · Запуск analyze | [Mermaid](diagrams/seq-start.mmd) · [SVG](diagrams/seq-start.svg) · [PNG](diagrams/seq-start.png) |
+| 11 | Последовательность · Запуск analyze | [Mermaid](diagrams/seq-start.mmd) · предыдущая схема [SVG](diagrams/seq-start.svg) · [PNG](diagrams/seq-start.png) |
 | 12 | Последовательность · Пакетный анализ | [Mermaid](diagrams/seq-batch.mmd) · [SVG](diagrams/seq-batch.svg) · [PNG](diagrams/seq-batch.png) |
-| 13 | Последовательность · Непрерывное чтение | [Mermaid](diagrams/seq-watch.mmd) · [SVG](diagrams/seq-watch.svg) · [PNG](diagrams/seq-watch.png) |
+| 13 | Последовательность · Непрерывное чтение | [Mermaid](diagrams/seq-watch.mmd) · предыдущая схема [SVG](diagrams/seq-watch.svg) · [PNG](diagrams/seq-watch.png) |
 | 14 | Последовательность · VirusTotal при разрешённой отправке | [Mermaid](diagrams/seq-vt.mmd) · [SVG](diagrams/seq-vt.svg) · [PNG](diagrams/seq-vt.png) |
 | 15 | Последовательность · Vulners при разрешённой отправке | [Mermaid](diagrams/seq-vulners.mmd) · [SVG](diagrams/seq-vulners.svg) · [PNG](diagrams/seq-vulners.png) |
 | 16 | Последовательность · Корреляция группы | [Mermaid](diagrams/seq-correlation.mmd) · [SVG](diagrams/seq-correlation.svg) · [PNG](diagrams/seq-correlation.png) |
 | 17 | Последовательность · Решение и доставка | [Mermaid](diagrams/seq-response.mmd) · [SVG](diagrams/seq-response.svg) · [PNG](diagrams/seq-response.png) |
-| 18 | Последовательность · Экспорт расширенного отчёта | [Mermaid](diagrams/seq-reports.mmd) · [SVG](diagrams/seq-reports.svg) · [PNG](diagrams/seq-reports.png) |
+| 18 | Последовательность · Экспорт расширенного отчёта | [Mermaid](diagrams/seq-reports.mmd) · предыдущая схема [SVG](diagrams/seq-reports.svg) · [PNG](diagrams/seq-reports.png) |
 | 19 | Действия при analyze | [Mermaid](diagrams/activity.mmd) |
 | 20 | Потоки данных | [Mermaid](diagrams/data.mmd) |
 | 21 | ER · таблицы SQLite | [Mermaid](diagrams/er.mmd) |
@@ -63,7 +63,8 @@ flowchart LR
  cli["Приложение Python · CLI"]
  db[("SQLite · состояние")]
  files["Файлы EVE, JSON и .env"]
- reports["Отчёты и monitor.log"]
+ reports["runs, exports, comparisons и monitor.log"]
+ cli --> quotas[("Общие квоты пользователя")]
  files --> cli
  cli <-->|sqlite3| db
  cli --> reports
@@ -101,14 +102,20 @@ flowchart TD
  ApplicationPipeline --> Notifier
  admin --> IncidentRepository
  admin --> manual
- admin --> export
- cli --> export
- watch --> export
+ admin --> comparison
+ admin --> retention
+ admin --> reexport
+ reexport --> export
+ cli --> RunManager
+ watch --> RunManager
+ RunManager --> export
+ RunManager --> run_catalog
+ comparison --> run_catalog
  export --> save_chart
 ~~~
 
 
-## UML · все 52 класса
+## UML · все 55 классов
 
 [monitor/models.py](../../monitor/models.py), [monitor/pipeline.py](../../monitor/pipeline.py), [monitor/settings.py](../../monitor/settings.py), [monitor/intelligence.py](../../monitor/intelligence.py)
 
@@ -117,6 +124,12 @@ flowchart TD
 ~~~mermaid
 classDiagram
 direction LR
+class RunManager
+class RunError
+class RunOptions
+Strict <|-- RunOptions
+Settings *-- RunOptions
+RunManager --> Settings
 class VirusTotalConfiguration
 class LogColumnName
 class EventType
@@ -258,6 +271,11 @@ class Visualization
 Visualization : +theme
 Visualization : +dpi
 Visualization : +language
+class RunOptions
+RunOptions : +directory
+RunOptions : +max_saved_runs
+Strict <|-- RunOptions
+Settings *-- RunOptions
 class Settings
 Settings : +overlap
 Settings : +batch
@@ -614,12 +632,16 @@ participant P0 as main
 participant P1 as cli
 participant P2 as settings
 participant P3 as ApplicationPipeline
+participant R as RunManager
 P0->>P1: cli(argv)
 P1->>P2: read_json(path)
 P1->>P2: Settings.model_validate(raw)
 P2->>P1: Настройки
 P1->>P3: Создание с keys и env
-P1->>P3: run()
+P1->>R: Регистрация и снимок настроек
+P1->>P3: run(identifier)
+P3-->>P1: Результат
+P1->>R: publish и завершение
 ~~~
 
 
@@ -664,13 +686,13 @@ participant P0 as monitor
 participant P1 as tick
 participant P2 as SQLite
 participant P3 as ApplicationPipeline
-participant P4 as reporting
+participant P4 as RunManager
 P0->>P1: tick(app)
 P1->>P2: Чтение checkpoint
 P2->>P1: Позиция и поколение
 P1->>P3: run при наличии новых строк
 P3->>P1: Снимок
-P1->>P4: writer(result, c)
+P1->>P4: publish в snapshots и контрольные суммы
 P1->>P2: UPDATE после экспорта
 P1->>P0: Результат или None
 ~~~
@@ -786,7 +808,7 @@ P4->>P2: Статусы каналов
 ~~~mermaid
 sequenceDiagram
 autonumber
-participant P0 as cli
+participant P0 as RunManager
 participant P1 as export
 participant P2 as charts
 participant P3 as visualization
@@ -797,7 +819,8 @@ P2->>P3: save_chart для каждой серии
 P3->>P1: PNG через charts
 P1->>P4: documents при extended
 P4->>P1: XLSX, HTML, PDF
-P1->>P0: После SHA256SUMS и публикации
+P1->>P0: Готовы файлы
+P0->>P0: charts, метаданные и SHA256SUMS
 ~~~
 
 
@@ -844,7 +867,10 @@ flowchart LR
  C --> H
  H -->|Incident| I["AnalysisResult"]
  I --> G
- I --> J["export"]
+ I --> R["RunManager"]
+ R --> G
+ R --> J["export"]
+ R --> S["run.json и SHA256SUMS"]
  J --> K["Документы и PNG"]
 ~~~
 
@@ -857,6 +883,14 @@ flowchart LR
 
 ~~~mermaid
 erDiagram
+run_catalog {
+ TEXT id PK
+ TEXT started
+ TEXT directory UK
+ TEXT metadata
+ TEXT digest
+}
+run_catalog |o..o{ analysis_runs : snapshots
 schema_migrations {
   INTEGER version PK
 }

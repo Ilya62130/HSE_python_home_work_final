@@ -2,7 +2,7 @@
 
 [Техническая документация](README.md) · SuricataLogAnalyzer 2.0.0
 
-Парсер `cli` в [monitor/cli.py](../../monitor/cli.py), маршрутизация `admin` в [monitor/commands.py](../../monitor/commands.py), обёртка [main.py](../../main.py), запись scripts в [pyproject](../../pyproject.toml). У всех десяти команд одна справка `python main.py --help`. Парсер argparse принимает позиционный аргумент command и общий набор опций. Вложенных парсеров нет. Лишняя **известная** опция часто принимается и игнорируется. Неизвестная вызывает ошибку. Без аргументов main.py подставляет analyze, консольная точка suricata-monitor вызывает cli напрямую и требует команду. Один --config без команды не активирует подстановку.
+Парсер `cli` в [monitor/cli.py](../../monitor/cli.py), маршрутизация `admin` в [monitor/commands.py](../../monitor/commands.py), обёртка [main.py](../../main.py), запись scripts в [pyproject](../../pyproject.toml). У всех команд одна справка `python main.py --help`. Парсер argparse принимает позиционный аргумент command и общий набор опций. Вложенных парсеров нет. Лишняя **известная** опция часто принимается и игнорируется. Неизвестная вызывает ошибку. Без аргументов main.py подставляет analyze, консольная точка suricata-monitor вызывает cli напрямую и требует команду. Один --config без команды не активирует подстановку.
 
 ~~~powershell
 $py = '.\.venv\Scripts\python.exe'
@@ -20,7 +20,10 @@ $py = '.\.venv\Scripts\python.exe'
 |incident|Полный ID, тело и история. При --set-status сначала изменение|incident --config demo.json --id $id|
 |cache|Число записей, опционально удаление просроченных|cache --config demo.json|
 |status|Опционально резервирование, затем очистка, quick_check и число запусков|status --config demo.json|
-|report|Повторный экспорт последнего снимка по rowid|report --config demo.json --extended|
+|runs|История профиля|runs --latest|
+|run|Карточка и целостность|run $a --verify|
+|compare|Метрики и изменения|compare $a $b --export|
+|report|Повторный экспорт в exports по ID или по времени начала|report --config demo.json --extended|
 |response|Явная ручная команда, без --execute только расчёт ID|response --config demo.json --id $id --target 192.0.2.4 --port 443|
 
 ## Параметры
@@ -60,3 +63,22 @@ $py = '.\.venv\Scripts\python.exe'
 - **2** — argparse печатает usage и подсказку без повтора введённых аргументов либо cli печатает «Не удалось выполнить операцию. Проверьте конфигурацию, данные и права.» и тип пойманного исключения. Среди причин ValueError, TypeError, OverflowError, OSError, sqlite3.Error, KeyError, RecursionError. Это не универсальный перехват всех исключений. В непрерывном цикле результаты отдельных пакетов не переводятся в отдельные коды процесса.
 
 Сразу после команды прочитайте `$LASTEXITCODE`. Разбор практических примеров — [руководство](USER_GUIDE.md).
+
+## Управление запусками
+
+Укажите общий `--config` для запросов к одной базе. Все команды поддерживают `--plain`. Аргументы ID указываются сразу после команды.
+
+~~~powershell
+python main.py runs --config config.json --latest
+python main.py runs --config config.json --mode OFFLINE --status COMPLETED --synthetic --since 2026-01-01 --until 2026-12-31T23:59:59Z --limit 10
+python main.py run $a --config config.json --verify
+python main.py compare $a $b --config config.json --export
+python main.py report --config config.json --run-id $a --extended
+python main.py runs --config config.json --cleanup
+~~~
+
+`runs` сортирует запуски по убыванию времени начала. По умолчанию выводится до 20 записей. Границы ISO 8601 включительные, при отсутствии смещения используется UTC. `--latest` выбирает первую запись после фильтров. `--mode` фильтрует историю без изменения конфигурации. Доступны `--synthetic`, `--no-synthetic`, состояния RUNNING, COMPLETED, FAILED, INTERRUPTED и LEGACY.
+
+`run` показывает карточку и проверяет комплект. С `--verify` неподтверждённая целостность даёт код 1. Неизвестный либо неоднозначный префикс даёт 2. `compare` выводит B − A. С `--export` добавляет JSON, CSV и SHA256SUMS в новый каталог comparisons. `report` без ID выбирает последний неактивный запуск с данными, с ID использует только выбранный. Ошибка проверки исходного комплекта блокирует обе операции для новых запусков.
+
+`runs --cleanup` показывает кандидатов независимо от фильтров списка. Для удаления одного проверенного комплекта повторите команду с `--confirm` и полным ID. Для контроля состояния SQLite служит отдельная команда status.

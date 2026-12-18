@@ -130,7 +130,7 @@ def test_cfg11_override(workspace):
         )
         == 0
     )
-    r = read_json("other/analysis.json")
+    r = read_json(next(Path("other/runs").glob("*/analysis.json")))
     assert r["count"] == 4 and r["mode"] == "CACHE_ONLY"
 
 
@@ -141,12 +141,22 @@ def test_cfg12_cfg13_no_leaks(workspace, monkeypatch, capsys):
     monkeypatch.setattr(requests.Session, "request", send)
     assert cli(["analyze", "--mode", "ONLINE", "--plain"]) == 1
     assert send.call_count == 2
-    r = read_json("output/analysis.json")
+    r = read_json(next(Path("output/runs").glob("*/analysis.json")))
     assert r["errors"] == {"UNAVAILABLE": 2} and len(r["incidents"]) == 1
     out = capsys.readouterr()
     assert MARK not in out.out + out.err
     for name in ("monitor.log", "analysis.json", "incidents.csv", "state.sqlite"):
-        assert MARK.encode() not in (Path("output") / name).read_bytes()
+        assert (
+            MARK.encode()
+            not in (
+                (
+                    Path("output")
+                    if name in ("monitor.log", "state.sqlite")
+                    else next(Path("output/runs").iterdir())
+                )
+                / name
+            ).read_bytes()
+        )
 
 
 def test_cfg14_secret_in_json(workspace, capsys):
@@ -180,7 +190,7 @@ def test_cfg15_independent(workspace, providers, monkeypatch):
 
     monkeypatch.setattr(requests.Session, "request", reply)
     assert cli(["analyze", "--mode", "ONLINE", "--plain"]) == 0
-    r = read_json("output/analysis.json")
+    r = read_json(next(Path("output/runs").glob("*/analysis.json")))
     assert len(r["incidents"]) == 1
     for provider, ioc in [("vt", "ip:" + IP), ("vulners", "cve:" + CVE)]:
         active = provider in providers
@@ -195,7 +205,14 @@ def test_cfg16_demo(workspace):
         c[key] = str(ROOT / c[key])
     Path("demo.json").write_text(json.dumps(c))
     assert cli(["analyze", "--config", "demo.json", "--plain"]) == 0
-    assert len(read_json("output/demo/analysis.json")["incidents"]) == 4
+    assert (
+        len(
+            read_json(next(Path("output/demo/runs").glob("*/analysis.json")))[
+                "incidents"
+            ]
+        )
+        == 4
+    )
 
 
 def test_cfg17_migration(workspace):
@@ -255,7 +272,7 @@ def test_cfg19_cfg20_offline(workspace, monkeypatch):
     monkeypatch.setattr(requests.Session, "request", send)
     assert cli(["analyze", "--plain"]) == 0
     send.assert_not_called()
-    r = read_json("output/analysis.json")
+    r = read_json(next(Path("output/runs").glob("*/analysis.json")))
     assert r["mode"] == "OFFLINE" and r["incidents"][0]["response"]["dry_run"]
     assert not any(
         workspace[k] for k in ("telegram", "webhook", "firewall_lab", "lab_networks")

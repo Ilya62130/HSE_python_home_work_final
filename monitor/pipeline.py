@@ -41,10 +41,12 @@ class ApplicationPipeline:
         self.keys = keys
         self.lookup = lookup
 
-    def run(self, batch=None, context=None) -> AnalysisResult:
+    def run(
+        self, batch=None, context=None, *, identifier: str | None = None
+    ) -> AnalysisResult:
         c = self.c
         start = time.perf_counter()
-        run = uuid4().hex
+        run = identifier or uuid4().hex
         run_id.set(run)
         errors: Counter[str] = Counter()
         assets = inventory(c)

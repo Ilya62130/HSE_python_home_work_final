@@ -4,7 +4,8 @@ flowchart LR
  cli["Приложение Python · CLI"]
  db[("SQLite · состояние")]
  files["Файлы EVE, JSON и .env"]
- reports["Отчёты и monitor.log"]
+ reports["runs, exports, comparisons и monitor.log"]
+ cli --> quotas[("Общие квоты пользователя")]
  files --> cli
  cli <-->|sqlite3| db
  cli --> reports

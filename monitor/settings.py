@@ -53,7 +53,13 @@ class Visualization(Strict):
     language: Literal["ru"] = "ru"
 
 
+class RunOptions(Strict):
+    directory: str = Field(default="runs", pattern=r"^[a-zA-Z0-9_-]{1,48}$")
+    max_saved_runs: PositiveInt = 100
+
+
 class Settings(Strict):
+    runs: RunOptions = Field(default_factory=RunOptions)
     overlap: int = Field(default=2000, ge=0, le=50000)
     batch: PositiveInt = 5000
     telegram: bool = False

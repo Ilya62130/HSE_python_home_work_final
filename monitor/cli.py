@@ -15,7 +15,7 @@ from .commands import admin
 from .models import run_id, utc
 from .pipeline import ApplicationPipeline
 from .presentation import RISK, Diagnostics, Presentation, terminal
-from .reporting import export
+from .runs import RunError, RunManager
 from .settings import Settings, local, read_json
 from .watch import monitor
 
@@ -95,6 +95,9 @@ def cli(argv=None):
     parser.add_argument(
         "command",
         choices=[
+            "compare",
+            "runs",
+            "run",
             "analyze",
             "config",
             "doctor",
@@ -145,7 +148,31 @@ def cli(argv=None):
         default="block",
     )
     parser.add_argument("--port", help="Локальный порт TCP", type=int)
+    parser.add_argument("ids", nargs="*", help="ID запусков")
+    parser.add_argument("--run-id", help="Исходный запуск для report")
+    parser.add_argument(
+        "--export", action="store_true", help="Сохранить сравнение в JSON и CSV"
+    )
+    parser.add_argument(
+        "--cleanup", action="store_true", help="Предпросмотр очистки runs"
+    )
+    parser.add_argument(
+        "--confirm", help="Полный ID кандидата для удаления с runs --cleanup"
+    )
+    parser.add_argument("--latest", action="store_true")
+    parser.add_argument(
+        "--verify", action="store_true", help="Код 1 при неподтверждённой целостности"
+    )
+    parser.add_argument("--limit", type=int, default=20)
+    parser.add_argument("--since", help="Начало периода ISO 8601, по умолчанию UTC")
+    parser.add_argument("--until", help="Конец периода ISO 8601 включительно")
+    parser.add_argument(
+        "--status", choices=["RUNNING", "FAILED", "INTERRUPTED", "COMPLETED", "LEGACY"]
+    )
+    parser.add_argument("--synthetic", action=argparse.BooleanOptionalAction)
     args = parser.parse_args(argv)
+    if len(args.ids) != {"run": 1, "compare": 2}.get(args.command, 0):
+        parser.error("ID")
     console = terminal(args.plain)
     view = Presentation(console)
     try:
@@ -157,7 +184,7 @@ def cli(argv=None):
         if not isinstance(raw, dict):
             raise TypeError("Ожидается объект JSON")
         for k in ("log", "output", "mode"):
-            if getattr(args, k):
+            if getattr(args, k) and not (k == "mode" and args.command == "runs"):
                 raw[k] = getattr(args, k)
         if args.threshold is not None:
             if args.threshold <= 0:
@@ -204,28 +231,41 @@ def cli(argv=None):
         if args.command not in ("analyze", "monitor"):
             return admin(args, c, view)
         app = ApplicationPipeline(c, keys, env=env, stage=view.stage)
-        if c.console:
-            view.header(c, watch)
-        if watch:
+        session = RunManager(c, args.command, tuple(env.values()))
+        with session.lifecycle():
+            if c.console:
+                view.header(c, watch)
+                view.fields(
+                    "Запуск", [("ID", session.id), ("Каталог", str(session.path))]
+                )
+            if watch:
 
-            def completed(result):
+                def completed(result):
+                    if c.console:
+                        view.summary(result)
+                        view.reports(str(session.last))
+
+                result = monitor(app, args.once, on_result=completed, session=session)
+                if args.once and result is None and c.console:
+                    console.print("Новых завершённых записей нет.")
+            else:
+                with view.busy("Чтение журнала") if c.console else nullcontext():
+                    result = app.run(identifier=session.id)
                 if c.console:
                     view.summary(result)
-                    view.reports(c.output)
-
-            result = monitor(app, args.once, on_result=completed)
-            if args.once and result is None and c.console:
-                console.print("Новых завершённых записей нет.")
-            return int(bool(result and result["errors"]))
-        with view.busy("Чтение журнала") if c.console else nullcontext():
-            result = app.run()
+                with view.busy("Формирование отчётов") if c.console else nullcontext():
+                    session.publish(result, c)
         if c.console:
-            view.summary(result)
-        with view.busy("Формирование отчётов") if c.console else nullcontext():
-            export(result, c)
-        if c.console:
-            view.reports(c.output)
-        return int(bool(result["errors"]))
+            if not watch:
+                view.reports(str(session.path))
+            view.finished(session.meta)
+        return int(session.meta["status"] == "FAILED")
+    except RunError as exc:
+        console.print(view.text(str(exc), RISK["HIGH"]))
+        return 2
+    except KeyboardInterrupt:
+        console.print("Запуск прерван.")
+        return 130
     except (
         ValueError,
         TypeError,
