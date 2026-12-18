@@ -92,7 +92,47 @@ def load_secrets() -> dict[str, str]:
 
 
 def cli(argv=None):
-    parser = Parser(prog="main.py", color=False, description="Анализ Suricata EVE")
+    argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == "assets":
+        from .assets import arguments, run_assets
+
+        sub = Parser(prog="main.py assets", color=False)
+        arguments(sub)
+        opts = sub.parse_args(argv[1:])
+        display = Presentation(terminal(opts.plain))
+        try:
+            values = load_profile(
+                opts.config
+                or (
+                    "config.json"
+                    if local("config.json").exists()
+                    else "config.example.json"
+                )
+            )
+            if getattr(opts, "mode", None):
+                values["mode"] = opts.mode
+            settings = Settings(**values)
+            secrets = (
+                load_secrets()
+                if opts.operation == "audit" and settings.mode in ("ONLINE", "REFRESH")
+                else {}
+            )
+            return run_assets(
+                opts,
+                settings,
+                display,
+                {k: secrets.get(v) for k, v in API_KEYS.items()},
+            )
+        except ConfigurationError as exc:
+            display.console.print(display.text(str(exc)))
+        except (ValueError, TypeError, OSError, sqlite3.Error, RecursionError) as exc:
+            display.section("Проверьте реестр и путь файла. " + type(exc).__name__)
+        return 2
+    parser = Parser(
+        prog="main.py",
+        color=False,
+        description="Анализ Suricata EVE. Реестр: main.py assets --help",
+    )
     parser.add_argument(
         "command",
         choices=[

@@ -24,23 +24,154 @@ class Strict(BaseModel):
     )
 
 
+Importance = Literal["UNKNOWN", "LOW", "MEDIUM", "HIGH", "CRITICAL"]
+RANK = {"UNKNOWN": 0, "LOW": 25, "MEDIUM": 50, "HIGH": 75, "CRITICAL": 100}
+
+
 class SoftwareProduct(Strict):
+    """Установка продукта. Только версия разрешает проверку применимости."""
+
     vendor: str
     product: str
-    version: str
+    category: Literal[
+        "OS",
+        "APPLICATION",
+        "SERVICE",
+        "DATABASE",
+        "LIBRARY",
+        "FIRMWARE",
+        "SECURITY",
+        "OTHER",
+    ]
+    version: str = ""
     cpe: str = ""
+    installed_at: str = ""
+    description: str = ""
+
+    @model_validator(mode="after")
+    def normalize(self):
+        """Приводит имена к единому ключу и проверяет CPE."""
+        self.vendor = self.vendor.strip().casefold()
+        self.product = self.product.strip().casefold()
+        self.version = self.version.strip()
+        if not self.vendor or not self.product:
+            raise ValueError("Пустое название")
+        if self.cpe:
+            canonical("cpe", self.cpe)
+            parts = self.cpe.split(":")
+            if self.cpe.startswith("cpe:2.3:"):
+                if len(parts) != 13 or not all(parts):
+                    raise ValueError("CPE 2.3")
+            elif len(parts) < 4:
+                raise ValueError("CPE")
+        return self
+
+    @property
+    def key(self) -> str:
+        """Ключ программного продукта, общий для одинаковых установок."""
+        return f"{self.vendor}:{self.product}:{self.version}"
 
 
 class Asset(Strict):
-    ip: str
+    """Объект учёта. У старой схемы идентификатор зависит от канонического IP."""
+
+    asset_id: str = ""
+    name: str = ""
+    type: str = ""
+    ip_addresses: list[str] = []
+    ip: str = ""
     host: str = ""
-    purpose: str = ""
-    owner: str = ""
     category: str = ""
-    cia: dict[str, str] = {}
+    mac_addresses: list[str] = []
+    hostname: str = ""
+    fqdn: str = ""
+    description: str = ""
+    purpose: str = ""
+    department: str = ""
+    owner: str = ""
+    responsible: str = ""
+    location: str = ""
+    network_zone: str = ""
+    cia: dict[Literal["C", "I", "A"], Importance] = {}
     exposure: Literal["public", "internal", "unknown"] = "unknown"
-    importance: Literal["LOW", "MEDIUM", "HIGH", "CRITICAL", "UNKNOWN"] = "UNKNOWN"
+    importance: Importance = "UNKNOWN"
+    importance_reason: str = ""
     software: list[SoftwareProduct] = []
+
+    @model_validator(mode="before")
+    @classmethod
+    def legacy(cls, raw):
+        """Совместимость ограничена старой записью с единственным ip."""
+        if isinstance(raw, dict) and "ip" in raw:
+            if "ip_addresses" in raw or "type" in raw:
+                raise ValueError("Смешаны схемы актива")
+            if isinstance(raw.get("software"), list):
+                raw = raw | {
+                    "software": [
+                        {"category": "OTHER", **sw} if isinstance(sw, dict) else sw
+                        for sw in raw["software"]
+                    ]
+                }
+        return raw
+
+    @property
+    def computed(self) -> Importance:
+        """Наибольшая из известных оценок CIA."""
+        return max(self.cia.values(), key=lambda x: RANK[x], default="UNKNOWN")
+
+    @property
+    def rating(self) -> dict:
+        """Сохраняет происхождение итоговой оценки для карточки инцидента."""
+        source = (
+            "Неизвестно"
+            if self.importance == "UNKNOWN"
+            else "Вручную"
+            if self.computed == "UNKNOWN"
+            else "CIA"
+            if self.importance == self.computed
+            else "Переопределение"
+        )
+        return {
+            "source": source,
+            "cia": self.cia,
+            "partial": sum(x != "UNKNOWN" for x in self.cia.values()) < 3,
+            "computed": self.computed,
+            "reason": self.importance_reason,
+        }
+
+    @model_validator(mode="after")
+    def validate_asset(self):
+        """Проверяет обязательные поля, адреса и расхождение CIA с ручной оценкой."""
+        old = "ip" in self.model_fields_set
+        if old:
+            self.ip = canonical("ip", self.ip).value
+            self.ip_addresses = [self.ip]
+            self.asset_id = self.asset_id.strip() or "IP-" + self.ip
+            self.name = self.host or self.ip
+            self.type = self.category or "OTHER"
+        elif not (
+            self.asset_id.strip()
+            and self.name.strip()
+            and self.type.strip()
+            and self.ip_addresses
+        ):
+            raise ValueError("Требуются asset_id, name, type, ip_addresses")
+        self.asset_id = self.asset_id.strip()
+        self.ip_addresses = [canonical("ip", ip).value for ip in self.ip_addresses]
+        if len(set(self.ip_addresses)) != len(self.ip_addresses):
+            raise ValueError("Повтор адреса")
+        keys = [sw.key for sw in self.software]
+        if len(keys) != len(set(keys)):
+            raise ValueError("Повтор ПО")
+        if self.importance == "UNKNOWN":
+            self.importance = self.computed
+        elif (
+            not old
+            and self.computed not in ("UNKNOWN", self.importance)
+            and not self.importance_reason.strip()
+        ):
+            raise ValueError("Укажите importance_reason")
+        return self
 
 
 class Budget(Strict):
@@ -326,14 +457,27 @@ class ConfigurationError(ValueError):
     """Диагностика структуры без содержимого полей."""
 
 
-def inventory(c):
+def inventory(c) -> dict[str, Asset]:
+    """Индексирует каждый адрес, не перезаписывая конфликтующие записи."""
+    items = read_json(c.inventory) if c.inventory else []
+    if not isinstance(items, list):
+        raise ConfigurationError("Реестр должен быть массивом")
+    ids: dict[str, int] = {}
+    positions: dict[str, int] = {}
     result = {}
-    positions = {}
-    for n, item in enumerate(read_json(c.inventory) if c.inventory else [], 1):
-        asset = Asset.model_validate(item)
-        ip = canonical("ip", asset.ip).value
-        if ip in positions:
-            raise ConfigurationError(f"Конфликт IP в записях {positions[ip]} и {n}")
-        positions[ip] = n
-        result[ip] = asset.model_copy(update={"ip": ip})
+    for n, item in enumerate(items, 1):
+        try:
+            asset = Asset.model_validate(item)
+        except ValueError as exc:
+            raise ConfigurationError(f"Ошибка записи {n}: {exc}") from None
+        if asset.asset_id in ids:
+            raise ConfigurationError(
+                f"Конфликт ID в записях {ids[asset.asset_id]} и {n}"
+            )
+        ids[asset.asset_id] = n
+        for ip in asset.ip_addresses:
+            if ip in positions:
+                raise ConfigurationError(f"Конфликт IP в записях {positions[ip]} и {n}")
+            positions[ip] = n
+            result[ip] = asset
     return result

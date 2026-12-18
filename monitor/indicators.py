@@ -135,9 +135,11 @@ class IOCExtractor:
                     continue
             if isinstance(v, str) and v in assets:
                 for sw in assets[v].software:
+                    if not sw.version:
+                        continue
                     add(
                         "software",
-                        f"{sw.vendor}:{sw.product}:{sw.version}",
+                        sw.key,
                         role + ".inventory",
                     )
                     add("cpe", sw.cpe, role + ".inventory")

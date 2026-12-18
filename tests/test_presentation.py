@@ -232,8 +232,8 @@ def test_plain_and_log(workspace, capsys):
     assert "SuricataLogAnalyzer" in s and VERSION in s and "OFFLINE" in s
     assert "Внешние действия не выполняются" in s
     assert "analysis.json" in s and "incidents.csv" in s and "SHA256SUMS" in s
-    assert "Графики PNG 0" in " ".join(s.split())
-    assert ".png" not in s and ".pdf" not in s
+    assert "Графики PNG 2" in " ".join(s.split())
+    assert "events.png" in s and "obsolete.png" not in s and ".pdf" not in s
     r = json.loads(next((workspace / "runs").glob("*/analysis.json")).read_bytes())
     logs = [
         json.loads(line)

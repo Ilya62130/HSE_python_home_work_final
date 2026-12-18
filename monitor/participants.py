@@ -58,6 +58,7 @@ def select_assets(
                     "roles": [],
                     "affected": False,
                     "importance": a.importance,
+                    "rating": a.rating,
                     "score": scores.get(a.importance),
                     "reasons": [],
                 },
