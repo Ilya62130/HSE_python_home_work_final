@@ -149,7 +149,7 @@ class CorrelationEngine:
         risk = self.scorer.assess(
             factors, applicable, quality, estimate_alert=estimate_alert
         )
-        risk.sources = {
+        sources_info = {
             "S": ", ".join(sorted(rules))
             + (" · нет severity, медиана шкалы" if estimate_alert else ""),
             "T": "VirusTotal · "
@@ -177,6 +177,9 @@ class CorrelationEngine:
             if history is not None
             else "История недоступна",
         }
+        from dataclasses import replace
+
+        risk = replace(risk, sources=sources_info)
         action = ResponseManager.plan(risk)
         return Incident(
             iid,
