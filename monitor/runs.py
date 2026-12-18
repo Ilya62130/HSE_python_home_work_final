@@ -1,0 +1,313 @@
+"""Каталог сессий и неизменяемые результаты в пределах профиля."""
+
+import json
+import re
+import sqlite3
+import time
+from collections import Counter
+from contextlib import closing, contextmanager
+from datetime import datetime
+from hashlib import file_digest
+from pathlib import Path
+from typing import Any, Iterator
+from uuid import uuid4
+
+from . import VERSION
+from .models import AnalysisResult, utc
+from .pipeline import connect
+from .reporting import export
+from .settings import Settings, local
+from .store import IncidentRepository
+
+Metadata = dict[str, Any]
+SAFE_FIELDS = set(
+    """overlap batch telegram webhook notify_min notify_limit notify_retries firewall_lab lab_networks min_confidence min_completeness extended file_logging log output database inventory fixture synthetic sensor mode extraction allowlist denylist excluded_indicators trusted_domains trusted_networks protected_assets internal_domain_suffixes detectors priorities vuln_weights scores weights confidence_weights asset_scores group_scores history_scores history_bounds levels windows max_bytes max_line max_events poll vt vulners ttl cache_limit retries delay multiplier max_delay connect read deadline response_bytes failures recovery log_level log_bytes backups retention_days console color charts visualization runs""".split()
+)
+
+
+class RunError(ValueError):
+    """Диагностика без пользовательских значений."""
+
+
+def commit_id() -> str | None:
+    git = Path(__file__).resolve().parents[1] / ".git"
+    try:
+        ref = (git / "HEAD").read_text().strip()
+        if ref.startswith("ref: refs/") and ".." not in ref:
+            ref = (git / ref[5:]).read_text().strip()
+        return ref if re.fullmatch("[a-f0-9]{40}", ref) else None
+    except OSError:
+        return None
+
+
+def atomic(path: Path, data: str) -> None:
+    local(path)
+    tmp = path.with_name("." + uuid4().hex + ".tmp")
+    with tmp.open("x", encoding="utf-8", newline="\n") as f:
+        f.write(data)
+    tmp.replace(path)
+
+
+def write_json(path: Path, data: object) -> None:
+    atomic(path, json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False))
+
+
+def checksum(path: Path) -> str:
+    with local(path).open("rb") as f:
+        return file_digest(f, "sha256").hexdigest()
+
+
+def files(root: Path) -> list[Path]:
+    result = []
+    for p in local(root).iterdir():
+        local(p)
+        if p.is_dir():
+            result.extend(files(p))
+        elif p.is_file():
+            result.append(p)
+        else:
+            raise RunError("Недопустимый артефакт")
+    return sorted(result)
+
+
+def manifest(root: Path) -> str:
+    return "".join(
+        f"{checksum(p)}  {p.relative_to(root).as_posix()}\n"
+        for p in files(root)
+        if p != root / "SHA256SUMS"
+    )
+
+
+def seal(root: Path) -> str:
+    target = root / "SHA256SUMS"
+    atomic(target, manifest(root))
+    return checksum(target)
+
+
+def verify(root: Path, expected: str) -> bool:
+    path = root / "SHA256SUMS"
+    try:
+        return (
+            bool(expected)
+            and checksum(path) == expected
+            and path.read_bytes() == manifest(root).encode()
+        )
+    except OSError, ValueError:
+        return False
+
+
+def snapshot(c: Settings, secrets: tuple[str, ...]) -> Metadata:
+    """Сохраняем только разрешённые параметры без строк с учётными данными."""
+
+    def clean(value: Any) -> Any:
+        if isinstance(value, dict):
+            return {clean(k): clean(v) for k, v in value.items()}
+        if isinstance(value, list):
+            return [clean(v) for v in value]
+        if isinstance(value, str):
+            if "://" in value or re.search(
+                r"(?i)(authorization|password|token|api.key)\s*[:=]", value
+            ):
+                return "***"
+            for token in secrets:
+                if token:
+                    value = value.replace(token, "***")
+        return value
+
+    return clean(c.model_dump(mode="json", include=SAFE_FIELDS))
+
+
+def initialize(db: sqlite3.Connection) -> None:
+    schema = """CREATE TABLE IF NOT EXISTS run_catalog(
+        id TEXT PRIMARY KEY, started TEXT NOT NULL, directory TEXT UNIQUE NOT NULL,
+        metadata TEXT NOT NULL, digest TEXT)"""
+    db.execute(schema)
+
+
+def save(db: sqlite3.Connection, meta: Metadata, digest: str | None = None) -> None:
+    with db:
+        db.execute(
+            """INSERT INTO run_catalog VALUES(?,?,?,?,?)
+        ON CONFLICT(id) DO UPDATE SET metadata=excluded.metadata,digest=excluded.digest
+        WHERE run_catalog.digest IS NULL""",
+            (
+                meta["run_id"],
+                meta["started_at"],
+                meta["directory"],
+                json.dumps(meta),
+                digest,
+            ),
+        )
+
+
+def metrics(r: AnalysisResult) -> Metadata:
+    cases = r["incidents"]
+    stats = r["statistics"]
+    return {
+        "event_count": r["count"],
+        "detection_count": sum(r["detectors"].values()),
+        "incident_count": len(cases),
+        "ioc_count": len(r["indicators"]),
+        "risk_distribution": dict(Counter(i["risk"]["level"] for i in cases)),
+        "detector_statistics": r["detectors"],
+        "source_statistics": r["sources"],
+        "api_requests": {k: stats.get(k + "_requests", 0) for k in ("vt", "vulners")},
+        "cache_statistics": {k: stats.get(k, 0) for k in ("hit", "miss")},
+        "response_statistics": dict(
+            Counter(i["response"]["decision"]["action"] for i in cases)
+        ),
+        "error_count": sum(r["errors"].values()),
+        "analysis_duration_seconds": r["elapsed"],
+    }
+
+
+def render(result: AnalysisResult, c: Settings, path: Path) -> None:
+    """Экспортёр получает только новый каталог. Его локальный манифест заменяет общий."""
+    export(result, c.model_copy(update={"output": str(path)}))
+    for png in path.glob("*.png"):
+        target = local(path / "charts")
+        target.mkdir(exist_ok=True)
+        png.rename(target / png.name)
+    (path / "SHA256SUMS").unlink()
+
+
+class RunManager:
+    def __init__(self, c: Settings, command: str, secrets: tuple[str, ...] = ()):
+        self.config = c
+        self.id = uuid4().hex
+        started = utc()
+        self.start = time.perf_counter()
+        stamp = datetime.fromisoformat(started).strftime("%Y-%m-%d_%H-%M-%S")
+        self.path = local(
+            Path(c.output) / c.runs.directory / f"{stamp}_{c.mode}_{self.id[:12]}"
+        ).absolute()
+        self.options = snapshot(c, secrets)
+        self.meta: Metadata = {
+            "schema_version": 1,
+            "run_id": self.id,
+            "command": command,
+            "status": "RUNNING",
+            "started_at": started,
+            "finished_at": None,
+            "duration_seconds": None,
+            "analysis_duration_seconds": None,
+            "export_duration_seconds": None,
+            "application_version": VERSION,
+            "git_commit": commit_id(),
+            "mode": c.mode,
+            "sensor": self.options["sensor"],
+            "input_file": self.options["log"],
+            "directory": str(self.path),
+            "input_size": None,
+            "input_sha256": None,
+            "synthetic": c.synthetic
+            or Path(c.log).name
+            in ("eve_training_v3.json", "eve_threat_intelligence_v3.json"),
+            "artifacts": [],
+            "snapshots": [],
+        }
+        self.last = self.path
+
+    def persist(self, db: sqlite3.Connection) -> None:
+        write_json(self.path / "run.json", self.meta)
+        save(db, self.meta)
+
+    def publish(self, r: AnalysisResult, c: Settings) -> None:
+        start = time.perf_counter()
+        m = self.meta
+        values = metrics(r)
+        if m["command"] == "analyze":
+            m.update(values)
+            m.update(
+                input_size=r["input_bytes"] if r["source"] else None,
+                input_sha256=r["input_sha256"] or None,
+                synthetic=r["synthetic"],
+            )
+        else:
+            entries = m["snapshots"]
+            self.last = local(self.path / "snapshots" / f"{len(entries) + 1:06}")
+            self.last.mkdir(parents=True)
+            entries.append(
+                dict(
+                    run_id=r["run"],
+                    directory=self.last.relative_to(self.path).as_posix(),
+                    input_sha256=r["input_sha256"],
+                    size=r["input_bytes"],
+                    **self.batch,
+                )
+            )
+            m["input_size"] = (m["input_size"] or 0) + r["input_bytes"]
+            for key, v in values.items():
+                if key == "source_statistics":
+                    for provider, counts in v.items():
+                        group = m.setdefault(key, {}).setdefault(provider, {})
+                        group.update(Counter(group) + Counter(counts))
+                elif isinstance(v, dict):
+                    counter = Counter(m.get(key, {}))
+                    counter.update(v)
+                    m[key] = dict(counter)
+                else:
+                    m[key] = (m.get(key) or 0) + v
+        try:
+            render(r, c, self.last)
+        finally:
+            m["export_duration_seconds"] = (
+                (m["export_duration_seconds"] or 0) + time.perf_counter() - start
+            )
+        if self.last != self.path:
+            seal(self.last)
+            with closing(connect(c)) as db:
+                self.persist(db)
+
+    def interval(self, generation: str, begin: int, end: int) -> None:
+        self.batch = {"generation": generation, "begin": begin, "end": end}
+
+    @contextmanager
+    def lifecycle(self) -> Iterator["RunManager"]:
+        c = self.config
+        with closing(connect(c)) as db:
+            IncidentRepository(db, c)
+            initialize(db)
+            m = self.meta
+            m["history_count"] = db.execute(
+                "SELECT COUNT(*) FROM incidents"
+            ).fetchone()[0]
+            m["cache_count"] = (
+                db.execute("SELECT COUNT(*) FROM intelligence_cache").fetchone()[0]
+                if db.execute(
+                    "SELECT 1 FROM sqlite_master WHERE name='intelligence_cache'"
+                ).fetchone()
+                else 0
+            )
+            self.path.mkdir(parents=True)
+            save(db, m)
+            try:
+                self.persist(db)
+                write_json(self.path / "config.snapshot.json", self.options)
+                yield self
+                if m.get("error_count"):
+                    m["status"] = "FAILED"
+                elif m["status"] == "RUNNING":
+                    m["status"] = "COMPLETED"
+            except BaseException as exc:
+                m["status"] = (
+                    "INTERRUPTED" if isinstance(exc, KeyboardInterrupt) else "FAILED"
+                )
+                m["diagnostic"] = type(exc).__name__
+                raise
+            finally:
+                m.update(
+                    finished_at=utc(), duration_seconds=time.perf_counter() - self.start
+                )
+                try:
+                    m["artifacts"] = [
+                        p.relative_to(self.path).as_posix()
+                        for p in files(self.path)
+                        if p != self.path / "SHA256SUMS"
+                    ]
+                    write_json(self.path / "run.json", m)
+                    save(db, m, seal(self.path))
+                except (OSError, ValueError, sqlite3.Error) as exc:
+                    m.update(status="FAILED", diagnostic=type(exc).__name__)
+                    save(db, m)
+                    raise
