@@ -21,9 +21,76 @@ from .settings import Settings, local
 from .store import IncidentRepository
 
 Metadata = dict[str, Any]
-SAFE_FIELDS = set(
-    ["overlap", "batch", "telegram", "webhook", "notify_min", "notify_limit", "notify_retries", "firewall_lab", "lab_networks", "min_confidence", "min_completeness", "extended", "file_logging", "log", "output", "database", "inventory", "fixture", "synthetic", "sensor", "mode", "extraction", "allowlist", "denylist", "excluded_indicators", "trusted_domains", "trusted_networks", "protected_assets", "internal_domain_suffixes", "detectors", "priorities", "vuln_weights", "scores", "weights", "confidence_weights", "asset_scores", "group_scores", "history_scores", "history_bounds", "levels", "windows", "max_bytes", "max_line", "max_events", "poll", "vt", "vulners", "ttl", "cache_limit", "retries", "delay", "multiplier", "max_delay", "connect", "read", "deadline", "response_bytes", "failures", "recovery", "log_level", "log_bytes", "backups", "retention_days", "console", "color", "charts", "visualization", "runs"]
-)
+SAFE_FIELDS = {
+    "overlap",
+    "batch",
+    "telegram",
+    "webhook",
+    "notify_min",
+    "notify_limit",
+    "notify_retries",
+    "firewall_lab",
+    "lab_networks",
+    "min_confidence",
+    "min_completeness",
+    "extended",
+    "file_logging",
+    "log",
+    "output",
+    "database",
+    "inventory",
+    "fixture",
+    "synthetic",
+    "sensor",
+    "mode",
+    "extraction",
+    "allowlist",
+    "denylist",
+    "excluded_indicators",
+    "trusted_domains",
+    "trusted_networks",
+    "protected_assets",
+    "internal_domain_suffixes",
+    "detectors",
+    "priorities",
+    "vuln_weights",
+    "scores",
+    "weights",
+    "confidence_weights",
+    "asset_scores",
+    "group_scores",
+    "history_scores",
+    "history_bounds",
+    "levels",
+    "windows",
+    "max_bytes",
+    "max_line",
+    "max_events",
+    "poll",
+    "vt",
+    "vulners",
+    "ttl",
+    "cache_limit",
+    "retries",
+    "delay",
+    "multiplier",
+    "max_delay",
+    "connect",
+    "read",
+    "deadline",
+    "response_bytes",
+    "failures",
+    "recovery",
+    "log_level",
+    "log_bytes",
+    "backups",
+    "retention_days",
+    "console",
+    "color",
+    "charts",
+    "visualization",
+    "runs",
+}
 
 
 class RunError(ValueError):
@@ -327,3 +394,137 @@ class RunManager:
                     m.update(status="FAILED", diagnostic=type(exc).__name__)
                     save(db, m)
                     raise
+
+
+def records(db: sqlite3.Connection) -> list[Metadata]:
+    """Ранее созданные снимки читаются без переноса файлов и выдуманных дат."""
+    initialize(db)
+    rows = []
+    known = set()
+    for raw, digest in db.execute("SELECT metadata,digest FROM run_catalog"):
+        m = json.loads(raw)
+        m["_digest"] = digest
+        known.add(m["run_id"])
+        known.update(x["run_id"] for x in m["snapshots"])
+        rows.append(m)
+    for iid, stamp in db.execute("SELECT id, stamp FROM analysis_runs"):
+        if iid in known:
+            continue
+        r = legacy(db, iid)
+        rows.append(
+            dict(
+                run_id=iid,
+                started_at=stamp,
+                command="legacy",
+                status="LEGACY",
+                directory=None,
+                mode=r.get("mode"),
+                synthetic=r.get("synthetic"),
+                duration_seconds=None,
+                input_file=None,
+                input_sha256=r.get("input_sha256"),
+                application_version=r.get("version"),
+                **metrics(r),
+            )
+        )
+    return sorted(rows, key=lambda x: x["started_at"], reverse=True)
+
+
+def legacy(db: sqlite3.Connection, iid: str) -> AnalysisResult:
+    return json.loads(
+        db.execute("SELECT result FROM analysis_runs WHERE id=?", (iid,)).fetchone()[0]
+    )
+
+
+def resolve(rows: list[Metadata], prefix: str) -> Metadata:
+    if not prefix:
+        raise RunError("Укажите ID запуска")
+    matches = [m for m in rows if m["run_id"].startswith(prefix.lower())]
+    if not matches:
+        raise RunError("Запуск не найден")
+    if len(matches) > 1:
+        raise RunError("Неоднозначный ID. Уточните префикс запуска.")
+    return matches[0]
+
+
+def integrity(m: Metadata) -> str:
+    if m["status"] == "LEGACY":
+        return "Нет манифеста"
+    if m["status"] == "RUNNING":
+        return "Незавершённый запуск. Активность не подтверждена"
+    if not verify(Path(m["directory"]), m["_digest"]):
+        return "Нарушена целостность"
+    return "Проверено"
+
+
+def load_results(db: sqlite3.Connection, m: Metadata) -> list[AnalysisResult]:
+    if m["status"] == "LEGACY":
+        return [legacy(db, m["run_id"])]
+    if integrity(m) != "Проверено":
+        raise RunError("Невозможно прочитать непроверенный запуск")
+    root = Path(m["directory"])
+    paths = (
+        [root]
+        if m["command"] == "analyze"
+        else [root / "snapshots" / f"{n + 1:06}" for n in range(len(m["snapshots"]))]
+    )
+    if not paths or not all((p / "analysis.json").is_file() for p in paths):
+        raise RunError("Нет полного набора снимков для операции")
+    return [json.loads(local(p / "analysis.json").read_bytes()) for p in paths]
+
+
+def reexport(db: sqlite3.Connection, c: Settings, prefix: str | None) -> Path:
+    rows = records(db)
+    if not rows:
+        raise RunError("Нет запусков")
+    m = (
+        resolve(rows, prefix)
+        if prefix
+        else next(
+            (
+                r
+                for r in rows
+                if r.get("event_count") is not None and r["status"] != "RUNNING"
+            ),
+            rows[0],
+        )
+    )
+    results = load_results(db, m)
+    out = local(Path(c.output) / "exports" / (m["run_id"] + "_" + uuid4().hex))
+    if not re.fullmatch("[a-f0-9]{32}", m["run_id"]):
+        raise RunError("Некорректный ID")
+    out.mkdir(parents=True)
+    write_json(
+        out / "source.json",
+        {
+            "source_run_id": m["run_id"],
+            "created_at": utc(),
+            "visualization": c.visualization.model_dump(),
+        },
+    )
+    for i, result in enumerate(results, 1):
+        dest = out if len(results) == 1 else out / "snapshots" / f"{i:06}"
+        render(result, c, dest)
+    seal(out)
+    return out
+
+
+def select_runs(rows: list[Metadata], args: Any) -> list[Metadata]:
+    def instant(text: str) -> float:
+        from datetime import UTC
+
+        dt = datetime.fromisoformat(text)
+        return (dt if dt.tzinfo else dt.replace(tzinfo=UTC)).timestamp()
+
+    if args.limit < 1:
+        raise RunError("Лимит должен быть положительным")
+    start = instant(args.since) if args.since else float("-inf")
+    end = instant(args.until) if args.until else float("inf")
+    return [
+        m
+        for m in rows
+        if (not args.mode or m["mode"] == args.mode)
+        and (not args.status or m["status"] == args.status)
+        and (args.synthetic is None or m["synthetic"] == args.synthetic)
+        and start <= instant(m["started_at"]) <= end
+    ][: 1 if args.latest else args.limit]

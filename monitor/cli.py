@@ -95,6 +95,8 @@ def cli(argv=None):
     parser.add_argument(
         "command",
         choices=[
+            "runs",
+            "run",
             "analyze",
             "config",
             "doctor",
@@ -145,7 +147,20 @@ def cli(argv=None):
         default="block",
     )
     parser.add_argument("--port", help="Локальный порт TCP", type=int)
+    parser.add_argument("ids", nargs="*", help="ID запусков")
+    parser.add_argument("--run-id")
+    parser.add_argument("--latest", action="store_true")
+    parser.add_argument("--verify", action="store_true")
+    parser.add_argument("--limit", type=int, default=20)
+    parser.add_argument("--since")
+    parser.add_argument("--until")
+    parser.add_argument(
+        "--status", choices=["RUNNING", "FAILED", "INTERRUPTED", "COMPLETED", "LEGACY"]
+    )
+    parser.add_argument("--synthetic", action=argparse.BooleanOptionalAction)
     args = parser.parse_args(argv)
+    if len(args.ids) != {"run": 1}.get(args.command, 0):
+        parser.error("ID")
     console = terminal(args.plain)
     view = Presentation(console)
     try:
@@ -157,7 +172,7 @@ def cli(argv=None):
         if not isinstance(raw, dict):
             raise TypeError("Ожидается объект JSON")
         for k in ("log", "output", "mode"):
-            if getattr(args, k):
+            if getattr(args, k) and not (k == "mode" and args.command == "runs"):
                 raw[k] = getattr(args, k)
         if args.threshold is not None:
             if args.threshold <= 0:

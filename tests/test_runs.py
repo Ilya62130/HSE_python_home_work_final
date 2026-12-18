@@ -113,3 +113,42 @@ def test_export_failure(cfg, monkeypatch):
         ]
         == "FAILED"
     )
+
+
+def test_history(cfg, capsys):
+    from monitor.runs import RunError, resolve
+
+    with pytest.raises(RunError, match="Неоднозначный"):
+        resolve([{"run_id": "aa"}, {"run_id": "ab"}], "a")
+    assert invoke(cfg, "analyze") == 0
+    root = next(Path(cfg.output).glob("runs/*"))
+    rid = json.loads((root / "run.json").read_bytes())["run_id"]
+    capsys.readouterr()
+    assert (
+        invoke(
+            cfg,
+            "runs",
+            "--latest",
+            "--synthetic",
+            "--mode",
+            "OFFLINE",
+            "--since",
+            "2000-01-01",
+            "--status",
+            "COMPLETED",
+        )
+        == 0
+    )
+    assert rid in capsys.readouterr().out
+    assert invoke(cfg, "runs", "--no-synthetic") == 0
+    assert rid not in capsys.readouterr().out
+    assert invoke(cfg, "run", rid[:6], "--verify") == 0
+    assert invoke(cfg, "report", "--run-id", rid) == 0
+    assert (
+        next(root.parent.parent.glob("exports/*/analysis.json")).read_bytes()
+        == (root / "analysis.json").read_bytes()
+    )
+    assert invoke(cfg, "run", rid, "--verify") == 0
+    (root / "incidents.csv").write_text("bad")
+    assert invoke(cfg, "run", rid, "--verify") == 1
+    assert invoke(cfg, "report", "--run-id", rid) == 2

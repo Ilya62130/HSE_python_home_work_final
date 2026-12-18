@@ -395,6 +395,58 @@ class Presentation:
                 "Полный список доступен в SQLite и после экспорта в отчётах."
             )
 
+    def record(self, m: DictRow, check: str | None = None) -> None:
+        risk = m.get("risk_distribution")
+        self.fields(
+            "Запуск " + m["run_id"],
+            [
+                ("Начало UTC", m["started_at"]),
+                ("Режим", m["mode"]),
+                ("Состояние", m["status"]),
+                ("Журнал", m["input_file"]),
+                ("События", m.get("event_count")),
+                ("Инциденты", m.get("incident_count")),
+                (
+                    "HIGH / CRITICAL",
+                    f"{risk.get('HIGH', 0)} / {risk.get('CRITICAL', 0)}"
+                    if risk is not None
+                    else None,
+                ),
+                ("Всего, с", metric(m.get("duration_seconds"), 3)),
+                ("Каталог", m["directory"]),
+            ],
+        )
+        if check:
+            self.fields(
+                "Метаданные",
+                [
+                    ("Целостность", check),
+                    *(
+                        (key, value)
+                        for key, value in m.items()
+                        if not key.startswith("_")
+                        and not isinstance(value, (list, dict))
+                    ),
+                ],
+            )
+            for key, group in m.items():
+                if isinstance(group, dict):
+                    self.fields(
+                        key,
+                        (
+                            (f"{k} · {sub}", n)
+                            for k, v in group.items()
+                            for sub, n in (
+                                v.items() if isinstance(v, dict) else [("число", v)]
+                            )
+                        ),
+                    )
+            self.section("Артефакты")
+            for name in m.get("artifacts", []):
+                self.console.print(self.text(name))
+            for batch in m.get("snapshots", []):
+                self.fields("Пакет", batch.items())
+
     def finished(self, m: DictRow) -> None:
         self.fields(
             "Итог запуска",
@@ -418,7 +470,7 @@ class Presentation:
                 name
                 for line in manifest.read_text(encoding="ascii").splitlines()
                 if (name := line.partition("  ")[2])
-                and (Path(name).name == name or name == "charts/" + Path(name).name)
+                and (not Path(name).is_absolute() and ".." not in Path(name).parts)
                 and (directory / name).is_file()
             ]
         except OSError, UnicodeError:

@@ -7,7 +7,7 @@ from .firewall import manual
 from .intelligence import ThreatIntelligenceCache
 from .pipeline import connect
 from .presentation import Presentation
-from .reporting import export
+from .runs import integrity, records, reexport, resolve, select_runs
 from .store import IncidentRepository
 
 
@@ -15,6 +15,17 @@ def admin(args, c, view: Presentation) -> int:
     with closing(connect(c)) as db:
         repo = IncidentRepository(db, c)
         match args.command:
+            case "runs":
+                selected = select_runs(records(db), args)
+                if not selected:
+                    view.section("Запусков нет")
+                for m in selected:
+                    view.record(m)
+            case "run":
+                m = resolve(records(db), args.ids[0])
+                check = integrity(m)
+                view.record(m, check)
+                return int(args.verify and check != "Проверено")
             case "incidents":
                 view.listing(
                     db.execute(
@@ -56,8 +67,8 @@ def admin(args, c, view: Presentation) -> int:
                 view.fields("Кеш Threat Intelligence", rows)
             case "report":
                 with view.busy("Формирование отчётов"):
-                    export(repo.latest(), c)
-                view.reports(c.output)
+                    path = reexport(db, c, args.run_id)
+                view.reports(str(path))
             case "response":
                 if not args.target or not args.id or not args.port:
                     raise ValueError()
