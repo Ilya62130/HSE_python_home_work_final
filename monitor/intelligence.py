@@ -204,7 +204,7 @@ class ThreatIntelligenceManager:
         }
         self.breakers = {n: CircuitBreaker(c) for n in self.limits}
 
-    def lookup(self, i):
+    def lookup(self, i, *, cache_only=False):
         c = self.c
         name = "vt" if i.kind in ("ip", "hash", "domain") else "vulners"
         key = i.key
@@ -234,7 +234,7 @@ class ThreatIntelligenceManager:
                 return result(Status.INVALID)
         fresh, old = self.cache.get(key)
         self.stats["hit" if fresh else "miss"] += 1
-        if fresh and c.mode != "REFRESH":
+        if fresh and (cache_only or c.mode != "REFRESH"):
             return old | {"origin": "cache"}
 
         def fallback(status):
@@ -246,7 +246,11 @@ class ThreatIntelligenceManager:
                 }
             return result(status)
 
-        if c.mode in ("OFFLINE", "CACHE_ONLY") or not self.policy.allowed(i):
+        if (
+            cache_only
+            or c.mode in ("OFFLINE", "CACHE_ONLY")
+            or not self.policy.allowed(i)
+        ):
             self.stats["skipped"] += 1
             return fallback(Status.SKIPPED)
         token = self.keys.get(name)

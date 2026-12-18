@@ -213,6 +213,14 @@ def run_assets(args, c, view, keys) -> int:
                     [
                         ("Категория", sw.category),
                         ("Статус", r.get("status", "Без проверки")),
+                        (
+                            "Актуальность",
+                            "Устарело"
+                            if r.get("status") == "STALE"
+                            else "Действует"
+                            if r.get("status") == "SUCCESS"
+                            else "Нет подтверждения",
+                        ),
                         ("Источник", r.get("origin", "—")),
                         ("Проверено", r.get("fetched", "—")),
                     ],

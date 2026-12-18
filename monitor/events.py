@@ -291,6 +291,14 @@ def analyze(df, c, assets):
             c.sensor,
             field("dns.type") or field("direction"),
             field("alert.signature"),
+            " ".join(
+                str(r.get(k, ""))
+                for k in (
+                    "alert.metadata.product",
+                    "alert.metadata.affected_product",
+                    "alert.metadata.software",
+                )
+            ),
         )
     return signals, evidence, counts
 

@@ -104,3 +104,34 @@ def test_versions(monkeypatch, tmp_path):
     r = inspect_products(items, Settings(database=str(tmp_path / "db")), {})
     assert len(r) == 2 and r["apache:log4j:"]["status"] == "Нет версии"
     lookup.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    "signature,allowed,linked",
+    [
+        ("Apache Log4j", True, True),
+        ("unknown", False, False),
+        ("CVE-2021-44228", False, True),
+        ("Log4j CVE-2022-99999", True, False),
+    ],
+)
+def test_context(signature, allowed, linked):
+    from monitor.context import applicable, enrich
+    from monitor.indicators import canonical
+    from monitor.models import Evidence
+
+    i = canonical("software", "apache:log4j:2.14.1", "dest_ip.inventory")
+    items = [i]
+    if "CVE-" in signature:
+        items.append(canonical("cve", signature.split()[-1]))
+    event = Evidence(
+        "x", "", "", "", "192.0.2.1", "alert", tuple(items), signature=signature
+    )
+    manager = Mock()
+    enrich(manager, items, {"x": event})
+    assert manager.lookup.call_args.kwargs.get("cache_only", False) != allowed
+    hit = {i.key: {"vulnerabilities": [{"cve": "CVE-2021-44228", "applicable": True}]}}
+    _, v = applicable(
+        [event], hit, [{"ip": event.dst, "affected": True, "asset_id": "A"}]
+    )
+    assert bool(v) == linked

@@ -13,6 +13,7 @@ from uuid import uuid4
 import pandas as pd
 
 from . import VERSION
+from .context import enrich
 from .correlation import CorrelationEngine
 from .events import analyze, candidates, normalize, read_batch
 from .intelligence import ThreatIntelligenceManager, vt_lookup
@@ -85,7 +86,7 @@ class ApplicationPipeline:
                 if self.breakers:
                     ti.breakers = self.breakers
                 self.breakers = ti.breakers
-            obs = {i.key: ti.lookup(i) for i in items}
+            obs = enrich(ti, items, ev)
             self.usage = {name: limit.used for name, limit in ti.limits.items()}
             repo = IncidentRepository(db, c)
             repo.source = source if batch is None else None

@@ -3,6 +3,7 @@
 from bisect import bisect_right
 from datetime import datetime
 
+from .context import applicable as matching_vulnerabilities
 from .models import Incident, digest
 from .participants import select_assets
 from .response import ResponseManager
@@ -85,7 +86,7 @@ class CorrelationEngine:
         hit = {
             k: ti[k]["data"] for k in keys if k in ti and ti[k]["status"] == "SUCCESS"
         }
-        t, relevant, vulns, v = self._external(hit, records, asset)
+        t, relevant, vulns, v = self._external(hit, records, participants)
         local = max(
             (x for d in group if (x := self.scorer.local(d, duration)) is not None),
             default=None,
@@ -163,26 +164,14 @@ class CorrelationEngine:
             action,
             participants=participants,
             selection=selection,
+            vulnerabilities=vulns,
         )
 
-    def _external(self, hit, records, asset):
+    def _external(self, hit, records, participants):
         """Учитывает только подтверждённую применимость ПО."""
         reports = [self.scorer.vt(v) for v in hit.values() if "stats" in v]
         t = max((v for v in reports if v is not None), default=None)
-        relevant = {
-            i.key
-            for e in records
-            for i in e.indicators
-            if i.role.endswith(".inventory")
-            and (e.src if i.role.startswith("src") else e.dst) == asset
-        }
-        vulns = [
-            v
-            for k in relevant
-            if k in hit
-            for v in hit[k].get("vulnerabilities", [])
-            if v.get("applicable")
-        ]
+        relevant, vulns = matching_vulnerabilities(records, hit, participants)
         v = max(
             (
                 x

@@ -59,6 +59,7 @@ class Evidence:
     sensor: str = ""
     direction: str = ""
     signature: str = ""
+    product: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -128,6 +129,7 @@ class Incident:
     status: str = "OPEN"
     participants: list[dict] = field(default_factory=list)
     selection: str = ""
+    vulnerabilities: list[dict] = field(default_factory=list)
 
 
 class ProcessingStatistics(TypedDict, total=False):
