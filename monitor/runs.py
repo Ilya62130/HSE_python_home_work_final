@@ -3,6 +3,7 @@
 import json
 import re
 import sqlite3
+import sys
 import time
 from collections import Counter
 from collections.abc import Iterator
@@ -10,7 +11,7 @@ from contextlib import closing, contextmanager
 from datetime import datetime
 from hashlib import file_digest
 from pathlib import Path
-from typing import Any
+from typing import Any, BinaryIO
 from uuid import uuid4
 
 from . import VERSION
@@ -97,6 +98,41 @@ class RunError(ValueError):
     """Диагностика без пользовательских значений."""
 
 
+def lock(stream: BinaryIO) -> None:
+    """ОС освобождает блокировку при выходе, в том числе аварийном."""
+    if sys.platform == "win32":
+        import msvcrt
+
+        msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+    else:
+        import fcntl
+
+        fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+
+@contextmanager
+def lease(root: Path) -> Iterator[None]:
+    path = local(root / ".active")
+    stream = path.open("xb")
+    try:
+        with stream:
+            lock(stream)
+            yield
+    finally:
+        local(path).unlink()
+
+
+def activity(root: Path) -> str:
+    try:
+        with local(root / ".active").open("r+b") as stream:
+            lock(stream)
+    except PermissionError:
+        return "Незавершённый запуск · занят или нет доступа"
+    except OSError, ValueError:
+        return "Незавершённый запуск · активность не подтверждена"
+    return "Незавершённый запуск · блокировка освобождена, вероятен аварийный выход"
+
+
 def commit_id() -> str | None:
     git = Path(__file__).resolve().parents[1] / ".git"
     try:
@@ -111,9 +147,13 @@ def commit_id() -> str | None:
 def atomic(path: Path, data: str) -> None:
     local(path)
     tmp = path.with_name("." + uuid4().hex + ".tmp")
-    with tmp.open("x", encoding="utf-8", newline="\n") as f:
-        f.write(data)
-    tmp.replace(path)
+    f = tmp.open("x", encoding="utf-8", newline="\n")
+    try:
+        with f:
+            f.write(data)
+        tmp.replace(path)
+    finally:
+        tmp.unlink(missing_ok=True)
 
 
 def write_json(path: Path, data: object) -> None:
@@ -365,9 +405,10 @@ class RunManager:
                 self.path.mkdir(parents=True)
                 save(db, m)
             try:
-                self.persist(db)
-                write_json(self.path / "config.snapshot.json", self.options)
-                yield self
+                with lease(self.path):
+                    self.persist(db)
+                    write_json(self.path / "config.snapshot.json", self.options)
+                    yield self
                 if m.get("error_count"):
                     m["status"] = "FAILED"
                 elif m["status"] == "RUNNING":
@@ -408,6 +449,8 @@ def records(db: sqlite3.Connection) -> list[Metadata]:
         m["_digest"] = digest
         known.add(m["run_id"])
         known.update(x["run_id"] for x in m["snapshots"])
+        if m["status"] == "RUNNING":
+            m["activity"] = activity(Path(m["directory"]))
         if m["status"] != "PURGED":
             rows.append(m)
     for iid, stamp in db.execute("SELECT id, stamp FROM analysis_runs"):
@@ -445,6 +488,9 @@ def resolve(rows: list[Metadata], prefix: str) -> Metadata:
     matches = [m for m in rows if m["run_id"].startswith(prefix.lower())]
     if not matches:
         raise RunError("Запуск не найден")
+    for match in matches:
+        if match["run_id"] == prefix.lower():
+            return match
     if len(matches) > 1:
         raise RunError("Неоднозначный ID. Уточните префикс запуска.")
     return matches[0]
@@ -454,7 +500,7 @@ def integrity(m: Metadata) -> str:
     if m["status"] == "LEGACY":
         return "Нет манифеста"
     if m["status"] == "RUNNING":
-        return "Незавершённый запуск. Активность не подтверждена"
+        return activity(Path(m["directory"]))
     if not verify(Path(m["directory"]), m["_digest"]):
         return "Нарушена целостность"
     return "Проверено"

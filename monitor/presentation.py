@@ -423,7 +423,7 @@ class Presentation:
             [
                 ("Начало UTC", m["started_at"]),
                 ("Режим", m["mode"]),
-                ("Состояние", m["status"]),
+                ("Состояние", m.get("activity", m["status"])),
                 ("Журнал", m["input_file"]),
                 ("События", m.get("event_count")),
                 ("Инциденты", m.get("incident_count")),

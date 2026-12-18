@@ -290,3 +290,77 @@ def test_account_windows(cfg, tmp_path, monkeypatch, provider):
     assert not reserve(5)
     clock[0] += 86401
     assert reserve(6)
+
+
+def test_crash(cfg):
+    import subprocess
+    import sys
+
+    from monitor.runs import records
+
+    source = """import os,sys
+from monitor.runs import RunManager
+from monitor.settings import Settings
+with RunManager(Settings.model_validate_json(sys.argv[1]),"monitor").lifecycle():
+    os._exit(17)
+"""
+    assert (
+        subprocess.run(
+            [sys.executable, "-c", source, cfg.model_dump_json()], check=False
+        ).returncode
+        == 17
+    )
+    with closing(connect(cfg)) as db:
+        item = records(db)[0]
+        assert item["status"] == "RUNNING"
+        assert "аварийный" in item["activity"]
+        assert invoke(cfg, "run", item["run_id"], "--verify") == 1
+
+
+def test_concurrent(cfg):
+    from concurrent.futures import ThreadPoolExecutor
+
+    from monitor.runs import records
+
+    def start(_):
+        with RunManager(cfg, "monitor").lifecycle() as m:
+            return m.id
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        ids = set(pool.map(start, range(2)))
+    with closing(connect(cfg)) as db:
+        assert len(ids) == 2
+        assert {m["run_id"] for m in records(db) if m["status"] == "COMPLETED"} == ids
+
+
+def test_full_disk(cfg, monkeypatch):
+    from monitor.runs import records
+
+    def fail(_):
+        raise OSError(28, "full")
+
+    monkeypatch.setattr("monitor.runs.seal", fail)
+    assert invoke(cfg, "analyze") == 2
+    with closing(connect(cfg)) as db:
+        m = records(db)[0]
+        assert m["status"] == "FAILED" and not m["_digest"]
+        assert (
+            json.loads((Path(m["directory"]) / "run.json").read_bytes())["status"]
+            == "FAILED"
+        )
+
+
+def test_batches(cfg, monkeypatch):
+    def stop(_):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr("monitor.watch.time.sleep", stop)
+    cfg.batch = 2
+    assert invoke(cfg, "monitor") == 0
+    root = next(Path(cfg.output).glob("runs/*"))
+    m = json.loads((root / "run.json").read_bytes())
+    assert len(m["snapshots"]) == 2 and m["status"] == "COMPLETED"
+    assert m["snapshots"][0]["end"] == m["snapshots"][1]["begin"]
+    assert invoke(cfg, "run", m["run_id"], "--verify") == 0
+    assert invoke(cfg, "report", "--run-id", m["run_id"]) == 0
+    assert len(list(Path(cfg.output).glob("exports/*/snapshots/*/analysis.json"))) == 2

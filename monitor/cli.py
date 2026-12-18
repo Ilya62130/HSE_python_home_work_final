@@ -251,7 +251,7 @@ def cli(argv=None):
             if not watch:
                 view.reports(str(session.path))
             view.finished(session.meta)
-        return int(bool(result and result["errors"]))
+        return int(session.meta["status"] == "FAILED")
     except RunError as exc:
         console.print(view.text(str(exc), RISK["HIGH"]))
         return 2
