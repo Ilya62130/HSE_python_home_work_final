@@ -96,6 +96,9 @@ class RiskAssessment:
     confidence_parts: list
     calculated: str
     formula: str = "expert-1.1"
+    levels: list[float] = field(default_factory=list)
+    confidence_weights: list[float] = field(default_factory=list)
+    sources: dict = field(default_factory=dict)
     estimated: dict[str, float] = field(default_factory=dict)
 
 

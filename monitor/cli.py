@@ -136,6 +136,7 @@ def cli(argv=None):
     parser.add_argument(
         "command",
         choices=[
+            "risk",
             "compare",
             "runs",
             "run",
@@ -212,6 +213,11 @@ def cli(argv=None):
     )
     parser.add_argument("--synthetic", action=argparse.BooleanOptionalAction)
     args = parser.parse_args(argv)
+    if args.command == "risk":
+        if args.ids != ["explain"] or not args.id or args.set_status:
+            parser.error("risk explain --id")
+        args.command = "incident"
+        args.ids = []
     if len(args.ids) != {"run": 1, "compare": 2}.get(args.command, 0):
         parser.error("ID")
     console = terminal(args.plain)

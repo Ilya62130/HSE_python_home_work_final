@@ -135,3 +135,23 @@ def test_context(signature, allowed, linked):
         [event], hit, [{"ip": event.dst, "affected": True, "asset_id": "A"}]
     )
     assert bool(v) == linked
+
+
+def test_explain(tmp_path, monkeypatch, capsys):
+    from monitor.pipeline import ApplicationPipeline
+    from monitor.profiles import profile_json
+    from monitor.risk import breakdown
+
+    c = Settings(
+        log="data/demo.jsonl", database=str(tmp_path / "db"), output=str(tmp_path)
+    )
+    result = ApplicationPipeline(c, {}).run()
+    i = result["incidents"][0]
+    assert (
+        sum(row[4] for row in breakdown(i["risk"]) if row[4] != "—")
+        == i["risk"]["score"]
+    )
+    p = tmp_path / "cfg"
+    p.write_text(profile_json(c))
+    assert cli(["risk", "explain", "--id", i["id"], "--config", str(p), "--plain"]) == 0
+    assert "Расчёт риска" in capsys.readouterr().out

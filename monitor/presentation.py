@@ -609,6 +609,16 @@ class Presentation:
                 ("Корреляции", ", ".join(item["correlations"]) or "—"),
             ],
         )
+        from .risk import breakdown, calculations
+
+        if risk.get("confidence_weights"):
+            factors = grid("Фактор", "Значение", "Вес", "Доля", "Вклад", "Источник")
+            for row in breakdown(risk):
+                factors.add_row(*(self.text(v) for v in row))
+            self.console.print(factors)
+            self.fields("Расчёт риска", calculations(item))
+            for member in item["participants"]:
+                self.fields(member["asset_id"], list(member.items()))
         self.section("Индикаторы")
         for ioc in item["indicators"][:20]:
             self.console.print(self.text(ioc))

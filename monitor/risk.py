@@ -107,4 +107,65 @@ class RiskScorer:
             list(quality),
             utc(),
             estimated=estimated,
+            levels=self.c.levels,
+            confidence_weights=cw,
         )
+
+
+def breakdown(risk: dict) -> list[tuple]:
+    """Восстанавливает доли и вклады из сохранённого снимка без повторного анализа."""
+    weights = risk["weights"]
+    used = risk["contributions"]
+    total = sum(weights[k] for k in used)
+    rows = []
+    for k in "STVACH":
+        value = risk["factors"].get(k)
+        label = "неприменимо" if k in risk["inapplicable"] else "неизвестно"
+        if k in risk["estimated"]:
+            label = f"оценка {risk['estimated'][k]}"
+        rows.append(
+            (
+                k,
+                value if value is not None else label,
+                weights[k],
+                weights[k] / total if k in used else "—",
+                used.get(k, "—"),
+                risk["sources"].get(k, "—"),
+            )
+        )
+    return rows
+
+
+def calculations(item: dict) -> list[tuple]:
+    """Возвращает формулы оценки, полноты, уверенности и решения."""
+    r = item["risk"]
+    w = r["weights"]
+    known = sum(w[k] for k, v in r["factors"].items() if v is not None)
+    all_weights = sum(w[k] for k in r["factors"])
+    parts = r["confidence_parts"]
+    cw = r["confidence_weights"]
+    expression = " + ".join(
+        f"{p}×{weight}" for p, weight in zip(parts, cw, strict=True)
+    )
+    return [
+        ("Итог", f"Сумма вкладов = {r['score']} · {r['level']}"),
+        (
+            "Границы",
+            f"LOW / MEDIUM / HIGH / CRITICAL при переходах {r['levels']}, равенство повышает уровень",
+        ),
+        (
+            "Полнота",
+            f"{known} / {all_weights} × 100 = {r['completeness']}%"
+            if all_weights
+            else "Нет применимых факторов",
+        ),
+        ("Уверенность", f"({expression}) / {sum(cw)} = {r['confidence']}%"),
+        (
+            "Качество",
+            "Заполненность потока, разнообразие, свежесть, согласованность, источник",
+        ),
+        (
+            "Действие",
+            f"{r['level']} → {item['response']['decision']['action']}. {item['response']['decision']['recommendation']}",
+        ),
+    ]

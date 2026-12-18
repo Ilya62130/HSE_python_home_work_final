@@ -149,6 +149,34 @@ class CorrelationEngine:
         risk = self.scorer.assess(
             factors, applicable, quality, estimate_alert=estimate_alert
         )
+        risk.sources = {
+            "S": ", ".join(sorted(rules))
+            + (" · нет severity, медиана шкалы" if estimate_alert else ""),
+            "T": "VirusTotal · "
+            + (
+                ", ".join(
+                    sorted(
+                        {
+                            ti[k]["origin"] + " " + ti[k]["status"]
+                            for k in keys
+                            if k in ti and ti[k]["provider"] == "vt"
+                        }
+                    )
+                )
+                or "нет IOC"
+            ),
+            "V": "Vulners · "
+            + (
+                ", ".join(sorted({vuln["cve"] for vuln in vulns}))
+                or "нет подтверждения для связанного ПО"
+            ),
+            "A": selection
+            + (" · критичность неизвестна" if importance is None else " · " + asset),
+            "C": f"Групп признаков {n}",
+            "H": f"Предыдущих совпадений {history}"
+            if history is not None
+            else "История недоступна",
+        }
         action = ResponseManager.plan(risk)
         return Incident(
             iid,
