@@ -5,6 +5,8 @@ from dataclasses import dataclass
 
 import requests
 
+from .transport import bounded
+
 
 def product(i):
     if i.kind == "cpe":
@@ -16,7 +18,6 @@ def product(i):
 class VulnersClient:
     @staticmethod
     def lookup(i, c, key, end):
-        from .intelligence import bounded
 
         if i.kind == "cve":
             endpoint = "cve"

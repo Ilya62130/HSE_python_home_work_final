@@ -206,7 +206,7 @@ def test_vulners(cfg, monkeypatch):
         }
     ]
     stub = Mock(return_value=raw)
-    monkeypatch.setattr("monitor.intelligence.bounded", stub)
+    monkeypatch.setattr("monitor.vulners.bounded", stub)
     assert VulnersClient.lookup(item, cfg, "fake", 0) == raw
     assert stub.call_args.kwargs["json"]["software"] == [product]
     cfg.mode = "ONLINE"

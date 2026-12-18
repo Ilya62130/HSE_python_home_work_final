@@ -264,7 +264,7 @@ class Settings(Strict):
             raise ValueError("Фикстуры только для офлайн-демонстрации")
         import pandas as pd
 
-        from .events import DEFAULTS
+        from .rules import DEFAULTS
 
         for rule, options in self.detectors.items():
             if rule not in DEFAULTS or options.keys() - DEFAULTS[rule].keys():

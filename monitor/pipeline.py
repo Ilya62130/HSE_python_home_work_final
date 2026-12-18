@@ -18,6 +18,7 @@ from .events import analyze, candidates, normalize, read_batch
 from .intelligence import ThreatIntelligenceManager, vt_lookup
 from .models import AnalysisResult, ProcessingStatistics, run_id, utc
 from .notify import Notifier
+from .response import ResponseManager
 from .settings import inventory, local
 from .store import IncidentRepository
 
@@ -92,6 +93,8 @@ class ApplicationPipeline:
             cases = CorrelationEngine(c, assets, repo.previous).correlate(
                 signals, ev, obs
             )
+            for case in cases:
+                case.response = ResponseManager.execute(case.id, case.response.decision)
             for o in obs.values():
                 if o["status"] in (
                     "ERROR",

@@ -326,11 +326,16 @@ class Presentation:
                 "Устаревший кеш",
                 sum(o["status"] == "STALE" for o in r["observations"].values()),
             ),
-            ("Пропуски", stats.get("skipped", 0)),
-            ("Лимит локально", stats.get("local_quota", 0)),
             ("Запросы VT", stats.get("vt_requests", 0)),
             ("Запросы Vulners", stats.get("vulners_requests", 0)),
         ]
+        self.fields(
+            "Политика передачи",
+            [
+                ("Пропуски", stats.get("skipped", 0)),
+                ("Лимит локально", stats.get("local_quota", 0)),
+            ],
+        )
         if narrow:
             self.fields("Кеш и запросы", rows)
         else:

@@ -20,6 +20,11 @@ class ResponseManager:
         }[r.level]
         return ResponseDecision(r.level, action, advice)
 
+    @classmethod
+    def plan(cls, risk):
+        """Предлагает действие без регистрации или сетевых операций."""
+        return ResponseResult(cls.decide(risk), "PLANNED")
+
     @staticmethod
     def execute(iid, d):
         log = logging.getLogger("monitor")
