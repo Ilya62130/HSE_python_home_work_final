@@ -203,3 +203,32 @@ def test_compare(cfg, tmp_path, capsys):
         diff = compare(db, a, records(db)[0])
         assert "input_sha256" in diff["warnings"]
         assert any(i["status"] == "Отсутствует" for i in diff["incidents"])
+
+
+def test_cleanup(cfg, capsys):
+    cfg.runs.max_saved_runs = 1
+    assert invoke(cfg, "analyze") == 0
+    root = next(Path(cfg.output).glob("runs/*"))
+    rid = json.loads((root / "run.json").read_bytes())["run_id"]
+    assert invoke(cfg, "analyze") == 0
+    capsys.readouterr()
+    assert invoke(cfg, "runs", "--cleanup") == 0
+    assert rid in capsys.readouterr().out and root.exists()
+    assert invoke(cfg, "runs", "--cleanup", "--confirm", rid[:6]) == 2
+    private = root / "secret.txt"
+    private.write_text("test")
+    assert invoke(cfg, "runs", "--cleanup", "--confirm", rid) == 2
+    assert private.read_text() == "test"
+    private.unlink()
+    assert invoke(cfg, "runs", "--cleanup", "--confirm", rid) == 0
+    assert not root.exists() and Path(cfg.database).exists()
+    assert invoke(cfg, "run", rid) == 2
+
+
+def test_unfinished(cfg):
+    from monitor.runs import integrity, records
+
+    with RunManager(cfg, "monitor").lifecycle() as session, closing(connect(cfg)) as db:
+        row = records(db)[0]
+        assert "Незавершённый" in integrity(row)
+        assert row["status"] == "RUNNING" and session.path.is_dir()

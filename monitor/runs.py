@@ -393,6 +393,8 @@ class RunManager:
                 except (OSError, ValueError, sqlite3.Error) as exc:
                     m.update(status="FAILED", diagnostic=type(exc).__name__)
                     save(db, m)
+                    if not (self.path / "SHA256SUMS").exists():
+                        write_json(self.path / "run.json", m)
                     raise
 
 
@@ -406,7 +408,8 @@ def records(db: sqlite3.Connection) -> list[Metadata]:
         m["_digest"] = digest
         known.add(m["run_id"])
         known.update(x["run_id"] for x in m["snapshots"])
-        rows.append(m)
+        if m["status"] != "PURGED":
+            rows.append(m)
     for iid, stamp in db.execute("SELECT id, stamp FROM analysis_runs"):
         if iid in known:
             continue

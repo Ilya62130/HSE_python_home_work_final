@@ -151,6 +151,8 @@ def cli(argv=None):
     parser.add_argument("ids", nargs="*", help="ID запусков")
     parser.add_argument("--run-id")
     parser.add_argument("--export", action="store_true")
+    parser.add_argument("--cleanup", action="store_true")
+    parser.add_argument("--confirm")
     parser.add_argument("--latest", action="store_true")
     parser.add_argument("--verify", action="store_true")
     parser.add_argument("--limit", type=int, default=20)

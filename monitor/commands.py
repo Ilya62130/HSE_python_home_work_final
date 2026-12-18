@@ -8,6 +8,7 @@ from .firewall import manual
 from .intelligence import ThreatIntelligenceCache
 from .pipeline import connect
 from .presentation import Presentation
+from .retention import candidates, remove
 from .runs import integrity, records, reexport, resolve, select_runs
 from .store import IncidentRepository
 
@@ -25,6 +26,23 @@ def admin(args, c, view: Presentation) -> int:
                 if args.export:
                     view.fields(
                         "Экспорт", [("Каталог", export_comparison(c.output, data))]
+                    )
+            case "runs" if args.cleanup:
+                if args.confirm:
+                    remove(db, c, args.confirm)
+                    view.section("Комплект удалён")
+                else:
+                    view.fields(
+                        "Кандидаты · удаление только с --confirm ID",
+                        [
+                            (
+                                "ID",
+                                m["run_id"]
+                                + " · "
+                                + f"{m['age']} дн. · {m['bytes']} байт · {m['status']} · {m['reason']}",
+                            )
+                            for m in candidates(db, c)
+                        ],
                     )
             case "runs":
                 selected = select_runs(records(db), args)
