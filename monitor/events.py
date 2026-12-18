@@ -311,6 +311,9 @@ def analyze(df, c, assets):
             field("dest_ip"),
             field("event_type"),
             IOCExtractor.extract(r, assets),
+            c.sensor,
+            field("dns.type") or field("direction"),
+            field("alert.signature"),
         )
     return signals, evidence, counts
 

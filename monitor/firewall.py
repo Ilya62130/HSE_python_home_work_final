@@ -8,6 +8,7 @@ import subprocess  # nosec B404
 from ipaddress import ip_address, ip_network
 from pathlib import Path
 
+from .indicators import contains_address
 from .models import digest, utc
 from .settings import inventory
 
@@ -99,7 +100,7 @@ def manual(
                 network = ip_network(v, strict=False)
             except ValueError:
                 continue
-            if ip in network:
+            if contains_address(network, ip):
                 raise PermissionError()
     active = db.execute("SELECT active FROM firewall WHERE id=?", (rid,)).fetchone()
     if bool(active and active[0]) == (action == "block"):

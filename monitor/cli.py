@@ -16,7 +16,7 @@ from .models import run_id, utc
 from .pipeline import ApplicationPipeline
 from .presentation import RISK, Diagnostics, Presentation, terminal
 from .runs import RunError, RunManager
-from .settings import Settings, local, read_json
+from .settings import ConfigurationError, Settings, local, read_json
 from .watch import monitor
 
 
@@ -260,7 +260,7 @@ def cli(argv=None):
                 view.reports(str(session.path))
             view.finished(session.meta)
         return int(session.meta["status"] == "FAILED")
-    except RunError as exc:
+    except (RunError, ConfigurationError) as exc:
         console.print(view.text(str(exc), RISK["HIGH"]))
         return 2
     except KeyboardInterrupt:

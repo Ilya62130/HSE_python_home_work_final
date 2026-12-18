@@ -1,5 +1,6 @@
 """Внешним каналам доступны только краткий ID и уровень."""
 
+import json
 import re
 import time
 from urllib.parse import urlsplit
@@ -42,7 +43,12 @@ def post(channel, text, c, env):
             stream=True,
         ) as resp:
             if channel == "telegram" and 200 <= resp.status_code < 300:
-                payload = resp.json()
+                buf = bytearray()
+                for part in resp.iter_content(min(c.response_bytes + 1, 16384)):
+                    if len(buf) + len(part) > c.response_bytes:
+                        return 400
+                    buf.extend(part)
+                payload = json.loads(buf)
                 if not isinstance(payload, dict) or payload.get("ok") is not True:
                     return 400
             return resp.status_code
@@ -70,6 +76,11 @@ class Notifier:
         for channel in ("telegram", "webhook"):
             if not getattr(c, channel):
                 continue
+            try:
+                msg = c.template.format(id=item["id"][:12], level=level)
+            except ValueError, KeyError, IndexError:
+                results[channel] = "FAILED"
+                continue
             key = digest(item["id"], level, channel)
             now = time.time()
             with db:
@@ -91,7 +102,6 @@ class Notifier:
             state = "FAILED"
             for attempt in range(c.notify_retries + 1):
                 try:
-                    msg = c.template.format(id=item["id"][:12], level=level)
                     code = self.send(channel, msg, c, self.env)
                     if 200 <= code < 300:
                         state = "SENT"

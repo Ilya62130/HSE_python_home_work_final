@@ -79,7 +79,7 @@ class IOCPolicy:
                 return False
             for net in c.trusted_networks + blocked:
                 try:
-                    if a in ip_network(net, strict=False):
+                    if contains_address(net, a):
                         return False
                 except ValueError:
                     continue
@@ -128,6 +128,11 @@ class IOCExtractor:
         for role in ("src_ip", "dest_ip"):
             v = row.get(role)
             add("ip", v, role)
+            if isinstance(v, str):
+                try:
+                    v = canonical("ip", v).value
+                except ValueError:
+                    continue
             if isinstance(v, str) and v in assets:
                 for sw in assets[v].software:
                     add(
@@ -164,3 +169,11 @@ class IOCExtractor:
             for x in val if isinstance(val, list) else [val]:
                 add("cpe", x, key)
         return tuple(found)
+
+
+def contains_address(network, address):
+    """Проверяет IPv4 также в соответствующем диапазоне mapped IPv6."""
+    net = ip_network(network, strict=False)
+    return address in net or (
+        address.version == 4 and ip_address(f"::ffff:{address}") in net
+    )

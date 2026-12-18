@@ -1,3 +1,4 @@
+import json
 from contextlib import closing
 from pathlib import Path
 from unittest.mock import MagicMock, Mock
@@ -17,7 +18,7 @@ def test_telegram_requires_application_success(ok, expected, monkeypatch):
     resp = MagicMock()
     resp.__enter__.return_value = resp
     resp.status_code = 200
-    resp.json.return_value = {"ok": ok}
+    resp.iter_content.return_value = [json.dumps({"ok": ok}).encode()]
     send = Mock(return_value=resp)
     monkeypatch.setattr(requests.Session, "post", send)
     env = {"TELEGRAM_TOKEN": "123:fixture", "TELEGRAM_CHAT": "local"}

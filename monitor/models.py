@@ -56,6 +56,9 @@ class Evidence:
     dst: str
     event: str
     indicators: tuple[Indicator, ...]
+    sensor: str = ""
+    direction: str = ""
+    signature: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -123,9 +126,13 @@ class Incident:
     risk: RiskAssessment
     response: ResponseResult
     status: str = "OPEN"
+    participants: list[dict] = field(default_factory=list)
+    selection: str = ""
 
 
 class ProcessingStatistics(TypedDict, total=False):
+    local_quota: int
+    skipped: int
     hit: int
     miss: int
     vt_requests: int

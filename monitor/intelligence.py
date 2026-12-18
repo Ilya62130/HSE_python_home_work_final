@@ -290,6 +290,7 @@ class ThreatIntelligenceManager:
             return result(status)
 
         if c.mode in ("OFFLINE", "CACHE_ONLY") or not self.policy.allowed(i):
+            self.stats["skipped"] += 1
             return fallback(Status.SKIPPED)
         token = self.keys.get(name)
         if not token:
@@ -302,8 +303,10 @@ class ThreatIntelligenceManager:
             if time.monotonic() >= end or breaker.until > time.monotonic():
                 return fallback(Status.UNAVAILABLE)
             if not self.policy.allowed(i):
+                self.stats["skipped"] += 1
                 return fallback(Status.SKIPPED)
             if not self.limits[name].reserve():
+                self.stats["local_quota"] += 1
                 return fallback(Status.RATE_LIMITED)
             self.stats[name + "_requests"] += 1
             status = Status.UNAVAILABLE

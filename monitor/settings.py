@@ -1,8 +1,9 @@
 """Проверка локальных параметров. Секреты не входят в модель."""
 
 import json
-from ipaddress import ip_address, ip_network
+from ipaddress import ip_network
 from pathlib import Path
+from string import Formatter
 from typing import Literal
 
 from pydantic import (
@@ -13,6 +14,8 @@ from pydantic import (
     PositiveInt,
     model_validator,
 )
+
+from .indicators import canonical
 
 
 class Strict(BaseModel):
@@ -247,7 +250,11 @@ class Settings(Strict):
         if self.multiplier > 10 or self.delay > 60 or self.max_delay > 120:
             raise ValueError("Предел ожидания")
         if (
-            self.template.replace("{id}", "").replace("{level}", "").count("{")
+            not self.template.strip()
+            or any(
+                field is not None and (field not in {"id", "level"} or fmt or conv)
+                for _, field, fmt, conv in Formatter().parse(self.template)
+            )
             or len(self.template) > 512
         ):
             raise ValueError("Шаблон")
@@ -278,7 +285,6 @@ class Settings(Strict):
                     raise ValueError("Порог")
         for network in self.lab_networks:
             ip_network(network)
-        from .indicators import canonical
 
         for suffix in self.internal_domain_suffixes + self.trusted_domains:
             canonical("domain", suffix.lstrip("."))
@@ -302,13 +308,32 @@ def read_json(path):
     p = local(path)
     if p.stat().st_size > 4194304:
         raise ValueError("Размер JSON")
-    return json.loads(p.read_text(encoding="utf-8-sig"))
+
+    def unique(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ConfigurationError(
+                    f"Повтор ключа {key!r} в {p.name}, позиция {len(result) + 1} в объекте"
+                )
+            result[key] = value
+        return result
+
+    return json.loads(p.read_text(encoding="utf-8-sig"), object_pairs_hook=unique)
+
+
+class ConfigurationError(ValueError):
+    """Диагностика структуры без содержимого полей."""
 
 
 def inventory(c):
-    return {
-        str(ip_address(a.ip)): a
-        for a in map(
-            Asset.model_validate, read_json(c.inventory) if c.inventory else []
-        )
-    }
+    result = {}
+    positions = {}
+    for n, item in enumerate(read_json(c.inventory) if c.inventory else [], 1):
+        asset = Asset.model_validate(item)
+        ip = canonical("ip", asset.ip).value
+        if ip in positions:
+            raise ConfigurationError(f"Конфликт IP в записях {positions[ip]} и {n}")
+        positions[ip] = n
+        result[ip] = asset.model_copy(update={"ip": ip})
+    return result

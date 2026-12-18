@@ -4,6 +4,7 @@ from bisect import bisect_right
 from datetime import datetime
 
 from .models import Incident, digest
+from .participants import select_assets
 from .response import ResponseManager
 from .risk import RiskScorer
 
@@ -28,23 +29,30 @@ class CorrelationEngine:
         flows = {}
         for n, s in enumerate(signals):
             for eid in s.evidence:
-                if eid in by_event:
-                    parent[root(n)] = root(by_event[eid])
-                by_event[eid] = n
+                parent[root(n)] = root(by_event.setdefault(eid, n))
                 e = ev[eid]
-                if e.flow and e.src and e.dst:
-                    k = (e.flow, *sorted([e.src, e.dst]))
-                    t = datetime.fromisoformat(e.time).timestamp()
-                    scope = (
-                        "dns"
-                        if e.event == "dns"
-                        else "scan"
-                        if s.rule.endswith("scan")
-                        else "network"
-                    )
-                    if k in flows and abs(t - flows[k][0]) <= self.c.windows[scope]:
-                        parent[root(n)] = root(flows[k][1])
-                    flows[k] = (t, n)
+                if not (e.flow and e.src and e.dst):
+                    continue
+                key = (e.sensor or self.c.sensor, e.flow, *sorted((e.src, e.dst)))
+                scope = (
+                    "dns"
+                    if e.event == "dns"
+                    else "scan"
+                    if s.rule.endswith("scan")
+                    else "network"
+                )
+                t = datetime.fromisoformat(e.time).timestamp()
+                flows.setdefault(key, []).append((t, self.c.windows[scope], n))
+        # Равновременные события образуют один узел с максимальным окном.
+        for points in flows.values():
+            previous = None
+            for t, window, n in sorted(points, key=lambda x: (x[0], -x[1])):
+                if previous:
+                    last, span, index = previous
+                    if t - last <= max(span, window):
+                        parent[root(n)] = root(index)
+                if previous is None or t != previous[0]:
+                    previous = (t, window, n)
         result = {}
         for n, s in enumerate(signals):
             result.setdefault(root(n), []).append(s)
@@ -54,16 +62,18 @@ class CorrelationEngine:
         out = []
         for group in self.groups(signals, ev):
             ids = sorted({x for d in group for x in d.evidence})
-            records = [ev[k] for k in ids]
+            records = sorted(
+                (ev[k] for k in ids),
+                key=lambda e: (e.time, e.src, e.dst, e.event, e.flow, e.signature),
+            )
             first = min(records, key=lambda e: e.time)
             start = first.time
             end = max(e.time for e in records)
             duration = (
                 datetime.fromisoformat(end) - datetime.fromisoformat(start)
             ).total_seconds()
-            asset = next(
-                (x for e in records for x in (e.dst, e.src) if x in self.assets),
-                first.dst if first.event == "alert" else first.src,
+            asset, importance, participants, selection = select_assets(
+                records, group, self.assets, self.c.asset_scores
             )
             a = self.assets.get(asset)
             keys = sorted({i.key for e in records for i in e.indicators})
@@ -124,7 +134,12 @@ class CorrelationEngine:
                 if history is not None
                 else None
             )
-            reasons = {"LOCAL": "Срабатывание правила Suricata"}
+            sources = []
+            if "alert" in rules:
+                sources.append("Alert Suricata")
+            if rules - {"alert"}:
+                sources.append("Эвристика Python")
+            reasons = {"LOCAL": " и ".join(sources)}
             mitre = {}
             for k, data in hit.items():
                 if data.get("stats", {}).get("malicious"):
@@ -139,9 +154,18 @@ class CorrelationEngine:
             ):
                 reasons["CR-03"] = "Периодичность и репутация домена, возможное C2"
                 mitre["T1071.004"] = reasons["CR-03"]
-            if {"long_dns_names", "high_entropy_domains"} <= rules:
+
+            def questions(rule, group=group):
+                return {
+                    (eid, str(d.metrics["dns.rrname"]).casefold().rstrip("."))
+                    for d in group
+                    if d.rule == rule and d.metrics.get("dns.rrname")
+                    for eid in d.evidence
+                }
+
+            if questions("long_dns_names") & questions("high_entropy_domains"):
                 reasons["CR-04"] = (
-                    "Длинная метка с высокой энтропией, проверить туннелирование"
+                    "Длинное полное DNS-имя с высокой энтропией первой метки, проверить туннелирование"
                 )
             if "dns_dga" in rules:
                 reasons["CR-05"] = "Высокая доля уникальных имён, возможен DGA"
@@ -197,7 +221,7 @@ class CorrelationEngine:
                 "S": local,
                 "T": t,
                 "V": v,
-                "A": self.c.asset_scores.get(a.importance if a else ""),
+                "A": importance,
                 "C": self.c.group_scores[min(n, 5) - 1]
                 if local is not None or estimate_alert
                 else None,
@@ -239,6 +263,8 @@ class CorrelationEngine:
                     mitre,
                     risk,
                     action,
+                    participants=participants,
+                    selection=selection,
                 )
             )
         return out
