@@ -262,3 +262,31 @@ def test_legacy(cfg):
     assert invoke(cfg, "analyze") == 0
     with closing(connect(cfg)) as db:
         assert len(records(db)) == 2
+
+
+@pytest.mark.parametrize("provider", ["vt", "vulners"])
+def test_account_windows(cfg, tmp_path, monkeypatch, provider):
+    from concurrent.futures import ThreadPoolExecutor
+
+    from monitor.intelligence import RateLimiter
+
+    clock = [100000.0]
+    monkeypatch.setattr("monitor.intelligence.time.time", lambda: clock[0])
+
+    def reserve(n):
+        profile = cfg.model_copy(update={"database": str(tmp_path / f"{n}.sqlite")})
+        with closing(connect(profile)) as db:
+            return RateLimiter(db, provider, profile.vt, "account").reserve()
+
+    cfg.vt.minute = 1
+    cfg.vt.day = 2
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        assert sum(pool.map(reserve, [1, 2])) == 1
+    cfg.vt.minute = 5
+    cfg.vt.day = 10
+    assert not reserve(3)
+    clock[0] += 61
+    assert reserve(4)
+    assert not reserve(5)
+    clock[0] += 86401
+    assert reserve(6)

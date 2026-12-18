@@ -116,8 +116,30 @@ class RateLimiter:
             return True
         path = local(quota_path())
         path.parent.mkdir(parents=True, exist_ok=True)
-        with closing(sqlite3.connect(path)) as db:
-            return bool(RateLimiter(db, self.account, self.b).reserve())
+        with closing(sqlite3.connect(path)) as db, db:
+            # Смена профиля не должна повышать уже действующий предел окна.
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("""CREATE TABLE IF NOT EXISTS account_windows(
+                    account TEXT, at REAL, minute_limit INTEGER, day_limit INTEGER)""")
+            db.execute(
+                "CREATE INDEX IF NOT EXISTS window_key ON account_windows(account,at)"
+            )
+            now = time.time()
+            db.execute("DELETE FROM account_windows WHERE at<=?", (now - 86400,))
+            day, day_limit, minute, minute_limit = db.execute(
+                """SELECT COUNT(*), MIN(day_limit), COUNT(*) FILTER(WHERE at>?),
+                       MIN(minute_limit) FILTER(WHERE at>?) FROM account_windows WHERE account=?""",
+                (now - 60, now - 60, self.account),
+            ).fetchone()
+            if day >= min(day_limit or self.b.day, self.b.day) or minute >= min(
+                minute_limit or self.b.minute, self.b.minute
+            ):
+                return False
+            db.execute(
+                "INSERT INTO account_windows VALUES(?,?,?,?)",
+                (self.account, now, self.b.minute, self.b.day),
+            )
+            return True
 
     def reserve(self):
         now = time.time()
