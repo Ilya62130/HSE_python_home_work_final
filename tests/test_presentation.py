@@ -232,7 +232,7 @@ def test_plain_and_log(workspace, capsys):
     assert "analysis.json" in s and "incidents.csv" in s and "SHA256SUMS" in s
     assert "Графики PNG 0" in " ".join(s.split())
     assert ".png" not in s and ".pdf" not in s
-    r = json.loads((workspace / "analysis.json").read_bytes())
+    r = json.loads(next((workspace / "runs").glob("*/analysis.json")).read_bytes())
     logs = [
         json.loads(line)
         for line in (workspace / "monitor.log").read_text(encoding="utf8").splitlines()
@@ -246,7 +246,9 @@ def test_plain_and_log(workspace, capsys):
 
 def test_admin(workspace, capsys):
     assert cli(["analyze", "--plain"]) == 0
-    iid = json.loads((workspace / "analysis.json").read_bytes())["incidents"][0]["id"]
+    iid = json.loads(next((workspace / "runs").glob("*/analysis.json")).read_bytes())[
+        "incidents"
+    ][0]["id"]
     for cmd, expected in [
         ("doctor", "Журнал доступен"),
         ("config", "Конфигурация корректна"),

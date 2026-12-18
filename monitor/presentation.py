@@ -395,6 +395,21 @@ class Presentation:
                 "Полный список доступен в SQLite и после экспорта в отчётах."
             )
 
+    def finished(self, m: DictRow) -> None:
+        self.fields(
+            "Итог запуска",
+            [
+                ("Состояние", m["status"]),
+                ("Анализ, с", metric(m["analysis_duration_seconds"], 3)),
+                ("Экспорт, с", metric(m["export_duration_seconds"], 3)),
+                ("Всего, с", metric(m["duration_seconds"], 3)),
+                ("Файлов с манифестом", len(m["artifacts"]) + 1),
+                ("Всего PNG", sum(f.endswith(".png") for f in m["artifacts"])),
+                ("Каталог", m["directory"]),
+                ("SHA256SUMS", "Создан"),
+            ],
+        )
+
     def reports(self, output: str) -> None:
         directory = local(output)
         manifest = directory / "SHA256SUMS"
@@ -403,7 +418,7 @@ class Presentation:
                 name
                 for line in manifest.read_text(encoding="ascii").splitlines()
                 if (name := line.partition("  ")[2])
-                and Path(name).name == name
+                and (Path(name).name == name or name == "charts/" + Path(name).name)
                 and (directory / name).is_file()
             ]
         except OSError, UnicodeError:
@@ -415,7 +430,7 @@ class Presentation:
         main = [
             name
             for name in files
-            if name not in png or name in ("events.png", "risk.png")
+            if name not in png or Path(name).name in ("events.png", "risk.png")
         ]
         self.fields(
             "Отчёты",

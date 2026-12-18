@@ -36,6 +36,7 @@ def test_cli_demo(demo, tmp_path):
     p = tmp_path / "settings.json"
     p.write_text(demo.model_dump_json())
     assert cli(["analyze", "--plain", "--config", str(p)]) == 0
+    tmp_path = next((tmp_path / "runs").iterdir())
     r = read_json(tmp_path / "analysis.json")
     assert r["synthetic"] and r["count"] == 4
     assert {i["risk"]["level"] for i in r["incidents"]} == {
@@ -50,7 +51,7 @@ def test_cli_demo(demo, tmp_path):
         == 5
     )
     for name in ("risk", "events"):
-        Image.open(tmp_path / (name + ".png")).verify()
+        Image.open(tmp_path / "charts" / (name + ".png")).verify()
     assert r["observations"]["ip:192.0.2.4"]["origin"] == "synthetic"
 
 

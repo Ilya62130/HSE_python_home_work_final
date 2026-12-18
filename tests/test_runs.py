@@ -2,6 +2,7 @@
 
 import json
 from contextlib import closing
+from pathlib import Path
 
 import pytest
 
@@ -56,3 +57,59 @@ def test_failure(cfg, error, state):
 def test_invalid_directory(bad):
     with pytest.raises(ValueError):
         Settings(runs={"directory": bad})
+
+
+def invoke(cfg, *args):
+    from monitor.cli import cli
+
+    p = Path(cfg.database).with_suffix(".json")
+    p.write_text(cfg.model_dump_json(), encoding="utf8")
+    return cli([*args, "--config", str(p), "--plain"])
+
+
+def test_repeat(cfg):
+    assert invoke(cfg, "analyze", "--threshold", "90") == 0
+    first = next((Path(cfg.output) / "runs").iterdir())
+    before = {f.name: f.read_bytes() for f in first.iterdir()}
+    m = json.loads(before["run.json"])
+    assert (
+        m["event_count"] == 4
+        and m["run_id"] == json.loads(before["analysis.json"])["run"]
+    )
+    assert (
+        json.loads(before["config.snapshot.json"])["detectors"]["long_dns_names"][
+            "threshold"
+        ]
+        == 90
+    )
+    assert invoke(cfg, "analyze") == 0
+    assert len(list(first.parent.iterdir())) == 2
+    assert before == {f.name: f.read_bytes() for f in first.iterdir()}
+
+
+def test_watch_session(cfg):
+    assert invoke(cfg, "monitor", "--once") == 0
+    assert invoke(cfg, "monitor", "--once") == 0
+    root = Path(cfg.output) / "runs"
+    assert len(list(root.iterdir())) == 2
+    assert len(list(root.glob("*/snapshots/*/analysis.json"))) == 1
+    m = next(
+        json.loads(f.read_bytes())
+        for f in root.glob("*/run.json")
+        if (f.parent / "snapshots").exists()
+    )
+    assert m["snapshots"][0]["end"] == Path(cfg.log).stat().st_size
+
+
+def test_export_failure(cfg, monkeypatch):
+    def fail(*args):
+        raise OSError(28, "disk")
+
+    monkeypatch.setattr("monitor.runs.export", fail)
+    assert invoke(cfg, "analyze") == 2
+    assert (
+        json.loads(next(Path(cfg.output).glob("runs/*/run.json")).read_bytes())[
+            "status"
+        ]
+        == "FAILED"
+    )

@@ -5,11 +5,12 @@ import re
 import sqlite3
 import time
 from collections import Counter
+from collections.abc import Iterator
 from contextlib import closing, contextmanager
 from datetime import datetime
 from hashlib import file_digest
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any
 from uuid import uuid4
 
 from . import VERSION
@@ -21,7 +22,7 @@ from .store import IncidentRepository
 
 Metadata = dict[str, Any]
 SAFE_FIELDS = set(
-    """overlap batch telegram webhook notify_min notify_limit notify_retries firewall_lab lab_networks min_confidence min_completeness extended file_logging log output database inventory fixture synthetic sensor mode extraction allowlist denylist excluded_indicators trusted_domains trusted_networks protected_assets internal_domain_suffixes detectors priorities vuln_weights scores weights confidence_weights asset_scores group_scores history_scores history_bounds levels windows max_bytes max_line max_events poll vt vulners ttl cache_limit retries delay multiplier max_delay connect read deadline response_bytes failures recovery log_level log_bytes backups retention_days console color charts visualization runs""".split()
+    ["overlap", "batch", "telegram", "webhook", "notify_min", "notify_limit", "notify_retries", "firewall_lab", "lab_networks", "min_confidence", "min_completeness", "extended", "file_logging", "log", "output", "database", "inventory", "fixture", "synthetic", "sensor", "mode", "extraction", "allowlist", "denylist", "excluded_indicators", "trusted_domains", "trusted_networks", "protected_assets", "internal_domain_suffixes", "detectors", "priorities", "vuln_weights", "scores", "weights", "confidence_weights", "asset_scores", "group_scores", "history_scores", "history_bounds", "levels", "windows", "max_bytes", "max_line", "max_events", "poll", "vt", "vulners", "ttl", "cache_limit", "retries", "delay", "multiplier", "max_delay", "connect", "read", "deadline", "response_bytes", "failures", "recovery", "log_level", "log_bytes", "backups", "retention_days", "console", "color", "charts", "visualization", "runs"]
 )
 
 
@@ -206,6 +207,7 @@ class RunManager:
             "artifacts": [],
             "snapshots": [],
         }
+        self.active = False
         self.last = self.path
 
     def persist(self, db: sqlite3.Connection) -> None:
@@ -260,10 +262,11 @@ class RunManager:
                 self.persist(db)
 
     def interval(self, generation: str, begin: int, end: int) -> None:
+        self.active = True
         self.batch = {"generation": generation, "begin": begin, "end": end}
 
     @contextmanager
-    def lifecycle(self) -> Iterator["RunManager"]:
+    def lifecycle(self) -> Iterator[RunManager]:
         c = self.config
         with closing(connect(c)) as db:
             IncidentRepository(db, c)
@@ -279,8 +282,21 @@ class RunManager:
                 ).fetchone()
                 else 0
             )
-            self.path.mkdir(parents=True)
-            save(db, m)
+            with db:
+                db.execute("BEGIN IMMEDIATE")
+                previous = db.execute(
+                    "SELECT json_extract(metadata,'$.synthetic') FROM run_catalog LIMIT 1"
+                ).fetchone()
+                if previous is None:
+                    previous = db.execute(
+                        "SELECT json_extract(result,'$.synthetic') FROM analysis_runs LIMIT 1"
+                    ).fetchone()
+                if previous and previous[0] != m["synthetic"]:
+                    raise RunError(
+                        "Для учебных и рабочих данных нужны разные базы SQLite."
+                    )
+                self.path.mkdir(parents=True)
+                save(db, m)
             try:
                 self.persist(db)
                 write_json(self.path / "config.snapshot.json", self.options)

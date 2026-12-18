@@ -37,7 +37,7 @@ def test_main_reads_local_log_and_prints_detector_results(
     Path("config.json").write_text(json.dumps({"log": str(log_path), "charts": False}))
     assert main.main() == 0
     assert "Событий" in capsys.readouterr().out
-    r = json.loads(Path("output/analysis.json").read_bytes())
+    r = json.loads(next(Path("output/runs").glob("*/analysis.json")).read_bytes())
     assert r["count"] == len(records)
     assert r["events"].get("dns", 0) == 2 * int(with_dns)
     for rule in ("long_dns_names", "high_entropy_domains"):

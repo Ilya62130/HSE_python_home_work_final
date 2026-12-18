@@ -15,7 +15,7 @@ from .commands import admin
 from .models import run_id, utc
 from .pipeline import ApplicationPipeline
 from .presentation import RISK, Diagnostics, Presentation, terminal
-from .reporting import export
+from .runs import RunError, RunManager
 from .settings import Settings, local, read_json
 from .watch import monitor
 
@@ -204,28 +204,41 @@ def cli(argv=None):
         if args.command not in ("analyze", "monitor"):
             return admin(args, c, view)
         app = ApplicationPipeline(c, keys, env=env, stage=view.stage)
-        if c.console:
-            view.header(c, watch)
-        if watch:
+        session = RunManager(c, args.command, tuple(env.values()))
+        with session.lifecycle():
+            if c.console:
+                view.header(c, watch)
+                view.fields(
+                    "Запуск", [("ID", session.id), ("Каталог", str(session.path))]
+                )
+            if watch:
 
-            def completed(result):
+                def completed(result):
+                    if c.console:
+                        view.summary(result)
+                        view.reports(str(session.last))
+
+                result = monitor(app, args.once, on_result=completed, session=session)
+                if args.once and result is None and c.console:
+                    console.print("Новых завершённых записей нет.")
+            else:
+                with view.busy("Чтение журнала") if c.console else nullcontext():
+                    result = app.run(identifier=session.id)
                 if c.console:
                     view.summary(result)
-                    view.reports(c.output)
-
-            result = monitor(app, args.once, on_result=completed)
-            if args.once and result is None and c.console:
-                console.print("Новых завершённых записей нет.")
-            return int(bool(result and result["errors"]))
-        with view.busy("Чтение журнала") if c.console else nullcontext():
-            result = app.run()
+                with view.busy("Формирование отчётов") if c.console else nullcontext():
+                    session.publish(result, c)
         if c.console:
-            view.summary(result)
-        with view.busy("Формирование отчётов") if c.console else nullcontext():
-            export(result, c)
-        if c.console:
-            view.reports(c.output)
-        return int(bool(result["errors"]))
+            if not watch:
+                view.reports(str(session.path))
+            view.finished(session.meta)
+        return int(bool(result and result["errors"]))
+    except RunError as exc:
+        console.print(view.text(str(exc), RISK["HIGH"]))
+        return 2
+    except KeyboardInterrupt:
+        console.print("Запуск прерван.")
+        return 130
     except (
         ValueError,
         TypeError,
