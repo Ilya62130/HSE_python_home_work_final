@@ -42,3 +42,10 @@ def dns_frame():
         return frame
 
     return build
+
+
+@pytest.fixture(autouse=True)
+def isolated_quota(monkeypatch, tmp_path):
+    monkeypatch.setattr(
+        "monitor.intelligence.quota_path", lambda: tmp_path / "shared-quota.sqlite"
+    )

@@ -232,3 +232,33 @@ def test_unfinished(cfg):
         row = records(db)[0]
         assert "Незавершённый" in integrity(row)
         assert row["status"] == "RUNNING" and session.path.is_dir()
+
+
+def test_profiles(cfg, tmp_path):
+    from monitor.intelligence import RateLimiter
+
+    cfg.vt.minute = 1
+    with closing(connect(cfg)) as db:
+        assert RateLimiter(db, "vt", cfg.vt, "sample-account").reserve()
+    cfg.database = str(tmp_path / "second.sqlite")
+    with closing(connect(cfg)) as db:
+        assert not RateLimiter(db, "vt", cfg.vt, "sample-account").reserve()
+        assert RateLimiter(db, "vt", cfg.vt, "another-account").reserve()
+    assert b"sample-account" not in (tmp_path / "shared-quota.sqlite").read_bytes()
+    assert invoke(cfg, "analyze") == 0
+    cfg.synthetic = False
+    assert invoke(cfg, "analyze") == 2
+
+
+def test_legacy(cfg):
+    from monitor.pipeline import ApplicationPipeline
+    from monitor.runs import load_results, records
+
+    r = ApplicationPipeline(cfg, {}).run()
+    with closing(connect(cfg)) as db:
+        old = records(db)[0]
+        assert old["status"] == "LEGACY"
+        assert load_results(db, old)[0]["run"] == r["run"]
+    assert invoke(cfg, "analyze") == 0
+    with closing(connect(cfg)) as db:
+        assert len(records(db)) == 2

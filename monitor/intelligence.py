@@ -2,10 +2,14 @@
 
 import json
 import secrets
+import sqlite3
 import time
 from collections import Counter
+from contextlib import closing
 from dataclasses import asdict
 from email.utils import parsedate_to_datetime
+from hashlib import sha256
+from pathlib import Path
 
 import requests
 
@@ -16,7 +20,7 @@ from virustotal.normalizer import VirusTotalNormalizer
 from .indicators import IOCPolicy
 from .models import SourceStatus as Status
 from .models import ThreatIntelligence, utc
-from .settings import read_json
+from .settings import local, read_json
 from .vulners import VulnersClient, VulnersNormalizer
 
 
@@ -90,14 +94,30 @@ def vt_lookup(i, c, key, end):
         }[i.kind](i.value)
 
 
+def quota_path() -> Path:
+    return Path.home() / ".suricataloganalyzer" / "quotas.sqlite"
+
+
 class RateLimiter:
-    def __init__(self, db, name, budget):
+    def __init__(self, db, name, budget, token=None):
+        self.account = (
+            sha256((name + ":" + token).encode()).hexdigest() if token else None
+        )
         self.db = db
         self.name = name
         self.b = budget
         self.used = 0
         self.db.execute("CREATE TABLE IF NOT EXISTS api_usage(provider TEXT,at REAL)")
         self.db.execute("CREATE INDEX IF NOT EXISTS quota ON api_usage(provider,at)")
+
+    def shared(self) -> bool:
+        """Минутное и суточное окно для одного ключа во всех локальных профилях."""
+        if not self.account:
+            return True
+        path = local(quota_path())
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with closing(sqlite3.connect(path)) as db:
+            return bool(RateLimiter(db, self.account, self.b).reserve())
 
     def reserve(self):
         now = time.time()
@@ -111,6 +131,7 @@ class RateLimiter:
                 day >= self.b.day
                 or (minute or 0) >= self.b.minute
                 or self.used >= self.b.run
+                or not self.shared()
             ):
                 return False
             self.db.execute("INSERT INTO api_usage VALUES (?,?)", (self.name, now))
@@ -199,7 +220,9 @@ class ThreatIntelligenceManager:
             "vulners": (VulnersClient.lookup, VulnersNormalizer.normalize),
         }
         self.disabled = {}
-        self.limits = {n: RateLimiter(db, n, getattr(c, n)) for n in ("vt", "vulners")}
+        self.limits = {
+            n: RateLimiter(db, n, getattr(c, n), keys.get(n)) for n in ("vt", "vulners")
+        }
         self.breakers = {n: CircuitBreaker(c) for n in self.limits}
 
     def lookup(self, i):

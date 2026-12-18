@@ -30,5 +30,5 @@ jobs:
           name: windows-release
           path: |
             dist/
-            output/demo/*.png
-            output/demo/analysis.json
+            output/demo/runs/*/charts/*.png
+            output/demo/runs/*/analysis.json
