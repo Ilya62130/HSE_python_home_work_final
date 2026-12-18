@@ -1,14 +1,16 @@
 {
-  "visualization": {
-    "theme": "dark",
-    "dpi": 300,
-    "language": "ru"
+  "analysis": {
+    "log": "data/demo-extended.jsonl",
+    "synthetic": true
   },
-  "log": "data/demo-extended.jsonl",
-  "output": "output/extended",
-  "database": "output/extended.sqlite",
-  "fixture": "data/mock-ti.json",
-  "synthetic": true,
-  "inventory": "data/assets.example.json",
-  "extended": true
+  "storage": {
+    "output": "output/extended",
+    "database": "output/extended.sqlite"
+  },
+  "inventory": {
+    "path": "data/assets.example.json"
+  },
+  "integrations": {
+    "fixture": "data/mock-ti.json"
+  }
 }

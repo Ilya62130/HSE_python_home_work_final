@@ -1,3 +1,5 @@
+from monitor.profiles import profile_json
+
 """Испытания расширенного режима без изменения ОС и обращений к сети."""
 
 import json
@@ -73,7 +75,7 @@ def test_watch_interrupted_export(cfg):
 def test_lifecycle_and_cli(cfg, tmp_path):
     cfg.log = "data/demo.jsonl"
     p = tmp_path / "config.json"
-    p.write_text(cfg.model_dump_json())
+    p.write_text(profile_json(cfg))
 
     def command(cmd, *args):
         return cli([cmd, "--config", str(p), "--plain", *args])

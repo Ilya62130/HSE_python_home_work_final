@@ -1,12 +1,13 @@
 {
-  "visualization": {
-    "theme": "dark",
-    "dpi": 300,
-    "language": "ru"
+  "analysis": {
+    "log": "data/demo.jsonl",
+    "synthetic": true
   },
-  "log": "data/demo.jsonl",
-  "output": "output/demo",
-  "database": "output/demo.sqlite",
-  "fixture": "data/mock-vt.json",
-  "synthetic": true
+  "storage": {
+    "output": "output/demo",
+    "database": "output/demo.sqlite"
+  },
+  "integrations": {
+    "fixture": "data/mock-vt.json"
+  }
 }

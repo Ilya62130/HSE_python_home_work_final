@@ -1,26 +1,34 @@
 {
-  "log": "data/api-check.jsonl",
-  "output": "output/check-vt",
-  "database": "output/check-vt/state.sqlite",
-  "synthetic": true,
-  "mode": "OFFLINE",
-  "allowlist": [
-    "8.8.8.8"
-  ],
-  "retries": 0,
-  "telegram": false,
-  "webhook": false,
-  "firewall_lab": false,
-  "vt": {
-    "enabled": true,
-    "run": 1,
-    "minute": 1,
-    "day": 10
+  "analysis": {
+    "log": "data/api-check.jsonl",
+    "mode": "OFFLINE",
+    "synthetic": true
   },
-  "vulners": {
-    "enabled": false,
-    "run": 1,
-    "minute": 1,
-    "day": 10
+  "storage": {
+    "output": "output/check-vt",
+    "database": "output/check-vt/state.sqlite"
+  },
+  "integrations": {
+    "vt": {
+      "minute": 1,
+      "day": 10,
+      "run": 1,
+      "enabled": true
+    },
+    "vulners": {
+      "minute": 1,
+      "day": 10,
+      "run": 1,
+      "enabled": false
+    },
+    "allowlist": [
+      "8.8.8.8"
+    ],
+    "retries": 0
+  },
+  "response": {
+    "telegram": false,
+    "webhook": false,
+    "firewall_lab": false
   }
 }

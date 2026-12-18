@@ -15,6 +15,7 @@ from PIL import Image, ImageColor
 from pydantic import ValidationError
 
 from monitor.pipeline import ApplicationPipeline
+from monitor.profiles import load_profile
 from monitor.reporting import datasets, export
 from monitor.settings import Settings, Visualization
 from monitor.visualization import METRICS, RISK, THEMES, render, save_chart
@@ -27,7 +28,7 @@ def test_defaults_and_templates():
         "language": "ru",
     }
     for f in ("config.example.json", "demo.json", "demo-extended.json"):
-        cfg = Settings.model_validate_json(Path(f).read_bytes())
+        cfg = Settings(**load_profile(f))
         assert cfg.visualization == Visualization()
 
 
@@ -48,9 +49,10 @@ def test_bad_options(bad):
 
 
 def analyze(tmp_path, theme):
-    c = Settings.model_validate_json(Path("demo-extended.json").read_bytes())
+    c = Settings(**load_profile("demo-extended.json"))
     c.output = str(tmp_path / theme)
     c.database = str(tmp_path / (theme + ".sqlite"))
+    c.extended = True
     c.visualization = Visualization(theme=theme, dpi=80)
     return c, ApplicationPipeline(c, {}).run()
 

@@ -1,3 +1,5 @@
+from monitor.profiles import profile_json
+
 """Проверки изолированных каталогов истории."""
 
 import json
@@ -63,14 +65,18 @@ def invoke(cfg, *args):
     from monitor.cli import cli
 
     p = Path(cfg.database).with_suffix(".json")
-    p.write_text(cfg.model_dump_json(), encoding="utf8")
+    p.write_text(profile_json(cfg), encoding="utf8")
     return cli([*args, "--config", str(p), "--plain"])
 
 
 def test_repeat(cfg):
     assert invoke(cfg, "analyze", "--threshold", "90") == 0
     first = next((Path(cfg.output) / "runs").iterdir())
-    before = {f.name: f.read_bytes() for f in first.iterdir()}
+    before = {
+        str(f.relative_to(first)): f.read_bytes()
+        for f in first.rglob("*")
+        if f.is_file()
+    }
     m = json.loads(before["run.json"])
     assert (
         m["event_count"] == 4
@@ -84,7 +90,11 @@ def test_repeat(cfg):
     )
     assert invoke(cfg, "analyze") == 0
     assert len(list(first.parent.iterdir())) == 2
-    assert before == {f.name: f.read_bytes() for f in first.iterdir()}
+    assert before == {
+        str(f.relative_to(first)): f.read_bytes()
+        for f in first.rglob("*")
+        if f.is_file()
+    }
 
 
 def test_watch_session(cfg):

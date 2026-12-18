@@ -15,8 +15,9 @@ from .commands import admin
 from .models import run_id, utc
 from .pipeline import ApplicationPipeline
 from .presentation import RISK, Diagnostics, Presentation, terminal
+from .profiles import load_profile
 from .runs import RunError, RunManager
-from .settings import ConfigurationError, Settings, local, read_json
+from .settings import ConfigurationError, Settings, local
 from .watch import monitor
 
 
@@ -180,7 +181,7 @@ def cli(argv=None):
             "config.json" if local("config.json").exists() else "config.example.json"
         )
         with view.busy("Загрузка конфигурации"):
-            raw = read_json(path)
+            raw = load_profile(path)
         if not isinstance(raw, dict):
             raise TypeError("Ожидается объект JSON")
         for k in ("log", "output", "mode"):

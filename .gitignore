@@ -33,3 +33,5 @@ reports/*
 !reports/events.png
 !reports/risk.png
 !reports/SHA256SUMS
+
+/assets.json

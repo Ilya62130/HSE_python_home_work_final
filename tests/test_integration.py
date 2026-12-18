@@ -1,3 +1,5 @@
+from monitor.profiles import profile_json
+
 """Сквозные регрессии на контролируемых EVE и транспортных ответах."""
 
 import json
@@ -254,7 +256,7 @@ def test_notify_failures(cfg, monkeypatch):
 def test_cli_modes(cfg, tmp_path):
     cfg.log = "data/demo.jsonl"
     p = tmp_path / "config.json"
-    p.write_text(cfg.model_dump_json())
+    p.write_text(profile_json(cfg))
     assert cli(["monitor", "--config", str(p), "--once", "--plain"]) == 0
     assert cli(["analyze", "--config", str(p), "--threshold", "0"]) == 2
     assert (

@@ -1,26 +1,34 @@
 {
-  "log": "data/api-check.jsonl",
-  "output": "output/check-vulners",
-  "database": "output/check-vulners/state.sqlite",
-  "synthetic": true,
-  "mode": "OFFLINE",
-  "allowlist": [
-    "CVE-2021-44228"
-  ],
-  "retries": 0,
-  "telegram": false,
-  "webhook": false,
-  "firewall_lab": false,
-  "vt": {
-    "enabled": false,
-    "run": 1,
-    "minute": 1,
-    "day": 10
+  "analysis": {
+    "log": "data/api-check.jsonl",
+    "mode": "OFFLINE",
+    "synthetic": true
   },
-  "vulners": {
-    "enabled": true,
-    "run": 1,
-    "minute": 1,
-    "day": 10
+  "storage": {
+    "output": "output/check-vulners",
+    "database": "output/check-vulners/state.sqlite"
+  },
+  "integrations": {
+    "vt": {
+      "minute": 1,
+      "day": 10,
+      "run": 1,
+      "enabled": false
+    },
+    "vulners": {
+      "minute": 1,
+      "day": 10,
+      "run": 1,
+      "enabled": true
+    },
+    "allowlist": [
+      "CVE-2021-44228"
+    ],
+    "retries": 0
+  },
+  "response": {
+    "telegram": false,
+    "webhook": false,
+    "firewall_lab": false
   }
 }

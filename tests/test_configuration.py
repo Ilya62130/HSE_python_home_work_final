@@ -4,6 +4,7 @@ import pytest
 
 from configuration import VirusTotalConfiguration
 from monitor.cli import API_KEYS, cli
+from monitor.profiles import profile_json
 from monitor.settings import Settings
 
 
@@ -26,7 +27,7 @@ def test_configuration_displays_key_presence_without_exposing_values(
     path.parent.mkdir()
     path.touch()
     (tmp_path / "config.json").write_text(
-        Settings(log=str(path)).model_dump_json(), encoding="utf-8"
+        profile_json(Settings(log=str(path))), encoding="utf-8"
     )
     assert cli(["doctor"]) == 0
     out = capsys.readouterr().out

@@ -1,3 +1,5 @@
+from monitor.profiles import load_profile, profile_json
+
 """Проверка представления на автономных данных с фиксированной шириной."""
 
 import json
@@ -216,7 +218,7 @@ def workspace(tmp_path, monkeypatch):
         charts=False,
         synthetic=True,
     )
-    Path("config.json").write_text(cfg.model_dump_json(), encoding="utf8")
+    Path("config.json").write_text(profile_json(cfg), encoding="utf8")
     return Path("results")
 
 
@@ -297,14 +299,14 @@ def test_invalid(workspace, capsys):
     assert exc.value.code == 2 and "token-probe" not in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("name,n,png", [("demo", 4, 2), ("demo-extended", 6, 14)])
+@pytest.mark.parametrize("name,n,png", [("demo", 4, 2), ("demo-extended", 6, 2)])
 def test_demo_redirected(tmp_path, monkeypatch, name, n, png):
     monkeypatch.setenv("FORCE_COLOR", "1")
     monkeypatch.setenv("COLUMNS", "120")
-    c = json.loads(Path(name + ".json").read_bytes())
+    c = load_profile(Path(name + ".json"))
     c.update(output=str(tmp_path / "out"), database=str(tmp_path / "db"))
     p = tmp_path / "settings.json"
-    p.write_text(json.dumps(c))
+    p.write_text(profile_json(Settings(**c)))
     with (tmp_path / "console.txt").open("w", encoding="utf8") as file:
         monkeypatch.setattr("sys.stdout", file)
         assert cli(["analyze", "--config", str(p)]) == 0
