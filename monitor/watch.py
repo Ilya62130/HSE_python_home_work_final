@@ -85,7 +85,7 @@ def tick(app, writer=export):
         return result
 
 
-def monitor(app, once=False):
+def monitor(app, once=False, *, on_result=None):
     try:
         while True:
             try:
@@ -94,6 +94,8 @@ def monitor(app, once=False):
                 if once:
                     raise
                 result = None
+            if result and on_result is not None:
+                on_result(result)
             if once:
                 return result
             if not result:

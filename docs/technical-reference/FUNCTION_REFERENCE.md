@@ -2,7 +2,7 @@
 
 [Техническая документация](README.md) · SuricataLogAnalyzer 2.0.0
 
-Справочник охватывает 46 функций верхнего уровня и 8 вложенных функций приложения, а также две функции верхнего уровня и одну вложенную функцию в [сценарии измерения производительности](../../scripts/benchmark.py). Обозначения соответствуют [справочнику классов](CLASS_REFERENCE.md). Локальные функции перечислены под своим модулем.
+Справочник охватывает 48 функций верхнего уровня и 9 вложенных функций приложения, а также две функции верхнего уровня и одну вложенную функцию в [сценарии измерения производительности](../../scripts/benchmark.py). Обозначения соответствуют [справочнику классов](CLASS_REFERENCE.md). Локальные функции перечислены под своим модулем.
 
 ## [main.py](../../main.py)
 
@@ -19,37 +19,22 @@ def main(argv=None) -> int: ...
 
 ## [monitor/cli.py](../../monitor/cli.py)
 
-#### [configure](../../monitor/cli.py#L37-L63) · публичный
+#### [configure](../../monitor/cli.py#L37-L64) · публичный
 
 Пересоздаёт обработчики логов и каталог
 
 
 ~~~python
-def configure(c): ...
+def configure(c, diagnostics=None): ...
 ~~~
 
 Результат — нет явного значения (None). Явный raise — нет.
 
-Операции с состоянием или данными — `h.close, handler.close, log.setLevel, out.mkdir, stream.setLevel`.
+Операции с состоянием или данными — `h.close, handler.close, log.setLevel, out.mkdir`.
 
-Места вызова по имени — [cli.cli](../../monitor/cli.py#L114-L231).
+Места вызова по имени — [cli.cli](../../monitor/cli.py#L93-L245).
 
-#### [display](../../monitor/cli.py#L66-L93) · публичный
-
-Выводит сводку Rich
-
-
-~~~python
-def display(r, console): ...
-~~~
-
-Результат — нет явного значения (None). Явный raise — нет.
-
-Операции с состоянием или данными — `console.print`.
-
-Места вызова по имени — [cli.cli](../../monitor/cli.py#L114-L231).
-
-#### [load_secrets](../../monitor/cli.py#L99-L111) · публичный
+#### [load_secrets](../../monitor/cli.py#L78-L90) · публичный
 
 Читаем только поддерживаемые переменные без интерполяции.
 
@@ -60,9 +45,9 @@ def load_secrets() -> dict[str, str]: ...
 
 Результат — `result`. Явный raise — нет.
 
-Места вызова по имени — [cli.cli](../../monitor/cli.py#L114-L231).
+Места вызова по имени — [cli.cli](../../monitor/cli.py#L93-L245).
 
-#### [cli](../../monitor/cli.py#L114-L231) · публичный
+#### [cli](../../monitor/cli.py#L93-L245) · публичный
 
 Разбирает параметры и возвращает код
 
@@ -71,28 +56,38 @@ def load_secrets() -> dict[str, str]: ...
 def cli(argv=None): ...
 ~~~
 
-Результат — `int(bool(result['errors']))` / `0` / `int(not local(c.log).is_file())` / `int(bool(result and result['errors']))` / `admin(args, c, console)` / `2`. Явный raise — TypeError, ValueError.
+Результат — `int(bool(result['errors']))` / `0` / `int(not available)` / `int(bool(result and result['errors']))` / `admin(args, c, view)` / `2`. Явный raise — TypeError, ValueError.
 
 Операции с состоянием или данными — `app.run, logging.getLogger('monitor').warning`.
 
 Места вызова по имени — [main.main](../../main.py#L8-L9).
 
+Вложенная функция [completed](../../monitor/cli.py#L211-L214) передаёт сводку и каталог отчётов в Presentation при включённом console.
+
+## [monitor/presentation.py](../../monitor/presentation.py)
+
+|Функция|Назначение|
+|---|---|
+|[terminal(plain, *, stderr=False)](../../monitor/presentation.py#L92-L105)|Создаёт Console для выбранного потока, запрещает интерпретацию разметки и отключает цвет при перенаправлении.|
+|[metric(value, digits=2)](../../monitor/presentation.py#L108-L109)|Форматирует число с заданной точностью. Возвращает прочерк для None.|
+|[grid(*names)](../../monitor/presentation.py#L112-L129)|Создаёт таблицу с согласованным заголовком и выравниванием чисел.|
+
 ## [monitor/commands.py](../../monitor/commands.py)
 
-#### [admin](../../monitor/commands.py#L13-L72) · публичный
+#### [admin](../../monitor/commands.py#L14-L85) · публичный
 
 Обслуживает команды SQLite и ручной ответ
 
 
 ~~~python
-def admin(args, c, console): ...
+def admin(args, c, view: Presentation) -> int: ...
 ~~~
 
 Результат — `0`. Явный raise — ValueError.
 
-Операции с состоянием или данными — `console.print, db.execute, repo.backup`.
+Операции с состоянием или данными — `view.fields, db.execute, repo.backup`.
 
-Места вызова по имени — [cli.cli](../../monitor/cli.py#L114-L231).
+Места вызова по имени — [cli.cli](../../monitor/cli.py#L93-L245).
 
 Локальная функция [root](../../monitor/correlation.py#L21-L25) — `x`.
 
@@ -133,7 +128,7 @@ def read_batch(c): ...
 
 Операции с состоянием или данными — `h.update, path.open, rows.append`.
 
-Места вызова по имени — [pipeline.run](../../monitor/pipeline.py#L43-L167).
+Места вызова по имени — [pipeline.run](../../monitor/pipeline.py#L44-L174).
 
 #### [normalize](../../monitor/events.py#L80-L176) · публичный
 
@@ -176,7 +171,7 @@ def analyze(df, c, assets): ...
 
 Операции с состоянием или данными — `context.setdefault((fid, *sorted((src, dst))), []).append, signals.append`.
 
-Места вызова по имени — [events.analyze](../../monitor/events.py#L208-L315), [pipeline.run](../../monitor/pipeline.py#L43-L167).
+Места вызова по имени — [events.analyze](../../monitor/events.py#L208-L315), [pipeline.run](../../monitor/pipeline.py#L44-L174).
 
 #### [candidates](../../monitor/events.py#L318-L366) · публичный
 
@@ -191,7 +186,7 @@ def candidates(signals, evidence, c): ...
 
 Операции с состоянием или данными — `r.replace, rec['rules'].update`.
 
-Места вызова по имени — [pipeline.run](../../monitor/pipeline.py#L43-L167).
+Места вызова по имени — [pipeline.run](../../monitor/pipeline.py#L44-L174).
 
 Локальная функция [batch](../../monitor/events.py#L162-L172) — `items`.
 
@@ -227,7 +222,7 @@ def manual(
 
 Операции с состоянием или данными — `db.execute`.
 
-Места вызова по имени — [commands.admin](../../monitor/commands.py#L13-L72).
+Места вызова по имени — [commands.admin](../../monitor/commands.py#L14-L85).
 
 ## [monitor/indicators.py](../../monitor/indicators.py)
 
@@ -340,7 +335,7 @@ def connect(c): ...
 
 Операции с состоянием или данными — `db.execute, p.parent.mkdir`.
 
-Места вызова по имени — [commands.admin](../../monitor/commands.py#L13-L72), [pipeline.connect](../../monitor/pipeline.py#L25-L30), [pipeline.run](../../monitor/pipeline.py#L43-L167), [store.backup](../../monitor/store.py#L145-L150).
+Места вызова по имени — [commands.admin](../../monitor/commands.py#L14-L85), [pipeline.connect](../../monitor/pipeline.py#L25-L30), [pipeline.run](../../monitor/pipeline.py#L44-L174), [store.backup](../../monitor/store.py#L145-L150).
 
 ## [monitor/reporting.py](../../monitor/reporting.py)
 
@@ -411,7 +406,7 @@ def export(r, c): ...
 
 Операции с состоянием или данными — `(p / 'SHA256SUMS').write_text, (p / 'analysis.json').write_text, (p / 'incidents.csv').open, f.replace, out.mkdir`.
 
-Места вызова по имени — [cli.cli](../../monitor/cli.py#L114-L231), [commands.admin](../../monitor/commands.py#L13-L72).
+Места вызова по имени — [cli.cli](../../monitor/cli.py#L93-L245), [commands.admin](../../monitor/commands.py#L14-L85).
 
 #### [documents](../../monitor/reporting.py#L167-L261) · публичный
 
@@ -456,7 +451,7 @@ def local(path: str | Path) -> Path: ...
 
 Результат — `p`. Явный raise — ValueError.
 
-Места вызова по имени — [cli.configure](../../monitor/cli.py#L37-L63), [cli.load_secrets](../../monitor/cli.py#L99-L111), [cli.cli](../../monitor/cli.py#L114-L231), [correlation.correlate](../../monitor/correlation.py#L53-L244).
+Места вызова по имени — [cli.configure](../../monitor/cli.py#L37-L64), [cli.load_secrets](../../monitor/cli.py#L78-L90), [cli.cli](../../monitor/cli.py#L93-L245), [correlation.correlate](../../monitor/correlation.py#L53-L244).
 
 #### [read_json](../../monitor/settings.py#L295-L299) · публичный
 
@@ -469,7 +464,7 @@ def read_json(path): ...
 
 Результат — `json.loads(p.read_text(encoding='utf-8-sig'))`. Явный raise — ValueError.
 
-Места вызова по имени — [cli.cli](../../monitor/cli.py#L114-L231), [intelligence.__init__](../../monitor/intelligence.py#L190-L203), [settings.inventory](../../monitor/settings.py#L302-L308).
+Места вызова по имени — [cli.cli](../../monitor/cli.py#L93-L245), [intelligence.__init__](../../monitor/intelligence.py#L190-L203), [settings.inventory](../../monitor/settings.py#L302-L308).
 
 #### [inventory](../../monitor/settings.py#L302-L308) · публичный
 
@@ -482,7 +477,7 @@ def inventory(c): ...
 
 Результат — `{str(ip_address(a.ip)): a for a in map(Asset.model_validate, read_json(c.inventory) if c.inventory else [])}`. Явный raise — нет.
 
-Места вызова по имени — [firewall.manual](../../monitor/firewall.py#L55-L128), [pipeline.run](../../monitor/pipeline.py#L43-L167).
+Места вызова по имени — [firewall.manual](../../monitor/firewall.py#L55-L128), [pipeline.run](../../monitor/pipeline.py#L44-L174).
 
 ## [monitor/visualization.py](../../monitor/visualization.py)
 
@@ -665,22 +660,22 @@ def tick(app, writer=export): ...
 
 Операции с состоянием или данными — `app.run, context.append, db.execute, path.open, rows.append`.
 
-Места вызова по имени — [watch.monitor](../../monitor/watch.py#L88-L102).
+Места вызова по имени — [watch.monitor](../../monitor/watch.py#L88-L104).
 
-#### [monitor](../../monitor/watch.py#L88-L102) · публичный
+#### [monitor](../../monitor/watch.py#L88-L104) · публичный
 
-Опрашивает файл до остановки
+Опрашивает файл до остановки. on_result получает готовый снимок после сохранения позиции.
 
 
 ~~~python
-def monitor(app, once=False): ...
+def monitor(app, once=False, *, on_result=None): ...
 ~~~
 
 Результат — `None` / `result`. Явный raise — нет.
 
 Операции с состоянием или данными — `time.sleep`.
 
-Места вызова по имени — [cli.cli](../../monitor/cli.py#L114-L231).
+Места вызова по имени — [cli.cli](../../monitor/cli.py#L93-L245).
 
 ## [scripts/benchmark.py](../../scripts/benchmark.py)
 

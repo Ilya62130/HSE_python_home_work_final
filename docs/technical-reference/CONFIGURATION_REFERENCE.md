@@ -79,7 +79,7 @@
 | log_bytes | PositiveInt | `5000000` | Размер ротации monitor.log в байтах | [cli](../../monitor/cli.py) |
 | backups | PositiveInt | `5` | Число архивов журнала | [cli](../../monitor/cli.py) |
 | retention_days | PositiveInt | `30` | Возраст снимков для status --purge в днях | [store](../../monitor/store.py) |
-| console | bool | `true` | Сводка analyze и консольный лог | [cli](../../monitor/cli.py) |
+| console | bool | `true` | Сводки analyze и monitor, консольные предупреждения | [cli](../../monitor/cli.py) |
 | color | bool | `true` | Цвет Rich, не тема PNG | [cli](../../monitor/cli.py) |
 | charts | bool | `true` | Писать отдельные PNG | [reporting](../../monitor/reporting.py) |
 | visualization | Visualization | `{"theme": "dark", "dpi": 300, "language": "ru"}` | Настройки рендера | [reporting](../../monitor/reporting.py), [visualization](../../monitor/visualization.py) |
