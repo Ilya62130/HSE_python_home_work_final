@@ -395,6 +395,27 @@ class Presentation:
                 "Полный список доступен в SQLite и после экспорта в отчётах."
             )
 
+    def comparison(self, data: DictRow) -> None:
+        self.fields("Сравнение", list(zip(("A", "B"), data["runs"], strict=True)))
+        if data["warnings"]:
+            self.fields(
+                "Различия и ограничения", [("Проверить", k) for k in data["warnings"]]
+            )
+        table = Table("Метрика", "A", "B", "B − A", expand=True)
+        for key, row in data["metrics"].items():
+            table.add_row(
+                self.text(key),
+                *(self.text(metric(v, 4) if isinstance(v, float) else v) for v in row),
+            )
+        self.console.print(table)
+        self.fields(
+            "Инциденты · отсутствие не доказывает устранение угрозы",
+            [
+                (item["id"], item["status"] + " " + ", ".join(item["fields"]))
+                for item in data["incidents"]
+            ],
+        )
+
     def record(self, m: DictRow, check: str | None = None) -> None:
         risk = m.get("risk_distribution")
         self.fields(

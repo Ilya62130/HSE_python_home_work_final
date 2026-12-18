@@ -95,6 +95,7 @@ def cli(argv=None):
     parser.add_argument(
         "command",
         choices=[
+            "compare",
             "runs",
             "run",
             "analyze",
@@ -149,6 +150,7 @@ def cli(argv=None):
     parser.add_argument("--port", help="Локальный порт TCP", type=int)
     parser.add_argument("ids", nargs="*", help="ID запусков")
     parser.add_argument("--run-id")
+    parser.add_argument("--export", action="store_true")
     parser.add_argument("--latest", action="store_true")
     parser.add_argument("--verify", action="store_true")
     parser.add_argument("--limit", type=int, default=20)
@@ -159,7 +161,7 @@ def cli(argv=None):
     )
     parser.add_argument("--synthetic", action=argparse.BooleanOptionalAction)
     args = parser.parse_args(argv)
-    if len(args.ids) != {"run": 1}.get(args.command, 0):
+    if len(args.ids) != {"run": 1, "compare": 2}.get(args.command, 0):
         parser.error("ID")
     console = terminal(args.plain)
     view = Presentation(console)

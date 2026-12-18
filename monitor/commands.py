@@ -3,6 +3,7 @@
 import json
 from contextlib import closing
 
+from .comparison import compare, export_comparison
 from .firewall import manual
 from .intelligence import ThreatIntelligenceCache
 from .pipeline import connect
@@ -15,6 +16,16 @@ def admin(args, c, view: Presentation) -> int:
     with closing(connect(c)) as db:
         repo = IncidentRepository(db, c)
         match args.command:
+            case "compare":
+                catalog = records(db)
+                data = compare(
+                    db, resolve(catalog, args.ids[0]), resolve(catalog, args.ids[1])
+                )
+                view.comparison(data)
+                if args.export:
+                    view.fields(
+                        "Экспорт", [("Каталог", export_comparison(c.output, data))]
+                    )
             case "runs":
                 selected = select_runs(records(db), args)
                 if not selected:

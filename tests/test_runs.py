@@ -152,3 +152,54 @@ def test_history(cfg, capsys):
     (root / "incidents.csv").write_text("bad")
     assert invoke(cfg, "run", rid, "--verify") == 1
     assert invoke(cfg, "report", "--run-id", rid) == 2
+
+
+def test_compare(cfg, tmp_path, capsys):
+    from monitor.comparison import compare, summarize
+    from monitor.pipeline import ApplicationPipeline
+    from monitor.runs import load_results, records
+
+    log = tmp_path / "вход.jsonl"
+    log.write_text(Path(cfg.log).read_text().replace("192.0.2.1", "8.8.8.8"))
+    cfg.log = str(log)
+    cfg.allowlist = ["8.8.8.8"]
+
+    def mock(*args):
+        return json.loads(
+            Path("data/mock-vt.json").read_text().replace("192.0.2.4", "8.8.8.8")
+        )["ip:8.8.8.8"]
+
+    for mode in ("OFFLINE", "ONLINE", "ONLINE"):
+        cfg.mode = mode
+        with RunManager(cfg, "analyze").lifecycle() as session:
+            session.publish(
+                ApplicationPipeline(cfg, {"vt": "dummy"}, mock).run(
+                    identifier=session.id
+                ),
+                cfg,
+            )
+    with closing(connect(cfg)) as db:
+        cached, b, a = records(db)
+        assert cached["cache_statistics"]["hit"] == 1
+        assert all(
+            i["status"] == "Без изменений" for i in compare(db, a, a)["incidents"]
+        )
+        results = load_results(db, a)
+        for i in results[0]["incidents"]:
+            i["risk"]["score"] = None
+        assert summarize(a, results)[0]["score.mean"] is None
+    assert invoke(cfg, "compare", a["run_id"], b["run_id"], "--export") == 0
+    data = json.loads(
+        next(Path(cfg.output).glob("comparisons/*/comparison.json")).read_bytes()
+    )
+    assert data["metrics"]["api_requests.vt"] == [0, 1, 1]
+    assert "mode" in data["warnings"] and any(
+        "score" in i["fields"] for i in data["incidents"]
+    )
+    assert "\x1b" not in capsys.readouterr().out
+    log.write_text(log.read_text().splitlines()[0] + "\n")
+    assert invoke(cfg, "analyze", "--mode", "OFFLINE") == 0
+    with closing(connect(cfg)) as db:
+        diff = compare(db, a, records(db)[0])
+        assert "input_sha256" in diff["warnings"]
+        assert any(i["status"] == "Отсутствует" for i in diff["incidents"])

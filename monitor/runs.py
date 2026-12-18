@@ -312,7 +312,7 @@ class RunManager:
                         group = m.setdefault(key, {}).setdefault(provider, {})
                         group.update(Counter(group) + Counter(counts))
                 elif isinstance(v, dict):
-                    counter = Counter(m.get(key, {}))
+                    counter: Counter[str] = Counter(m.get(key, {}))
                     counter.update(v)
                     m[key] = dict(counter)
                 else:
