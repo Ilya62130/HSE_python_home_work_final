@@ -1,6 +1,9 @@
 flowchart TD
  main --> cli
  cli --> admin
+ cli --> Presentation
+ admin --> Presentation
+ Diagnostics --> Presentation
  cli --> watch
  watch --> ApplicationPipeline
  cli --> ApplicationPipeline

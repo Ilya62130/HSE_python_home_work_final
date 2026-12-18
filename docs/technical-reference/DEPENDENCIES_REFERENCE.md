@@ -10,7 +10,7 @@
 | numpy>=2.5.4 | 2.5.4 | Приложение | Проверка типов и диапазонов чисел | [suricata/normalizer.py](../../suricata/normalizer.py) |
 | pandas>=3.1.1 | 3.1.1 | Приложение | DataFrame, concat, groupby, rolling, Timedelta, to_datetime | [monitor/events.py](../../monitor/events.py), [suricata/analyzer.py](../../suricata/analyzer.py) |
 | requests | 2.34.2 | Приложение | Session, request, post, ошибки транспорта | [monitor/intelligence.py](../../monitor/intelligence.py), [monitor/notify.py](../../monitor/notify.py), [monitor/vulners.py](../../monitor/vulners.py), [virustotal/client.py](../../virustotal/client.py) |
-| rich | 15.0.0 | Приложение | Console и Table для консоли | [monitor/cli.py](../../monitor/cli.py) |
+| rich | 15.0.0 | Приложение | Console, Panel, Table, Text и Status | [monitor/presentation.py](../../monitor/presentation.py) |
 | pydantic>=2 | 2.14.4 | Приложение | BaseModel, Field, model_validator и ConfigDict | [monitor/settings.py](../../monitor/settings.py) |
 | publicsuffix2 | 2.20191221 | Приложение | PublicSuffixList, get_sld и get_tld | [monitor/indicators.py](../../monitor/indicators.py) |
 | python-dotenv | 1.2.4 | Приложение | dotenv_values без интерполяции | [monitor/cli.py](../../monitor/cli.py) |

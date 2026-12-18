@@ -10,7 +10,7 @@
 | 1 | C4 · Контекст | [Mermaid](diagrams/context.mmd) |
 | 2 | C4 · Контейнеры | [Mermaid](diagrams/containers.mmd) |
 | 3 | Компоненты приложения | [Mermaid](diagrams/components.mmd) |
-| 4 | UML · все 49 классов | [Mermaid](diagrams/all-classes.mmd) |
+| 4 | UML · все 52 класса | [Mermaid](diagrams/all-classes.mmd) |
 | 5 | UML · Настройки и вход | [Mermaid](diagrams/uml-settings.mmd) |
 | 6 | UML · Чтение и анализ EVE | [Mermaid](diagrams/uml-eve.mmd) |
 | 7 | UML · Модели инцидента | [Mermaid](diagrams/uml-models.mmd) |
@@ -83,6 +83,9 @@ flowchart LR
 flowchart TD
  main --> cli
  cli --> admin
+ cli --> Presentation
+ admin --> Presentation
+ Diagnostics --> Presentation
  cli --> watch
  watch --> ApplicationPipeline
  cli --> ApplicationPipeline
@@ -105,7 +108,7 @@ flowchart TD
 ~~~
 
 
-## UML · все 49 классов
+## UML · все 52 класса
 
 [monitor/models.py](../../monitor/models.py), [monitor/pipeline.py](../../monitor/pipeline.py), [monitor/settings.py](../../monitor/settings.py), [monitor/intelligence.py](../../monitor/intelligence.py)
 
@@ -121,6 +124,10 @@ class TransportProtocol
 class DnsMessageType
 class DnsResponseCode
 class SafeFormatter
+class Presentation
+class Diagnostics
+class Parser
+Diagnostics --> Presentation
 class CorrelationEngine
 class IOCPolicy
 class IOCExtractor

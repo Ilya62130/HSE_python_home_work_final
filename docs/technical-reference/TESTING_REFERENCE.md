@@ -4,7 +4,7 @@
 
 ## Состав тестов
 
-`pytest --collect-only` обнаруживает 880 тестовых случаев. Параметризованная функция `test_*` может включать несколько случаев. В таблицах ниже приведены имена функций, ссылки, число вариантов и проверяемые условия. В раскрываемых списках сохранены все идентификаторы для запуска через pytest с именем узла в одинарных кавычках. Тела вспомогательных фикстур и классов тестов доступны по ссылкам. [conftest](../../tests/conftest.py) на всю сессию подменяет сетевые операции socket и предоставляет dns_frame. tmp_path отделяет файлы, monkeypatch и Mock заменяют транспорт или системный исполнитель. Проверка mock подтверждает вызов и реакцию на заданный ответ, не доступность внешнего сервиса.
+`pytest --collect-only` обнаруживает 914 тестовых случаев. Параметризованная функция `test_*` может включать несколько случаев. В таблицах ниже приведены имена функций, ссылки, число вариантов и проверяемые условия. В раскрываемых списках сохранены все идентификаторы для запуска через pytest с именем узла в одинарных кавычках. Тела вспомогательных фикстур и классов тестов доступны по ссылкам. [conftest](../../tests/conftest.py) на всю сессию подменяет сетевые операции socket и предоставляет dns_frame. tmp_path отделяет файлы, monkeypatch и Mock заменяют транспорт или системный исполнитель. Проверка mock подтверждает вызов и реакцию на заданный ответ, не доступность внешнего сервиса.
 
 - Unit — изолированный расчёт, например [риск](../../tests/test_risk_release.py) и [DNS](../../tests/test_dns_detectors.py). Важны границы равенства, некорректные типы и пустые данные.
 - Интеграция — [test_all_detectors_and_replay и test_cross_batch](../../tests/test_integration.py), реальные локальные файлы и SQLite с контролируемыми внешними входами. [Релизные каналы](../../tests/test_release_channels.py) используют подмену POST и обработчика.
@@ -13,7 +13,7 @@
 
 ## Воспроизведение проверок
 
-Команды из [windows.yml](../../.github/workflows/windows.yml) в окружении из [requirements](../../requirements.txt). Coverage со сбором ветвей учитывает также исходы переходов. Для опорного прогона 2469/2566 строк и 800/890 ветвей, итого (2469+800)/(2566+890) = 94,59%. В чистом окружении Windows с CPython 3.15.3 прошли все 880 тестов. Проверки Ruff, Mypy, Bandit и pip check завершились без ошибок.
+Команды из [windows.yml](../../.github/workflows/windows.yml) в окружении из [requirements](../../requirements.txt). Coverage со сбором ветвей учитывает также исходы переходов. Для опорного прогона 2737/2848 строк и 874/974 ветвей, итого (2737+874)/(2848+974) = 94,48%. В чистой копии на Windows с CPython 3.15.2 прошли все 914 тестов. Проверки Ruff, Mypy, Bandit и pip check завершились без ошибок.
 
 ~~~powershell
 $py = '.\.venv\Scripts\python.exe'
@@ -1516,6 +1516,59 @@ tests/test_vulners_epss.py::test_invalid_epss[value7]
 tests/test_vulners_epss.py::test_multiple_cves_never_inherit_advisory_maximum
 tests/test_vulners_epss.py::test_live_software_envelope_and_identity
 tests/test_vulners_epss.py::test_direct_cve_precedes_related_advisories
+~~~
+
+</details>
+
+## Консоль Rich
+
+[tests/test_presentation.py](../../tests/test_presentation.py) содержит 34 случая. Для воспроизведения используйте `python -m pytest -q tests/test_presentation.py`. Фиксированная ширина терминала позволяет проверить таблицы и вертикальную раскладку независимо от размера окна.
+
+|Группа|Проверяемое поведение|
+|---|---|
+|summary, empty, unknown_and_limit|Порядок, пропуски, ширина от 38 до 132 колонок, лимит 20 строк, неизменность снимка|
+|intelligence, separate_origins|Все значения SourceStatus, кеш, пропуски и происхождение|
+|delivery, diagnostics, literal_untrusted_input|Различие регистрации и доставки, управляющие символы, секреты и длина|
+|plain_and_log, demo_redirected, color_and_theme|Полные ID в журнале, старые файлы, обе демонстрации, отсутствие ANSI в файле и цвет терминала|
+|admin, monitor, invalid|Команды SQLite, безопасная имитация, непустой и пустой цикл, ошибки входа и аргументов|
+
+<details><summary>Идентификаторы pytest</summary>
+
+~~~text
+tests/test_presentation.py::test_summary[38]
+tests/test_presentation.py::test_summary[64]
+tests/test_presentation.py::test_summary[80]
+tests/test_presentation.py::test_summary[96]
+tests/test_presentation.py::test_summary[132]
+tests/test_presentation.py::test_intelligence[SUCCESS]
+tests/test_presentation.py::test_intelligence[NOT_FOUND]
+tests/test_presentation.py::test_intelligence[INSUFFICIENT_DATA]
+tests/test_presentation.py::test_intelligence[ERROR]
+tests/test_presentation.py::test_intelligence[RATE_LIMITED]
+tests/test_presentation.py::test_intelligence[UNAUTHORIZED]
+tests/test_presentation.py::test_intelligence[SKIPPED]
+tests/test_presentation.py::test_intelligence[STALE]
+tests/test_presentation.py::test_intelligence[INVALID]
+tests/test_presentation.py::test_intelligence[DISABLED]
+tests/test_presentation.py::test_intelligence[UNAVAILABLE]
+tests/test_presentation.py::test_separate_origins
+tests/test_presentation.py::test_empty[0]
+tests/test_presentation.py::test_empty[9]
+tests/test_presentation.py::test_unknown_and_limit
+tests/test_presentation.py::test_delivery[SENT-\u041e\u0442\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u043e]
+tests/test_presentation.py::test_delivery[FAILED-\u041e\u0448\u0438\u0431\u043a\u0430 \u043e\u0442\u043f\u0440\u0430\u0432\u043a\u0438]
+tests/test_presentation.py::test_delivery[TIMEOUT-\u0422\u0430\u0439\u043c-\u0430\u0443\u0442]
+tests/test_presentation.py::test_delivery[LIMIT-\u041b\u0438\u043c\u0438\u0442 \u043e\u0442\u043f\u0440\u0430\u0432\u043a\u0438]
+tests/test_presentation.py::test_delivery[DUPLICATE-\u041f\u043e\u0432\u0442\u043e\u0440 \u043f\u0440\u043e\u043f\u0443\u0449\u0435\u043d]
+tests/test_presentation.py::test_literal_untrusted_input
+tests/test_presentation.py::test_diagnostics
+tests/test_presentation.py::test_plain_and_log
+tests/test_presentation.py::test_admin
+tests/test_presentation.py::test_monitor
+tests/test_presentation.py::test_invalid
+tests/test_presentation.py::test_demo_redirected[demo-4-2]
+tests/test_presentation.py::test_demo_redirected[demo-extended-6-14]
+tests/test_presentation.py::test_color_and_theme
 ~~~
 
 </details>
