@@ -40,11 +40,7 @@ def workspace(tmp_path, monkeypatch):
 
 def test_cfg01_template(workspace):
     assert cli(["config", "--config", "config.json"]) == 0
-    assert workspace.keys() == Settings.model_fields.keys() - {
-        "visualization",
-        "extended",
-        "charts",
-    }
+    assert workspace.keys() == Settings.model_fields.keys()
     assert workspace["detectors"] == DEFAULTS
 
 

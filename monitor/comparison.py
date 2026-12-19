@@ -100,10 +100,7 @@ def summarize(
                 "log",
                 "database",
                 "runs",
-                "visualization",
                 "console",
-                "charts",
-                "extended",
             ):
                 conditions[k] = v
     return numbers, cases, conditions

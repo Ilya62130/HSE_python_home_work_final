@@ -19,7 +19,6 @@ def cfg(tmp_path):
         output=str(tmp_path / "мои отчёты"),
         database=str(tmp_path / "state.sqlite"),
         log="data/demo.jsonl",
-        charts=False,
         synthetic=True,
     )
 

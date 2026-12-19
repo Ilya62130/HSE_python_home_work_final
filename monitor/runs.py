@@ -34,7 +34,6 @@ SAFE_FIELDS = {
     "lab_networks",
     "min_confidence",
     "min_completeness",
-    "extended",
     "file_logging",
     "log",
     "output",
@@ -88,8 +87,6 @@ SAFE_FIELDS = {
     "retention_days",
     "console",
     "color",
-    "charts",
-    "visualization",
     "runs",
 }
 
@@ -280,10 +277,6 @@ def metrics(r: AnalysisResult) -> Metadata:
 def render(result: AnalysisResult, c: Settings, path: Path) -> None:
     """Экспортёр получает только новый каталог. Его локальный манифест заменяет общий."""
     export(result, c.model_copy(update={"output": str(path)}))
-    for png in path.glob("*.png"):
-        target = local(path / "charts")
-        target.mkdir(exist_ok=True)
-        png.rename(target / png.name)
     (path / "SHA256SUMS").unlink()
 
 

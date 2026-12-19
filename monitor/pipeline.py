@@ -120,7 +120,8 @@ class ApplicationPipeline:
                         if k in attrs and isinstance(attrs[k], (int, str))
                     }
             result: AnalysisResult = {
-                "schema": 1,
+                "schema": 2,
+                "log_name": local(c.log).name,
                 "correlation_version": "1",
                 "limitations": ["Эвристическая оценка", "Имитация действий"],
                 "version": VERSION,

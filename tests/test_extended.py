@@ -11,7 +11,6 @@ from unittest.mock import Mock
 
 import pytest
 import requests
-from openpyxl import load_workbook
 
 from monitor.cli import cli
 from monitor.firewall import manual
@@ -38,7 +37,6 @@ def cfg(tmp_path):
         log=str(tmp_path / "events"),
         database=str(tmp_path / "state.sqlite"),
         output=str(tmp_path / "out"),
-        charts=False,
     )
 
 
@@ -106,23 +104,15 @@ def test_lifecycle_and_cli(cfg, tmp_path):
         assert command("incident", "--id", "' OR 1=1 --") == 2
 
 
-def test_extended_report(cfg):
+def test_csv_safe(cfg):
     cfg.log = "data/demo.jsonl"
-    cfg.charts = True
-    cfg.extended = True
     r = ApplicationPipeline(cfg, {}).run()
     r["incidents"][0]["asset"] = "<script>alert(1)</script>"
     r["incidents"][1]["asset"] = "=SUM(1)"
     export(r, cfg)
     p = Path(cfg.output)
-    assert len(list(p.glob("*.png"))) == 14
-    assert (p / "analysis.pdf").read_bytes().startswith(b"%PDF")
-    assert "<script>" not in (p / "analysis.html").read_text(encoding="utf8")
-    book = load_workbook(p / "analysis.xlsx")
-    assert book.active["B3"].data_type == "s" and book.active["B3"].value.startswith(
-        "'"
-    )
-    book.close()
+    assert (p / "charts" / "events.png").is_file()
+    assert "'=SUM(1)" in (p / "incidents.csv").read_text(encoding="utf-8-sig")
 
 
 def test_firewall_only_mock(cfg):

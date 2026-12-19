@@ -33,7 +33,6 @@ def cfg(tmp_path):
         log=str(tmp_path / "input"),
         output=str(tmp_path / "out"),
         database=str(tmp_path / "db"),
-        charts=False,
     )
 
 

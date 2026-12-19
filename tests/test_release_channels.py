@@ -83,7 +83,6 @@ def test_monitor_interrupt_after_commit(tmp_path, monkeypatch):
         log=str(p),
         database=str(tmp_path / "db"),
         output=str(tmp_path / "out"),
-        charts=False,
     )
     monkeypatch.setattr("monitor.watch.time.sleep", Mock(side_effect=KeyboardInterrupt))
     assert monitor(ApplicationPipeline(c, {})) is None

@@ -181,12 +181,6 @@ class Budget(Strict):
     enabled: bool = True
 
 
-class Visualization(Strict):
-    theme: Literal["light", "dark"] = "dark"
-    dpi: int = Field(default=300, ge=72, le=600)
-    language: Literal["ru"] = "ru"
-
-
 class RunOptions(Strict):
     directory: str = Field(default="runs", pattern=r"^[a-zA-Z0-9_-]{1,48}$")
     max_saved_runs: PositiveInt = 100
@@ -207,7 +201,6 @@ class Settings(Strict):
     lab_networks: list[str] = []
     min_confidence: float = Field(default=80, ge=0, le=100)
     min_completeness: float = Field(default=75, ge=0, le=100)
-    extended: bool = False
     file_logging: bool = True
 
     log: str = "data/eve_training_v3.json"
@@ -333,8 +326,6 @@ class Settings(Strict):
     retention_days: PositiveInt = 30
     console: bool = True
     color: bool = True
-    charts: bool = True
-    visualization: Visualization = Field(default_factory=Visualization)
 
     @model_validator(mode="after")
     def validate_options(self):

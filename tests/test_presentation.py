@@ -215,7 +215,6 @@ def workspace(tmp_path, monkeypatch):
         log="events.jsonl",
         output="results",
         database="state.sqlite",
-        charts=False,
         synthetic=True,
     )
     Path("config.json").write_text(profile_json(cfg), encoding="utf8")
@@ -232,7 +231,7 @@ def test_plain_and_log(workspace, capsys):
     assert "SuricataLogAnalyzer" in s and VERSION in s and "OFFLINE" in s
     assert "Внешние действия не выполняются" in s
     assert "analysis.json" in s and "incidents.csv" in s and "SHA256SUMS" in s
-    assert "Графики PNG 2" in " ".join(s.split())
+    assert "Графики PNG 6" in " ".join(s.split())
     assert "events.png" in s and "obsolete.png" not in s and ".pdf" not in s
     r = json.loads(next((workspace / "runs").glob("*/analysis.json")).read_bytes())
     logs = [
@@ -298,7 +297,7 @@ def test_invalid(workspace, capsys):
     assert exc.value.code == 2 and "token-probe" not in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("name,n,png", [("demo", 4, 2), ("demo-extended", 6, 2)])
+@pytest.mark.parametrize("name,n,png", [("demo", 4, 7), ("demo-extended", 6, 10)])
 def test_demo_redirected(tmp_path, monkeypatch, name, n, png):
     monkeypatch.setenv("FORCE_COLOR", "1")
     monkeypatch.setenv("COLUMNS", "120")
@@ -313,8 +312,7 @@ def test_demo_redirected(tmp_path, monkeypatch, name, n, png):
     readable(output)
     assert f"Инцидентов {n}" in output
     assert f"Графики PNG {png}" in " ".join(output.split())
-    if png == 14:
-        assert all(ext in output for ext in (".pdf", ".html", ".xlsx"))
+    assert ".pdf" not in output and ".xlsx" not in output
 
 
 def test_color_and_theme(result):

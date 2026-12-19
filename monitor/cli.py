@@ -165,9 +165,6 @@ def cli(argv=None):
         "--plain", help="Статический вывод без цвета и анимации", action="store_true"
     )
     parser.add_argument("--once", help="Один цикл мониторинга", action="store_true")
-    parser.add_argument(
-        "--extended", help="Все графики и дополнительные отчёты", action="store_true"
-    )
     parser.add_argument("--id", help="Полный идентификатор инцидента")
     parser.add_argument("--set-status", help="Новый статус инцидента")
     parser.add_argument("--backup", help="Новый путь для резервной копии SQLite")
@@ -243,8 +240,6 @@ def cli(argv=None):
             if not isinstance(rule, dict):
                 raise TypeError("long_dns_names")
             rule["threshold"] = args.threshold
-        if args.extended:
-            raw["extended"] = True
         c = Settings.model_validate(raw)
         plain = args.plain or not c.color
         console = terminal(plain)
@@ -305,6 +300,10 @@ def cli(argv=None):
         if c.console:
             if not watch:
                 view.reports(str(session.path))
+                if result and result.get("skipped_charts"):
+                    view.fields(
+                        "Пропущенные графики", list(result["skipped_charts"].items())
+                    )
             view.finished(session.meta)
         return int(session.meta["status"] == "FAILED")
     except (RunError, ConfigurationError) as exc:

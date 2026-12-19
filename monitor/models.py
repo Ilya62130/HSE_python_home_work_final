@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from enum import StrEnum
 from hashlib import sha256
-from typing import TypedDict
+from typing import NotRequired, TypedDict
 
 run_id: ContextVar[str] = ContextVar("run_id", default="")
 
@@ -145,6 +145,8 @@ class ProcessingStatistics(TypedDict, total=False):
 
 
 class AnalysisResult(TypedDict):
+    skipped_charts: NotRequired[dict]
+    log_name: NotRequired[str]
     schema: int
     correlation_version: str
     limitations: list[str]
