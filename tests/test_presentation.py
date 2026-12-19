@@ -1,5 +1,3 @@
-from monitor.profiles import load_profile, profile_json
-
 """Проверка представления на автономных данных с фиксированной шириной."""
 
 import json
@@ -16,12 +14,21 @@ from monitor import VERSION
 from monitor.cli import cli
 from monitor.models import SourceStatus
 from monitor.presentation import STATES, Diagnostics, Presentation
+from monitor.profiles import profile_json
 from monitor.settings import Settings
 
 
 @pytest.fixture
-def result():
-    return json.loads(Path("reports/analysis.json").read_bytes())
+def result(tmp_path):
+    from monitor.pipeline import ApplicationPipeline
+
+    c = Settings(
+        log="data/demo.jsonl",
+        synthetic=True,
+        fixture="data/mock-vt.json",
+        database=str(tmp_path / "db"),
+    )
+    return ApplicationPipeline(c, {}).run()
 
 
 def screen(width=112, *secrets):
@@ -301,7 +308,13 @@ def test_invalid(workspace, capsys):
 def test_demo_redirected(tmp_path, monkeypatch, name, n, png):
     monkeypatch.setenv("FORCE_COLOR", "1")
     monkeypatch.setenv("COLUMNS", "120")
-    c = load_profile(Path(name + ".json"))
+    c = {
+        "log": "data/" + name + ".jsonl",
+        "synthetic": True,
+        "fixture": "data/mock-vt.json",
+    }
+    if name != "demo":
+        c.update(fixture="data/mock-ti.json", inventory="data/assets.example.json")
     c.update(output=str(tmp_path / "out"), database=str(tmp_path / "db"))
     p = tmp_path / "settings.json"
     p.write_text(profile_json(Settings(**c)))

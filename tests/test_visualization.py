@@ -6,14 +6,21 @@ import pytest
 from PIL import Image
 
 from monitor.pipeline import ApplicationPipeline
-from monitor.profiles import load_profile
 from monitor.settings import Settings
 from monitor.visualization import METRICS, charts, datasets, severity
 
 
 def sample(tmp_path):
     c = Settings(
-        **(load_profile("demo-extended.json") | {"database": str(tmp_path / "db")})
+        **(
+            {
+                "log": "data/demo-extended.jsonl",
+                "synthetic": True,
+                "fixture": "data/mock-ti.json",
+                "inventory": "data/assets.example.json",
+            }
+            | {"database": str(tmp_path / "db")}
+        )
     )
     return ApplicationPipeline(c, {}).run()
 

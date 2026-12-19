@@ -620,7 +620,7 @@ class Presentation:
             for row in breakdown(risk):
                 factors.add_row(*(self.text(v) for v in row))
             self.console.print(factors)
-            self.fields("Расчёт риска", calculations(item))
+            self.fields("Расчёт риска", calculations(dict(item)))
             for member in item["participants"]:
                 self.fields(member["asset_id"], list(member.items()))
         self.section("Индикаторы")

@@ -1,5 +1,3 @@
-from monitor.profiles import profile_json
-
 """Сквозные регрессии на контролируемых EVE и транспортных ответах."""
 
 import json
@@ -22,6 +20,7 @@ from monitor.intelligence import (
 )
 from monitor.notify import Notifier
 from monitor.pipeline import ApplicationPipeline, connect
+from monitor.profiles import profile_json
 from monitor.settings import Settings, local
 from monitor.vulners import VulnersNormalizer
 from monitor.watch import tick

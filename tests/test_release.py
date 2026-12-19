@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from monitor.profiles import load_profile, profile_json
+from monitor.profiles import profile_json
 
 """Приёмка двухисточникового конвейера только на локальных данных."""
 
@@ -28,7 +28,11 @@ from virustotal.normalizer import VirusTotalNormalizer
 def demo(tmp_path):
     return Settings(
         **(
-            load_profile("demo.json")
+            {
+                "log": "data/demo.jsonl",
+                "synthetic": True,
+                "fixture": "data/mock-vt.json",
+            }
             | {"output": str(tmp_path), "database": str(tmp_path / "test.sqlite")}
         )
     )

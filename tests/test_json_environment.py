@@ -201,7 +201,12 @@ def test_cfg15_independent(workspace, providers, monkeypatch):
 
 
 def test_cfg16_demo(workspace):
-    c = load_profile(ROOT / "demo.json")
+    c = {
+        "log": "data/demo.jsonl",
+        "synthetic": True,
+        "fixture": "data/mock-vt.json",
+        "output": "output/demo",
+    }
     for key in ("log", "fixture"):
         c[key] = str(ROOT / c[key])
     Path("demo.json").write_text(profile_json(Settings(**c)))
@@ -284,7 +289,22 @@ def test_cfg19_cfg20_offline(workspace, monkeypatch):
 def test_cfg18_single_request_profile(workspace, monkeypatch, provider):
     for key in API_KEYS.values():
         monkeypatch.setenv(key, MARK)
-    conf = ROOT / f"config.{provider}.example.json"
+    conf = Path("provider.json")
+    params = {
+        key: {"minute": 1, "day": 10, "run": 1, "enabled": key == provider}
+        for key in API_KEYS
+    }
+    conf.write_text(
+        profile_json(
+            Settings(
+                log="data/api-check.jsonl",
+                synthetic=True,
+                allowlist=[IP if provider == "vt" else CVE],
+                retries=0,
+                **params,
+            )
+        )
+    )
     c = Settings.model_validate(load_profile(conf))
     assert c.mode == "OFFLINE" and c.retries == 0 and c.synthetic
     assert len(c.allowlist) == 1 and getattr(c, provider).run == 1

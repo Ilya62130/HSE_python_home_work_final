@@ -1,6 +1,6 @@
 """Пороговые значения детекторов до применения настроек профиля."""
 
-DEFAULTS = {
+DEFAULTS: dict[str, dict] = {
     "long_dns_names": {"threshold": 50},
     "high_entropy_domains": {"threshold": 4.0},
     "dns_flood_fixed_window": {"threshold": 100, "window": "1min"},

@@ -1,5 +1,3 @@
-from monitor.profiles import profile_json
-
 """Испытания расширенного режима без изменения ОС и обращений к сети."""
 
 import json
@@ -23,6 +21,7 @@ from monitor.intelligence import (
 )
 from monitor.notify import Notifier, post
 from monitor.pipeline import ApplicationPipeline, connect
+from monitor.profiles import profile_json
 from monitor.reporting import export
 from monitor.risk import RiskScorer
 from monitor.settings import Settings

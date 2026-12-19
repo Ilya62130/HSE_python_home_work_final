@@ -1,5 +1,3 @@
-from monitor.profiles import profile_json
-
 """Проверки изолированных каталогов истории."""
 
 import json
@@ -9,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from monitor.pipeline import connect
+from monitor.profiles import profile_json
 from monitor.runs import RunManager, verify
 from monitor.settings import Settings
 

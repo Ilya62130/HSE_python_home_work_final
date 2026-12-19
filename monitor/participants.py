@@ -42,7 +42,7 @@ def select_assets(
     for signal in group:
         for eid in signal.evidence:
             rules[eid].add(signal.rule)
-    members = {}
+    members: dict[str, dict] = {}
     candidates = []
     for e in records:
         for ip, role in ((e.src, "SOURCE"), (e.dst, "TARGET")):
