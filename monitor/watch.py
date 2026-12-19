@@ -17,7 +17,14 @@ def anchor(f, pos):
     return sha256(f.read(min(pos, 256))).hexdigest()
 
 
-def tick(app, writer=export, *, interval=None):
+def snapshot(result, c):
+    """Изолирует снимки при вызове мониторинга без менеджера сеанса."""
+    path = local(c.output) / "snapshots" / result["run"]
+    path.mkdir(parents=True)
+    export(result, c.model_copy(update={"output": str(path)}))
+
+
+def tick(app, writer=snapshot, *, interval=None):
     c = app.c
     path = local(c.log)
     key = c.sensor + ":" + str(path.absolute())

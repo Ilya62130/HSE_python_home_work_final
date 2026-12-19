@@ -111,6 +111,10 @@ def test_csv_safe(cfg):
     r["incidents"][1]["asset"] = "=SUM(1)"
     export(r, cfg)
     p = Path(cfg.output)
+    html = (p / "analysis.html").read_text(encoding="utf8")
+    assert "&lt;script&gt;" in html and "<script" not in html
+    assert html.count("<h2") == 12 and html.count("<details") == len(r["incidents"])
+    assert html.count("data:image/png") == len(list(p.glob("charts/*.png")))
     assert (p / "charts" / "events.png").is_file()
     assert "'=SUM(1)" in (p / "incidents.csv").read_text(encoding="utf-8-sig")
 

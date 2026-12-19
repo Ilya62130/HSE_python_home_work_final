@@ -6,7 +6,9 @@ import tempfile
 from hashlib import sha256
 from pathlib import Path
 
+from .html_report import render
 from .settings import local
+from .visualization import charts
 
 
 def safe_cell(v):
@@ -49,15 +51,13 @@ def table(r):
         ]
 
 
-from .visualization import charts
-
-
 def export(r, c):
     out = local(c.output)
     out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out) as temp:
         p = Path(temp)
         r["skipped_charts"] = charts(r, p)
+        (p / "analysis.html").write_text(render(r, p), encoding="utf8")
         (p / "analysis.json").write_text(
             json.dumps(r, ensure_ascii=False, indent=2, allow_nan=False),
             encoding="utf8",
