@@ -8,49 +8,10 @@ import pandas as pd
 from suricata import SuricataLogAnalyzer, SuricataLogNormalizer
 
 from .indicators import IOCExtractor, canonical
+from .json_values import finite_float, unique_pairs
 from .models import Detection, Evidence, digest
 from .rules import DEFAULTS
 from .settings import local
-
-
-def unique_pairs(items):
-    """Проверяет отсутствие повторяющихся имён в объекте JSON.
-
-    Args:
-        items: Входные элементы.
-
-    Returns:
-        Словарь уникальных полей.
-
-    Raises:
-        ValueError: Обнаружен повтор.
-    """
-    d = {}
-    for k, v in items:
-        if k in d:
-            raise ValueError("Повтор ключа")
-        d[k] = v
-    return d
-
-
-def finite_float(s):
-    """Ограничивает числа JSON конечными значениями.
-
-    Args:
-        s: Числовая строка.
-
-    Returns:
-        Конечное число.
-
-    Raises:
-        ValueError: Число выходит за диапазон.
-    """
-    import math
-
-    n = float(s)
-    if not math.isfinite(n):
-        raise ValueError("Нечисловое значение")
-    return n
 
 
 def read_batch(c):

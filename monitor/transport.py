@@ -5,6 +5,8 @@ import time
 
 import requests
 
+from .json_values import finite_float, unique_pairs
+
 
 class HTTPFailure(Exception):
     """Код сбоя HTTP и необязательная рекомендация о повторе."""
@@ -59,7 +61,6 @@ def bounded(session, method, url, c, deadline, **kwargs):
             if len(body) + len(part) > c.response_bytes:
                 raise ValueError("Размер ответа")
             body.extend(part)
-        from .events import finite_float, unique_pairs
 
         data = json.loads(
             body,

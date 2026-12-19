@@ -41,6 +41,20 @@ def post(channel, text, c, env):
         ):
             raise ValueError("Адрес")
         body = {"text": text}
+    error: requests.RequestException
+    try:
+        return _send(channel, url, body, c)
+    except requests.ConnectTimeout:
+        error = requests.ConnectTimeout("Нет соединения с каналом")
+    except requests.Timeout:
+        error = requests.Timeout("Истекло время доставки")
+    except requests.RequestException:
+        error = requests.RequestException("Ошибка доставки")
+    raise error
+
+
+def _send(channel, url, body, c):
+    """Читает ответ в пределах лимита, не передавая адрес в диагностику."""
     with requests.Session() as s:
         s.trust_env = False
         with s.post(

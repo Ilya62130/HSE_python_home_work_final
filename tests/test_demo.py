@@ -44,3 +44,42 @@ def test_full(tmp_path, monkeypatch):
         return [(x["id"], x["risk"]["score"], x["response"]) for x in data["incidents"]]
 
     assert results(ApplicationPipeline(second, {}).run()) == results(r)
+
+
+def test_subsets(tmp_path, monkeypatch):
+    """Проверяет выбор без повторного экспорта полноразмерных PNG."""
+    shutil.copytree("data", tmp_path / "data")
+    monkeypatch.chdir(tmp_path)
+    for name, count in (
+        ("dns", 234),
+        ("scanning", 50),
+        ("correlation", 240),
+        ("vulnerabilities", 2),
+    ):
+        cfg = prepare(name)
+        assert len(Path(cfg.log).read_bytes().splitlines()) == count
+        assert not cfg.firewall_lab and not cfg.webhook and not cfg.telegram
+    for name in ("training", "extended"):
+        assert prepare(name).inventory.endswith("organization.json")
+
+
+def test_transport_diagnostic(monkeypatch):
+    """Транспорт не возвращает URL, содержащий токен, даже при прямом вызове."""
+    import pytest
+    import requests
+
+    from monitor.notify import post
+    from monitor.settings import Settings
+
+    def fail(self, url, **kw):
+        raise requests.ConnectionError(url)
+
+    monkeypatch.setattr(requests.Session, "post", fail)
+    with pytest.raises(requests.RequestException) as caught:
+        post(
+            "telegram",
+            "test",
+            Settings(),
+            {"TELEGRAM_TOKEN": "1:example", "TELEGRAM_CHAT": "local"},
+        )
+    assert "example" not in str(caught.value) and caught.value.__context__ is None

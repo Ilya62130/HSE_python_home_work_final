@@ -31,9 +31,11 @@ def prepare(scenario: str) -> Settings:
     source = local("data") / LARGE.get(scenario, "eve_demo_v3.jsonl")
     if scenario not in LARGE:
         rows = [json.loads(line) for line in local(source).read_bytes().splitlines()]
-        if scenario not in ("full", "correlation"):
+        if scenario != "full":
 
             def select(row):
+                if scenario == "correlation":
+                    return row["event_type"] in ("dns", "alert")
                 if scenario == "dns":
                     return row["event_type"] == "dns"
                 if scenario == "scanning":

@@ -368,7 +368,8 @@ def metrics(r: AnalysisResult) -> Metadata:
 def render(result: AnalysisResult, c: Settings, path: Path) -> None:
     """Экспортёр получает только новый каталог. Его локальный манифест заменяет общий."""
     export(result, c.model_copy(update={"output": str(path)}))
-    (path / "SHA256SUMS").unlink()
+    if path.parent.name != "snapshots":
+        (path / "SHA256SUMS").unlink()
 
 
 class RunManager:

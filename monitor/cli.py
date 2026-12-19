@@ -333,6 +333,11 @@ def cli(argv=None):
                     if c.console:
                         view.summary(result)
                         view.reports(str(session.last))
+                        if result.get("skipped_charts"):
+                            view.fields(
+                                "Пропущенные графики",
+                                list(result["skipped_charts"].items()),
+                            )
 
                 result = monitor(app, args.once, on_result=completed, session=session)
                 if args.once and result is None and c.console:

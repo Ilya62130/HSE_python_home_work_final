@@ -91,7 +91,7 @@ def select_assets(
             )
     for member in members.values():
         if not member["affected"]:
-            member["roles"].append("RELATED")
+            member["roles"].append("RELATED" if candidates else "UNKNOWN")
         member["roles"].sort()
         member["reasons"].sort()
     if not candidates:
