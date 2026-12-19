@@ -69,7 +69,7 @@ def remove(db: sqlite3.Connection, c: Settings, identifier: str) -> None:
             for f in entries:
                 rel = f.relative_to(pending)
                 if not re.fullmatch(
-                    r"(run\.json|config\.snapshot\.json|(?:snapshots/[0-9]{6,}/)?(?:SHA256SUMS|analysis\.(?:json|pdf|xlsx|html)|incidents\.csv|charts/[\w-]+\.png))",
+                    r"(run\.json|config\.snapshot\.json|(?:snapshots/[0-9]{6,}/)?(?:SHA256SUMS|analysis\.(?:json|html)|incidents\.csv|charts/[\w-]+\.png))",
                     rel.as_posix(),
                 ):
                     raise RunError("Обнаружены посторонние файлы")

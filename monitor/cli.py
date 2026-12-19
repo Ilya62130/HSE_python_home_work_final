@@ -147,7 +147,6 @@ def cli(argv=None):
             "incident",
             "monitor",
             "cache",
-            "report",
             "response",
             "status",
         ],
@@ -191,7 +190,7 @@ def cli(argv=None):
     )
     parser.add_argument("--port", help="Локальный порт TCP", type=int)
     parser.add_argument("ids", nargs="*", help="ID запусков")
-    parser.add_argument("--run-id", help="Исходный запуск для report")
+
     parser.add_argument(
         "--export", action="store_true", help="Сохранить сравнение в JSON и CSV"
     )
@@ -209,10 +208,11 @@ def cli(argv=None):
     parser.add_argument("--since", help="Начало периода ISO 8601, по умолчанию UTC")
     parser.add_argument("--until", help="Конец периода ISO 8601 включительно")
     parser.add_argument(
-        "--status", choices=["RUNNING", "FAILED", "INTERRUPTED", "COMPLETED", "LEGACY"]
+        "--status", choices=["RUNNING", "FAILED", "INTERRUPTED", "COMPLETED"]
     )
     parser.add_argument("--synthetic", action=argparse.BooleanOptionalAction)
     args = parser.parse_args(argv)
+
     if args.command == "risk":
         if args.ids != ["explain"] or not args.id or args.set_status:
             parser.error("risk explain --id")

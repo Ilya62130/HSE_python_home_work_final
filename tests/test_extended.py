@@ -86,7 +86,6 @@ def test_lifecycle_and_cli(cfg, tmp_path):
         "analyze",
         "status",
         "incidents",
-        "report",
         "cache",
     ):
         assert command(cmd) == 0

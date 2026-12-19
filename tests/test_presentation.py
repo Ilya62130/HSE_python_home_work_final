@@ -257,7 +257,6 @@ def test_admin(workspace, capsys):
         ("incidents", iid),
         ("incident", "История статусов"),
         ("cache", "Записей"),
-        ("report", "SHA256SUMS"),
         ("status", "Целостность"),
         ("response", "Проверка без изменений"),
     ]:

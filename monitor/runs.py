@@ -451,43 +451,14 @@ def records(db: sqlite3.Connection) -> list[Metadata]:
     """Ранее созданные снимки читаются без переноса файлов и выдуманных дат."""
     initialize(db)
     rows = []
-    known = set()
     for raw, digest in db.execute("SELECT metadata,digest FROM run_catalog"):
         m = json.loads(raw)
         m["_digest"] = digest
-        known.add(m["run_id"])
-        known.update(x["run_id"] for x in m["snapshots"])
         if m["status"] == "RUNNING":
             m["activity"] = activity(Path(m["directory"]))
         if m["status"] != "PURGED":
             rows.append(m)
-    for iid, stamp in db.execute("SELECT id, stamp FROM analysis_runs"):
-        if iid in known:
-            continue
-        r = legacy(db, iid)
-        rows.append(
-            dict(
-                run_id=iid,
-                started_at=stamp,
-                command="legacy",
-                status="LEGACY",
-                directory=None,
-                mode=r.get("mode"),
-                synthetic=r.get("synthetic"),
-                duration_seconds=None,
-                input_file=None,
-                input_sha256=r.get("input_sha256"),
-                application_version=r.get("version"),
-                **metrics(r),
-            )
-        )
     return sorted(rows, key=lambda x: x["started_at"], reverse=True)
-
-
-def legacy(db: sqlite3.Connection, iid: str) -> AnalysisResult:
-    return json.loads(
-        db.execute("SELECT result FROM analysis_runs WHERE id=?", (iid,)).fetchone()[0]
-    )
 
 
 def resolve(rows: list[Metadata], prefix: str) -> Metadata:
@@ -505,8 +476,6 @@ def resolve(rows: list[Metadata], prefix: str) -> Metadata:
 
 
 def integrity(m: Metadata) -> str:
-    if m["status"] == "LEGACY":
-        return "Нет манифеста"
     if m["status"] == "RUNNING":
         return activity(Path(m["directory"]))
     if not verify(Path(m["directory"]), m["_digest"]):
@@ -515,8 +484,6 @@ def integrity(m: Metadata) -> str:
 
 
 def load_results(db: sqlite3.Connection, m: Metadata) -> list[AnalysisResult]:
-    if m["status"] == "LEGACY":
-        return [legacy(db, m["run_id"])]
     if integrity(m) != "Проверено":
         raise RunError("Невозможно прочитать непроверенный запуск")
     root = Path(m["directory"])
@@ -528,42 +495,6 @@ def load_results(db: sqlite3.Connection, m: Metadata) -> list[AnalysisResult]:
     if not paths or not all((p / "analysis.json").is_file() for p in paths):
         raise RunError("Нет полного набора снимков для операции")
     return [json.loads(local(p / "analysis.json").read_bytes()) for p in paths]
-
-
-def reexport(db: sqlite3.Connection, c: Settings, prefix: str | None) -> Path:
-    rows = records(db)
-    if not rows:
-        raise RunError("Нет запусков")
-    m = (
-        resolve(rows, prefix)
-        if prefix
-        else next(
-            (
-                r
-                for r in rows
-                if r.get("event_count") is not None and r["status"] != "RUNNING"
-            ),
-            rows[0],
-        )
-    )
-    results = load_results(db, m)
-    out = local(Path(c.output) / "exports" / (m["run_id"] + "_" + uuid4().hex))
-    if not re.fullmatch("[a-f0-9]{32}", m["run_id"]):
-        raise RunError("Некорректный ID")
-    out.mkdir(parents=True)
-    write_json(
-        out / "source.json",
-        {
-            "source_run_id": m["run_id"],
-            "created_at": utc(),
-            "visualization": c.visualization.model_dump(),
-        },
-    )
-    for i, result in enumerate(results, 1):
-        dest = out if len(results) == 1 else out / "snapshots" / f"{i:06}"
-        render(result, c, dest)
-    seal(out)
-    return out
 
 
 def select_runs(rows: list[Metadata], args: Any) -> list[Metadata]:

@@ -9,7 +9,7 @@ from .intelligence import ThreatIntelligenceCache
 from .pipeline import connect
 from .presentation import Presentation
 from .retention import candidates, remove
-from .runs import integrity, records, reexport, resolve, select_runs
+from .runs import integrity, records, resolve, select_runs
 from .store import IncidentRepository
 
 
@@ -56,9 +56,12 @@ def admin(args, c, view: Presentation) -> int:
                 view.record(m, check)
                 return int(args.verify and check != "Проверено")
             case "incidents":
+                if args.limit < 1:
+                    raise ValueError("Лимит должен быть положительным")
                 view.listing(
                     db.execute(
-                        "SELECT id,status,asset FROM incidents ORDER BY stamp DESC LIMIT 100"
+                        "SELECT id,status,asset FROM incidents ORDER BY stamp DESC LIMIT ?",
+                        (args.limit,),
                     )
                 )
             case "incident":
@@ -94,10 +97,6 @@ def admin(args, c, view: Presentation) -> int:
                     )
                 )
                 view.fields("Кеш Threat Intelligence", rows)
-            case "report":
-                with view.busy("Формирование отчётов"):
-                    path = reexport(db, c, args.run_id)
-                view.reports(str(path))
             case "response":
                 if not args.target or not args.id or not args.port:
                     raise ValueError()
