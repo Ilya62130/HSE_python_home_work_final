@@ -1,0 +1,111 @@
+{
+  "ip:192.0.2.4": {
+    "data": {
+      "type": "ip_address",
+      "id": "192.0.2.4",
+      "attributes": {
+        "last_analysis_stats": {
+          "malicious": 10,
+          "suspicious": 0,
+          "harmless": 0,
+          "undetected": 0
+        }
+      }
+    }
+  },
+  "domain:beacon.example.test": {
+    "data": {
+      "type": "domain",
+      "id": "beacon.example.test",
+      "attributes": {
+        "last_analysis_stats": {
+          "malicious": 2,
+          "suspicious": 1,
+          "harmless": 0,
+          "undetected": 1
+        }
+      }
+    }
+  },
+  "software:example:demo:1.0": [
+    {
+      "input": {
+        "vendor": "example",
+        "product": "demo",
+        "version": "1.0"
+      },
+      "matched_criteria": "cpe:2.3:a:example:demo:1.0:*:*:*:*:*:*:*",
+      "vulnerabilities": [
+        {
+          "id": "CVE-2026-9999999",
+          "cvss3": {
+            "score": 8.8
+          },
+          "epss": {
+            "score": 0.4
+          }
+        }
+      ]
+    }
+  ],
+  "ip:192.0.2.2": {
+    "data": {
+      "type": "ip_address",
+      "id": "192.0.2.2",
+      "attributes": {
+        "last_analysis_stats": {
+          "malicious": 0,
+          "suspicious": 2,
+          "harmless": 3,
+          "undetected": 0
+        }
+      }
+    }
+  },
+  "ip:192.0.2.3": {
+    "data": {
+      "type": "ip_address",
+      "id": "192.0.2.3",
+      "attributes": {
+        "last_analysis_stats": {
+          "malicious": 0,
+          "suspicious": 0,
+          "harmless": 2,
+          "undetected": 0
+        }
+      }
+    }
+  },
+  "software:apache:log4j:2.14.1": [
+    {
+      "input": {
+        "vendor": "apache",
+        "product": "log4j",
+        "version": "2.14.1"
+      },
+      "matched_criteria": "cpe:2.3:a:apache:log4j:2.14.1:*:*:*:*:*:*:*",
+      "vulnerabilities": [
+        {
+          "id": "CVE-2021-44228",
+          "cvss3": {
+            "score": 10.0
+          },
+          "epss": {
+            "score": 0.4
+          }
+        }
+      ]
+    }
+  ],
+  "software:apache:log4j:2.17.1": [
+    {
+      "input": {
+        "vendor": "apache",
+        "product": "log4j",
+        "version": "2.17.1"
+      },
+      "matched_criteria": "cpe:2.3:a:apache:log4j:2.17.1:*:*:*:*:*:*:*",
+      "vulnerabilities": []
+    }
+  ]
+}
