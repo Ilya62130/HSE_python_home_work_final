@@ -12,7 +12,7 @@ jobs:
         with:
           python-version: '3.15'
           cache: pip
-      - run: python -m pip install -r requirements.txt
+      - run: python -m pip install -r requirements-dev.txt
       - run: python -m pip check
       - run: ruff check .
       - run: ruff format --check .
@@ -20,15 +20,16 @@ jobs:
       - run: bandit -r monitor virustotal suricata main.py configuration.py -ll
       - run: python -m pip_audit --local --skip-editable
       - run: python -m coverage run --branch --source=monitor,suricata,virustotal,configuration,enums,main -m pytest -q
-      - run: python -m coverage report
+      - run: python -m coverage report --fail-under=90
+      - run: python -m coverage json
+      - run: python scripts/coverage_gate.py
       - run: python -m build
       - run: cyclonedx-py environment --output-format JSON -o dist/sbom.json
-      - run: python main.py analyze --config demo.json --extended --plain
-      - run: python main.py analyze --config demo-extended.json --plain
+      - run: python main.py demo --plain
       - uses: actions/upload-artifact@v4
         with:
           name: windows-release
           path: |
             dist/
-            output/demo/runs/*/charts/*.png
-            output/demo/runs/*/analysis.json
+            output/demos/*/runs/*/charts/*.png
+            output/demos/*/runs/*/analysis.json

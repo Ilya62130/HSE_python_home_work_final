@@ -1,2 +1,5 @@
 reports/* -text
 data/demo.jsonl -text
+demo.bat text eol=crlf
+data/eve_demo_v3.jsonl -text
+reports/** -text
