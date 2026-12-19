@@ -216,6 +216,10 @@ class Presentation:
         )
         metrics = [
             ("Событий", r["count"]),
+            (
+                "Отклонено записей",
+                sum(errors.get(k, 0) for k in ("invalid", "schema", "dns_version")),
+            ),
             ("Срабатываний", sum(counts.values())),
             ("IOC", len(r["indicators"])),
             ("Инцидентов", len(cases)),

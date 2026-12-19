@@ -12,6 +12,7 @@ from logging.handlers import RotatingFileHandler
 from dotenv import dotenv_values
 
 from .commands import admin
+from .demo import SCENARIOS, prepare
 from .models import run_id, utc
 from .pipeline import ApplicationPipeline
 from .presentation import RISK, Diagnostics, Presentation, terminal
@@ -136,6 +137,7 @@ def cli(argv=None):
     parser.add_argument(
         "command",
         choices=[
+            "demo",
             "risk",
             "compare",
             "runs",
@@ -208,7 +210,16 @@ def cli(argv=None):
         "--status", choices=["RUNNING", "FAILED", "INTERRUPTED", "COMPLETED"]
     )
     parser.add_argument("--synthetic", action=argparse.BooleanOptionalAction)
+    parser.add_argument(
+        "--scenario", choices=SCENARIOS, help="Сценарий автономной демонстрации"
+    )
+    parser.add_argument(
+        "--open", action="store_true", help="Открыть новый HTML демонстрации"
+    )
     args = parser.parse_args(argv)
+    demo = args.command == "demo"
+    if not demo and (args.scenario or args.open):
+        parser.error("Только для demo")
 
     if args.command == "risk":
         if args.ids != ["explain"] or not args.id or args.set_status:
@@ -220,33 +231,40 @@ def cli(argv=None):
     console = terminal(args.plain)
     view = Presentation(console)
     try:
-        path = args.config or (
-            "config.json" if local("config.json").exists() else "config.example.json"
-        )
-        with view.busy("Загрузка конфигурации"):
-            raw = load_profile(path)
-        if not isinstance(raw, dict):
-            raise TypeError("Ожидается объект JSON")
-        for k in ("log", "output", "mode"):
-            if getattr(args, k) and not (k == "mode" and args.command == "runs"):
-                raw[k] = getattr(args, k)
-        if args.threshold is not None:
-            if args.threshold <= 0:
-                raise ValueError()
-            detectors = raw.setdefault("detectors", {})
-            if not isinstance(detectors, dict):
-                raise TypeError("detectors")
-            rule = detectors.setdefault("long_dns_names", {})
-            if not isinstance(rule, dict):
-                raise TypeError("long_dns_names")
-            rule["threshold"] = args.threshold
-        c = Settings.model_validate(raw)
+        if demo:
+            c = prepare(args.scenario or "full")
+            args.command = "analyze"
+            view.section("Демонстрация · синтетические данные и локальные ответы API")
+        else:
+            path = args.config or (
+                "config.json"
+                if local("config.json").exists()
+                else "config.example.json"
+            )
+            with view.busy("Загрузка конфигурации"):
+                raw = load_profile(path)
+            if not isinstance(raw, dict):
+                raise TypeError("Ожидается объект JSON")
+            for k in ("log", "output", "mode"):
+                if getattr(args, k) and not (k == "mode" and args.command == "runs"):
+                    raw[k] = getattr(args, k)
+            if args.threshold is not None:
+                if args.threshold <= 0:
+                    raise ValueError()
+                detectors = raw.setdefault("detectors", {})
+                if not isinstance(detectors, dict):
+                    raise TypeError("detectors")
+                rule = detectors.setdefault("long_dns_names", {})
+                if not isinstance(rule, dict):
+                    raise TypeError("long_dns_names")
+                rule["threshold"] = args.threshold
+            c = Settings.model_validate(raw)
         plain = args.plain or not c.color
         console = terminal(plain)
         if args.command == "config":
             Presentation(console).section("Конфигурация корректна")
             return 0
-        env = load_secrets()
+        env = {} if demo else load_secrets()
         view = Presentation(console, env.values())
         keys = {provider: env.get(name) for provider, name in API_KEYS.items()}
         if args.command == "doctor":
@@ -305,6 +323,21 @@ def cli(argv=None):
                         "Пропущенные графики", list(result["skipped_charts"].items())
                     )
             view.finished(session.meta)
+        if demo:
+            if (
+                not result
+                or not result["count"]
+                or session.meta["status"] != "COMPLETED"
+            ):
+                return 1
+            if args.open:
+                import webbrowser
+
+                report = local(session.path / "analysis.html")
+                if not report.is_file() or not webbrowser.open(
+                    report.resolve().as_uri()
+                ):
+                    raise OSError("Браузер")
         return int(session.meta["status"] == "FAILED")
     except (RunError, ConfigurationError) as exc:
         console.print(view.text(str(exc), RISK["HIGH"]))

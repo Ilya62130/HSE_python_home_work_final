@@ -87,7 +87,7 @@ def datasets(r):
             else "Подозрительные"
             if stats.get("suspicious")
             else "Без срабатываний"
-            if stats and sum(stats.values())
+            if o["data"].get("successful")
             else "Нет вердикта"
         )
         vt[label] += 1
