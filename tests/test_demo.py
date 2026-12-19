@@ -91,3 +91,11 @@ def test_transport_diagnostic(monkeypatch):
             {"TELEGRAM_TOKEN": "1:example", "TELEGRAM_CHAT": "local"},
         )
     assert "example" not in str(caught.value) and caught.value.__context__ is None
+
+
+def test_limit_scope():
+    import pytest
+
+    with pytest.raises(SystemExit) as exc:
+        cli(["analyze", "--limit=1"])
+    assert exc.value.code == 2

@@ -232,7 +232,12 @@ def cli(argv=None):
     parser.add_argument(
         "--verify", action="store_true", help="Код 1 при неподтверждённой целостности"
     )
-    parser.add_argument("--limit", type=int, default=20)
+    parser.add_argument(
+        "--limit",
+        type=int,
+        default=20,
+        help="Число записей runs или incidents, по умолчанию 20",
+    )
     parser.add_argument("--since", help="Начало периода ISO 8601, по умолчанию UTC")
     parser.add_argument("--until", help="Конец периода ISO 8601 включительно")
     parser.add_argument(
@@ -246,6 +251,10 @@ def cli(argv=None):
         "--open", action="store_true", help="Открыть новый HTML демонстрации"
     )
     args = parser.parse_args(argv)
+    if args.command not in ("runs", "incidents") and any(
+        x == "--limit" or x.startswith("--limit=") for x in argv
+    ):
+        parser.error("Лимит списка")
     demo = args.command == "demo"
     if not demo and (args.scenario or args.open):
         parser.error("Только для demo")
