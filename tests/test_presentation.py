@@ -14,12 +14,21 @@ from monitor import VERSION
 from monitor.cli import cli
 from monitor.models import SourceStatus
 from monitor.presentation import STATES, Diagnostics, Presentation
+from monitor.profiles import profile_json
 from monitor.settings import Settings
 
 
 @pytest.fixture
-def result():
-    return json.loads(Path("reports/analysis.json").read_bytes())
+def result(tmp_path):
+    from monitor.pipeline import ApplicationPipeline
+
+    c = Settings(
+        log="data/demo.jsonl",
+        synthetic=True,
+        fixture="data/mock-vt.json",
+        database=str(tmp_path / "db"),
+    )
+    return ApplicationPipeline(c, {}).run()
 
 
 def screen(width=112, *secrets):
@@ -213,10 +222,9 @@ def workspace(tmp_path, monkeypatch):
         log="events.jsonl",
         output="results",
         database="state.sqlite",
-        charts=False,
         synthetic=True,
     )
-    Path("config.json").write_text(cfg.model_dump_json(), encoding="utf8")
+    Path("config.json").write_text(profile_json(cfg), encoding="utf8")
     return Path("results")
 
 
@@ -230,8 +238,8 @@ def test_plain_and_log(workspace, capsys):
     assert "SuricataLogAnalyzer" in s and VERSION in s and "OFFLINE" in s
     assert "Внешние действия не выполняются" in s
     assert "analysis.json" in s and "incidents.csv" in s and "SHA256SUMS" in s
-    assert "Графики PNG 0" in " ".join(s.split())
-    assert ".png" not in s and ".pdf" not in s
+    assert "Графики PNG 6" in " ".join(s.split())
+    assert "events.png" in s and "obsolete.png" not in s and ".pdf" not in s
     r = json.loads(next((workspace / "runs").glob("*/analysis.json")).read_bytes())
     logs = [
         json.loads(line)
@@ -255,7 +263,6 @@ def test_admin(workspace, capsys):
         ("incidents", iid),
         ("incident", "История статусов"),
         ("cache", "Записей"),
-        ("report", "SHA256SUMS"),
         ("status", "Целостность"),
         ("response", "Проверка без изменений"),
     ]:
@@ -297,14 +304,20 @@ def test_invalid(workspace, capsys):
     assert exc.value.code == 2 and "token-probe" not in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("name,n,png", [("demo", 4, 2), ("demo-extended", 6, 14)])
+@pytest.mark.parametrize("name,n,png", [("demo", 4, 7), ("demo-extended", 6, 10)])
 def test_demo_redirected(tmp_path, monkeypatch, name, n, png):
     monkeypatch.setenv("FORCE_COLOR", "1")
     monkeypatch.setenv("COLUMNS", "120")
-    c = json.loads(Path(name + ".json").read_bytes())
+    c = {
+        "log": "data/" + name + ".jsonl",
+        "synthetic": True,
+        "fixture": "data/mock-vt.json",
+    }
+    if name != "demo":
+        c.update(fixture="data/mock-ti.json", inventory="data/assets.example.json")
     c.update(output=str(tmp_path / "out"), database=str(tmp_path / "db"))
     p = tmp_path / "settings.json"
-    p.write_text(json.dumps(c))
+    p.write_text(profile_json(Settings(**c)))
     with (tmp_path / "console.txt").open("w", encoding="utf8") as file:
         monkeypatch.setattr("sys.stdout", file)
         assert cli(["analyze", "--config", str(p)]) == 0
@@ -312,8 +325,7 @@ def test_demo_redirected(tmp_path, monkeypatch, name, n, png):
     readable(output)
     assert f"Инцидентов {n}" in output
     assert f"Графики PNG {png}" in " ".join(output.split())
-    if png == 14:
-        assert all(ext in output for ext in (".pdf", ".html", ".xlsx"))
+    assert ".pdf" not in output and ".xlsx" not in output
 
 
 def test_color_and_theme(result):

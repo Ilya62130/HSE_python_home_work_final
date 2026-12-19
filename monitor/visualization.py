@@ -1,294 +1,227 @@
-"""Оформление готовых счётчиков. Визуализация не меняет анализ."""
+"""Автоматические диаграммы по неизменяемому снимку анализа."""
 
-from datetime import datetime
+from collections import Counter, defaultdict
 from textwrap import fill
 
-import matplotlib as mpl
-import seaborn as sns
-from matplotlib.backends.backend_agg import FigureCanvasAgg
-from matplotlib.figure import Figure
-from matplotlib.ticker import FuncFormatter, MaxNLocator
-
-from .settings import Visualization
-
 RISK = {
-    "LOW": "#22C55E",
-    "MEDIUM": "#EAB308",
-    "HIGH": "#F97316",
-    "CRITICAL": "#EF4444",
+    "LOW": "#34D399",
+    "MEDIUM": "#FACC15",
+    "HIGH": "#FB923C",
+    "CRITICAL": "#F87171",
     "UNKNOWN": "#94A3B8",
 }
-THEMES = {
-    "light": {
-        "bg": "#FFFFFF",
-        "ink": "#102743",
-        "muted": "#475E76",
-        "grid": "#DCE5ED",
-        "blue": "#2863B6",
-        "teal": "#007D76",
-    },
-    "dark": {
-        "bg": "#101D30",
-        "ink": "#F1F6FF",
-        "muted": "#B5C8DF",
-        "grid": "#30445E",
-        "blue": "#79ABFF",
-        "teal": "#41D5C2",
-    },
-}
-# Заголовок и единица количественной оси
+BG = "#101D30"
 METRICS = {
-    "events": ("События Suricata по типам", "События"),
-    "risk": ("Инциденты по уровню риска", "Инциденты"),
-    "detectors": ("Срабатывания детекторов и сигнатур", "Срабатывания"),
-    "timeline": ("События по минутам", "События"),
-    "incident_time": ("Начало инцидентов по часам", "Инциденты"),
-    "sources": ("Источники с наибольшим числом событий", "События"),
-    "indicators": ("Наиболее частые индикаторы угроз", "Упоминания"),
-    "scores": ("Распределение оценок риска", "Инциденты"),
-    "vt": ("Результаты проверок VirusTotal", "Проверки"),
-    "vulners": ("Результаты проверок Vulners", "Проверки"),
-    "cvss": ("Уязвимости по оценкам CVSS", "Записи об уязвимостях"),
-    "cache": ("Обращения к кешу", "Обращения"),
-    "availability": ("Результаты запросов к API", "Результаты"),
-    "actions": ("Решения по инцидентам", "Инциденты"),
+    "events": ("События Suricata", "события"),
+    "risk": ("Уровни риска", "инциденты"),
+    "detectors": ("Детекторы и сигнатуры", "срабатывания"),
+    "sources": ("Подозрительные источники", "срабатывания с известным источником"),
+    "indicators": ("Частые индикаторы", "упоминания в событиях"),
+    "response": ("Реагирование", "рекомендации, регистрации и результаты доставки"),
+    "vt": ("VirusTotal", "проверенные индикаторы"),
+    "vulners": ("Vulners · применимые уязвимости", "уникальные CVE"),
+    "assets": ("Затронутые активы", "пары актив и инцидент"),
+    "exposure": ("Критичность CVE на активах", "пары актив и применимая CVE"),
 }
-LABELS = {
-    "detectors": {
-        "long_dns_names": "Длинные DNS-имена",
-        "high_entropy_domains": "Высокая энтропия",
-        "dns_flood_fixed_window": "DNS Flood · фикс. окно",
-        "dns_flood_sliding_window": "DNS Flood · скольз. окно",
-        "dns_dga": "DNS DGA",
-        "dns_nxdomain": "DNS NXDOMAIN",
-        "dns_beaconing": "DNS Beaconing",
-        "vertical_port_scan": "Вертикальное сканирование",
-        "horizontal_port_scan": "Горизонтальное сканирование",
-        "alert": "Сигнатуры Suricata",
-    },
-    "actions": {
-        "LOG": "Журналирование",
-        "RECOMMEND": "Рекомендация",
-        "NOTIFY": "Уведомление",
-        "SIMULATE_BLOCK": "Имитация блокировки",
-        "REVIEW": "Ручная проверка",
-    },
-    "cache": {"hit": "Попадание", "miss": "Промах"},
-}
-TIME = ("timeline", "incident_time")
 
 
-def number(value):
-    return f"{value:,}".replace(",", " ")
-
-
-def period(times):
-    if not times:
-        return ""
-    start, end = min(times), max(times)
-    a, b = (datetime.fromisoformat(t) for t in (start, end))
-    if a == b:
-        return f"{a:%d.%m.%Y  %H:%M} UTC"
-    if a.date() == b.date():
-        return f"{a:%d.%m.%Y}   {a:%H:%M} – {b:%H:%M} UTC"
-    return f"{a:%d.%m.%Y %H:%M} – {b:%d.%m.%Y %H:%M} UTC"
-
-
-def label(name, key):
-    if name in TIME:
-        t = datetime.fromisoformat(key)
-        return f"{t:%H:%M}\n{t:%d.%m}"
-    if name == "scores":
-        n = int(key)
-        return f"{n} – <{n + 10}" if n < 100 else str(n)
-    if name == "cvss":
-        return key.replace(".", ",")
-    return fill(LABELS.get(name, {}).get(key, key), width=30, break_on_hyphens=False)
-
-
-def single(values):
-    """Каждая координата уже агрегирована. Не усреднять повторные точки."""
-    return values.item()
-
-
-def draw(ax, name, items, colors, unit):
-    keys, values = zip(*items, strict=True)
-    labels = [label(name, k) for k in keys]
-    positions = list(range(len(keys)))
-    slots = list(map(str, positions))
-    vertical = name in TIME
-    measure = ax.yaxis if vertical else ax.xaxis
-    measure.set_major_locator(MaxNLocator(integer=True, nbins=5, min_n_ticks=1))
-    measure.set_major_formatter(FuncFormatter(lambda x, _: number(int(x))))
-    measure.grid(True, linewidth=0.7)
-    measure.set_label_text(unit)
-    measure.labelpad = 10
-    limit = max(1, max(values))
-    ax.set_axisbelow(True)
-    ax.tick_params(length=0, pad=8)
-    ax.spines[:].set_visible(False)
-    accent = (
-        colors["teal"]
-        if name in (*TIME, "cache", "vt", "vulners", "availability")
-        else colors["blue"]
+def severity(value):
+    """Переводит числовой CVSS в диапазон, сохраняя неизвестные оценки."""
+    if value is None:
+        return "UNKNOWN"
+    return (
+        "CRITICAL"
+        if value >= 9
+        else "HIGH"
+        if value >= 7
+        else "MEDIUM"
+        if value >= 4
+        else "LOW"
+        if value
+        else "NONE"
     )
-    if vertical:
-        ax.set_ylim(0, limit * 1.24)
-        ax.set_xlabel(
-            "Время UTC · последние 12 интервалов с данными"
-            if len(keys) == 12
-            else "Время UTC",
-            labelpad=10,
+
+
+def datasets(r):
+    """Считает связи по ID, даже если у одного узла несколько адресов и продуктов."""
+    cases = r["incidents"]
+    names = {m["ip"]: m["name"] for x in cases for m in x["participants"]}
+    sources = Counter()
+    actions = Counter()
+    assets = defaultdict(Counter)
+    pairs = {}
+    for x in cases:
+        for signal in x["detections"]:
+            for ip in {r["evidence"][eid]["src"] for eid in signal["evidence"]}:
+                if ip:
+                    sources[(ip + " " + names.get(ip, "")).strip()] += 1
+        a = x["response"]
+        actions["Рекомендация · " + a["decision"]["action"]] += 1
+        actions["Результат · " + a["outcome"]] += 1
+        for channel, status in x.get("delivery", {}).items():
+            actions[channel + " · " + status] += 1
+        for aid in {m["asset_id"] for m in x["participants"] if m["affected"]}:
+            assets[aid][x["risk"]["level"]] += 1
+        for v in x["vulnerabilities"]:
+            k = v["asset_id"], v["cve"]
+            if k not in pairs or (v["cvss"] or 0) > (pairs[k] or 0):
+                pairs[k] = v["cvss"]
+    exposure = defaultdict(Counter)
+    codes = {}
+    for (aid, cve), score in pairs.items():
+        exposure[aid][severity(score)] += 1
+        if cve not in codes or (score or 0) > (codes[cve] or 0):
+            codes[cve] = score
+    vt = Counter()
+    for o in r["observations"].values():
+        if o["provider"] != "vt" or o["status"] not in (
+            "SUCCESS",
+            "NOT_FOUND",
+            "INSUFFICIENT_DATA",
+        ):
+            continue
+        stats = o["data"].get("stats", {})
+        label = (
+            "Вредоносные"
+            if stats.get("malicious")
+            else "Подозрительные"
+            if stats.get("suspicious")
+            else "Без срабатываний"
+            if o["data"].get("successful")
+            else "Нет вердикта"
         )
-    else:
-        ax.set_xlim(0, limit * (1.21 if len(number(limit)) <= 6 else 1.33))
-        ax.set_ylim(len(keys) - 0.5, -0.5)
-    if name in ("sources", "indicators", "cvss"):
-        ax.hlines(positions, 0, values, color=accent, alpha=0.55, linewidth=2)
-        sns.scatterplot(
-            x=list(values),
-            y=positions,
-            ax=ax,
-            color=accent,
-            s=82,
-            edgecolor=colors["bg"],
-            linewidth=1,
-            legend=False,
-            clip_on=False,
-        )
-    else:
-        sns.barplot(
-            x=slots if vertical else list(values),
-            y=list(values) if vertical else slots,
-            order=slots,
-            orient="v" if vertical else "h",
-            ax=ax,
-            color=accent,
-            saturation=1,
-            edgecolor="none",
-            width=min(0.59, len(keys) * (0.15 if vertical else 0.235)),
-            estimator=single,
-            errorbar=None,
-            legend=False,
-        )
-        if name == "risk":
-            for bar, key in zip(ax.patches, keys, strict=True):
-                bar.set_facecolor(RISK.get(key, RISK["UNKNOWN"]))
-                bar.set_edgecolor(colors["ink"])
-                bar.set_linewidth(0.45)
-    if vertical:
-        ax.set_xticks(positions, labels, fontsize=9)
-    else:
-        ax.set_yticks(
-            positions,
-            labels,
-            fontsize=10 if name == "indicators" else 11,
-            color=colors["ink"],
-        )
-    for i, value in enumerate(values):
-        ax.annotate(
-            number(value),
-            (i, value) if vertical else (value, i),
-            xytext=(0, 7) if vertical else (9, 0),
-            textcoords="offset points",
-            va="bottom" if vertical else "center",
-            ha="center" if vertical else "left",
-            fontsize=11,
-            weight="bold",
-            color=colors["ink"],
-        )
+        vt[label] += 1
+    ioc = {
+        k: v["count"]
+        for k, v in r["indicators"].items()
+        if k.startswith(("ip:", "domain:", "hash:"))
+    }
+    return {
+        "events": r["events"],
+        "risk": Counter(x["risk"]["level"] for x in cases),
+        "detectors": {k: v for k, v in r["detectors"].items() if v},
+        "sources": sources,
+        "indicators": ioc,
+        "response": actions,
+        "vt": vt,
+        "vulners": Counter(map(severity, codes.values())),
+        "assets": assets,
+        "exposure": exposure,
+    }
 
 
-def render(name, title, counts, report, style):
-    colors = THEMES[style.theme]
-    items = [(str(k), v) for k, v in counts.items() if v is not None]
-    if name in ("scores", "cvss"):
-        items.sort(key=lambda pair: float(pair[0]))
-    if name == "events":
-        items.sort(key=lambda pair: pair[1], reverse=True)
-    if name in ("risk", "cache") and not any(v for _, v in items):
-        items = []
-    heading, unit = METRICS.get(name, (title, "Количество"))
-    rows = len(items)
-    lines = max((label(name, k).count("\n") + 1 for k, v in items), default=1)
-    height = (
-        4.35
-        if name in TIME and rows
-        else 2.15 + max(0.9, rows * (0.46 + 0.18 * (lines - 1)))
-    )
-    if not rows:
-        height = 2.45
-    width = 10.6
-    if items:
-        digits = len(number(max(v for _, v in items)))
-        if digits > 6:
-            width += (digits - 6) * (0.11 * rows if name in TIME else 0.6)
-    fig = Figure(figsize=(width, height), dpi=style.dpi, facecolor=colors["bg"])
-    FigureCanvasAgg(fig)
-    left = 0.045
-    fig.text(
-        left,
-        1 - 0.34 / height,
-        "SURICATA   /   "
-        + ("УЧЕБНЫЕ ДАННЫЕ" if report.get("synthetic") else "АНАЛИЗ СОБЫТИЙ"),
-        color=colors["teal"],
-        size=9,
-        weight="bold",
-    )
-    fig.text(
-        1 - left,
-        1 - 0.34 / height,
-        period(report.get("timeline")),
-        ha="right",
-        color=colors["muted"],
-        size=10,
-    )
-    fig.text(
-        left, 1 - 0.82 / height, heading, color=colors["ink"], size=19, weight="bold"
-    )
-    if not items:
-        fig.text(0.5, 0.4, "Нет данных", ha="center", size=15, color=colors["muted"])
-        return fig
-    margin = 0.91 if name in TIME else 0.78
-    ax = fig.add_axes(
-        (left, margin / height, 1 - 2 * left, 1 - (margin + 1.12) / height)
-    )
-    draw(ax, name, items, colors, unit)
-    renderer = fig.canvas.get_renderer()
-    ticks = ax.yaxis.get_tightbbox(renderer)
-    offset = max(0, (ax.bbox.x0 - ticks.x0) / fig.bbox.width)
-    ax.set_position(
-        (
-            left + offset,
-            margin / height,
-            1 - 2 * left - offset,
-            1 - (margin + 1.12) / height,
-        )
-    )
-    return fig
+def save_chart(path, name, counts, r):
+    """Строит горизонтальные полосы и указывает полный знаменатель для топов."""
+    import matplotlib as mpl
+    import seaborn as sns
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from matplotlib.figure import Figure
+    from matplotlib.ticker import MaxNLocator
 
-
-def save_chart(path, name, title, counts, report, style=None):
-    style = style or Visualization()
-    colors = THEMES[style.theme]
+    stacked = name in ("assets", "exposure")
+    totals = Counter({k: sum(v.values()) if stacked else v for k, v in counts.items()})
+    rows = totals.most_common(12)
+    if name == "indicators":
+        rows = [
+            pair
+            for kind in ("ip:", "domain:", "hash:")
+            for pair in [p for p in totals.most_common() if p[0].startswith(kind)][:4]
+        ]
+    title, unit = METRICS[name]
+    times = r["timeline"]
+    period = f"{min(times)} — {max(times)} UTC" if times else "Период неизвестен"
+    palette = RISK | {"NONE": "#7DD3FC"}
+    labels = [fill(" ".join(k.split())[:85], 32) for k, v in rows]
+    height = 2.3 + sum(0.45 + 0.19 * k.count("\n") for k in labels)
     with mpl.rc_context(
         {
-            "font.family": "DejaVu Sans",
-            "font.size": 10,
-            "axes.labelsize": 10,
-            "axes.labelcolor": colors["muted"],
-            "xtick.color": colors["muted"],
-            "ytick.color": colors["muted"],
-            "grid.color": colors["grid"],
-            "axes.facecolor": colors["bg"],
+            **sns.axes_style("darkgrid"),
+            "axes.facecolor": BG,
+            "grid.color": "#314863",
+            "text.color": "white",
+            "xtick.color": "white",
+            "ytick.color": "white",
+            "axes.labelcolor": "white",
             "text.parse_math": False,
             "text.usetex": False,
-            "savefig.facecolor": colors["bg"],
-            "savefig.transparent": False,
         }
     ):
-        fig = render(name, title, counts, report, style)
+        fig = Figure(figsize=(11, height), dpi=300, facecolor=BG, layout="constrained")
+        FigureCanvasAgg(fig)
         try:
-            fig.savefig(path, dpi=style.dpi)
+            ax = fig.subplots()
+            ax.set_title(
+                f"{title}   /   {sum(totals.values()):,}\n{period}",
+                loc="left",
+                pad=16,
+                fontsize=14,
+            )
+            y = range(len(rows))
+            if stacked:
+                left = [0] * len(rows)
+                for category, color in palette.items():
+                    values = [counts[k][category] for k, v in rows]
+                    if any(values):
+                        ax.barh(
+                            y,
+                            values,
+                            left=left,
+                            color=color,
+                            label=category,
+                            height=0.65,
+                        )
+                        left = [a + b for a, b in zip(left, values, strict=True)]
+                ax.legend(
+                    ncol=6,
+                    loc="upper center",
+                    bbox_to_anchor=(0.5, -0.35 / (height - 1.6)),
+                    frameon=False,
+                    fontsize=8,
+                )
+            else:
+                ax.barh(
+                    y,
+                    [v for k, v in rows],
+                    height=0.62,
+                    color=[
+                        palette.get(k, "#45D5BF" if k == "alert" else "#84B6FF")
+                        for k, v in rows
+                    ],
+                )
+            for i, (k, v) in enumerate(rows):
+                suffix = (
+                    f"   {100 * v / sum(totals.values()):.1f}%"
+                    if name in ("risk", "events", "vt", "vulners")
+                    else ""
+                )
+                ax.annotate(
+                    f"{v}{suffix}",
+                    (v, i),
+                    xytext=(5, 0),
+                    textcoords="offset points",
+                    va="center",
+                )
+            ax.set_yticks(y, labels)
+            ax.set_xlim(0, max(totals.values()) * 1.35)
+            ax.invert_yaxis()
+            ax.xaxis.set_major_locator(MaxNLocator(integer=True, nbins=6))
+            ax.grid(False, axis="y")
+            ax.set_xlabel(
+                unit + (" · показана часть" if len(rows) < len(counts) else "")
+            )
+            fig.savefig(path, dpi=300, bbox_inches="tight", pad_inches=0.23)
         finally:
             fig.clear()
+
+
+def charts(r, p):
+    """Пропускает пустые серии и возвращает объяснения для диагностики."""
+    skipped = {}
+    for name, counts in datasets(r).items():
+        if not counts:
+            skipped[name] = "Нет данных для подсчёта — " + METRICS[name][1]
+            continue
+        dest = p / "charts"
+        dest.mkdir(exist_ok=True)
+        save_chart(dest / (name + ".png"), name, counts, r)
+    return skipped

@@ -1,8 +1,0 @@
-flowchart TB
- subgraph host["Windows"]
- ps["PowerShell оператора"] --> py["CPython 3.15 в venv"]
- py --> mods["main, monitor, suricata, virustotal"]
- mods --> disk["Файлы и SQLite"]
- mods -.->|подтверждение| lab["PowerShell NetSecurity"]
- end
- mods -.->|HTTPS при допуске| cloud["Внешние сервисы"]

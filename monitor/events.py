@@ -8,53 +8,24 @@ import pandas as pd
 from suricata import SuricataLogAnalyzer, SuricataLogNormalizer
 
 from .indicators import IOCExtractor, canonical
+from .json_values import finite_float, unique_pairs
 from .models import Detection, Evidence, digest
+from .rules import DEFAULTS
 from .settings import local
-
-DEFAULTS = {
-    "long_dns_names": {"threshold": 50},
-    "high_entropy_domains": {"threshold": 4.0},
-    "dns_flood_fixed_window": {"threshold": 100, "window": "1min"},
-    "dns_flood_sliding_window": {"threshold": 100, "window": "1min"},
-    "dns_dga": {
-        "min_unique_domains": 50,
-        "unique_ratio_threshold": 0.8,
-        "window": "1min",
-    },
-    "dns_nxdomain": {
-        "min_nxdomain_count": 20,
-        "nxdomain_ratio_threshold": 0.5,
-        "window": "1min",
-    },
-    "dns_beaconing": {
-        "min_request_count": 10,
-        "min_mean_interval": 5.0,
-        "max_coefficient_variation": 0.1,
-    },
-    "vertical_port_scan": {"min_unique_ports": 20, "window": "1min"},
-    "horizontal_port_scan": {"min_unique_hosts": 20, "window": "1min"},
-}
-
-
-def unique_pairs(items):
-    d = {}
-    for k, v in items:
-        if k in d:
-            raise ValueError("Повтор ключа")
-        d[k] = v
-    return d
-
-
-def finite_float(s):
-    import math
-
-    n = float(s)
-    if not math.isfinite(n):
-        raise ValueError("Нечисловое значение")
-    return n
 
 
 def read_batch(c):
+    """Читает журнал в пределах ограничений и сохраняет смещения.
+
+    Args:
+        c: Проверенные настройки.
+
+    Returns:
+        SHA-256 и пары смещений с исходными строками.
+
+    Raises:
+        ValueError: Превышен лимит.
+    """
     path = local(c.log)
     if not path.is_file():
         raise FileNotFoundError()
@@ -78,6 +49,17 @@ def read_batch(c):
 
 
 def normalize(c, source, rows, errors):
+    """Проверяет структуру EVE и учитывает брак отдельно от принятых событий.
+
+    Args:
+        c: Проверенные настройки.
+        source: Отпечаток источника.
+        rows: Последовательность записей.
+        errors: Счётчик отклонённых записей.
+
+    Returns:
+        Нормализованный набор событий.
+    """
     events = []
     columns = set()
     for pos, line in rows:
@@ -177,6 +159,17 @@ def normalize(c, source, rows, errors):
 
 
 def match_group(df, rule, row, opts):
+    """Находит строки, объясняющие результат агрегатного детектора.
+
+    Args:
+        df: Нормализованные события.
+        rule: Имя правила.
+        row: Исходная запись.
+        opts: Пороги детектора.
+
+    Returns:
+        Идентификаторы исходных событий.
+    """
     scan = rule.endswith("scan")
     t = "flow.start" if scan else "timestamp"
     key = "dest_ip" if rule == "dns_nxdomain" else "src_ip"
@@ -206,6 +199,16 @@ def match_group(df, rule, row, opts):
 
 
 def analyze(df, c, assets):
+    """Применяет правила к временному окну и связывает их с EVE.
+
+    Args:
+        df: Нормализованные события.
+        c: Проверенные настройки.
+        assets: Реестр по каноническому IP.
+
+    Returns:
+        Сигналы, свидетельства и число срабатываний.
+    """
     signals = []
     evidence = {}
     counts = dict.fromkeys([*DEFAULTS, "alert"], 0)
@@ -311,11 +314,32 @@ def analyze(df, c, assets):
             field("dest_ip"),
             field("event_type"),
             IOCExtractor.extract(r, assets),
+            c.sensor,
+            field("dns.type") or field("direction"),
+            field("alert.signature"),
+            " ".join(
+                str(r.get(k, ""))
+                for k in (
+                    "alert.metadata.product",
+                    "alert.metadata.affected_product",
+                    "alert.metadata.software",
+                )
+            ),
         )
     return signals, evidence, counts
 
 
 def candidates(signals, evidence, c):
+    """Упорядочивает индикаторы по приоритету, исключая повторные запросы.
+
+    Args:
+        signals: Срабатывания правил.
+        evidence: Свидетельства по ID.
+        c: Проверенные настройки.
+
+    Returns:
+        Индекс упоминаний и очередь проверки.
+    """
     tags = {}
     for s in signals:
         if (c.extraction == "ALERTS" and s.rule != "alert") or (

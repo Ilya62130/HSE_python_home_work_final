@@ -8,6 +8,7 @@ import subprocess  # nosec B404
 from ipaddress import ip_address, ip_network
 from pathlib import Path
 
+from .indicators import contains_address
 from .models import digest, utc
 from .settings import inventory
 
@@ -26,6 +27,14 @@ $r | Remove-NetFirewallRule
 
 
 def windows(action, rid, ip, port):
+    """Выполняет явную операцию для лабораторного правила Windows.
+
+    Args:
+        action: Запрошенное действие.
+        rid: Имя правила.
+        ip: Сетевой адрес.
+        port: Порт правила.
+    """
     if os.name != "nt" or not ctypes.windll.shell32.IsUserAnAdmin():
         raise PermissionError()
     exe = (
@@ -55,6 +64,22 @@ def windows(action, rid, ip, port):
 def manual(
     db, c, iid, action, target, port, execute=False, confirm=input, backend=windows
 ):
+    """Проверяет принадлежность цели инциденту и разрешённой лаборатории.
+
+    Args:
+        db: Открытое соединение SQLite.
+        c: Проверенные настройки.
+        iid: ID инцидента.
+        action: Запрошенное действие.
+        target: Проверяемая цель.
+        port: Порт правила.
+        execute: Признак реального исполнения.
+        confirm: Функция подтверждения.
+        backend: Исполнитель операции.
+
+    Returns:
+        Итог предпросмотра или подтверждённой операции.
+    """
     ip = ip_address(target)
     if (
         "%" in target
@@ -99,7 +124,7 @@ def manual(
                 network = ip_network(v, strict=False)
             except ValueError:
                 continue
-            if ip in network:
+            if contains_address(network, ip):
                 raise PermissionError()
     active = db.execute("SELECT active FROM firewall WHERE id=?", (rid,)).fetchone()
     if bool(active and active[0]) == (action == "block"):

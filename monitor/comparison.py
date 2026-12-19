@@ -14,6 +14,15 @@ from .settings import local
 
 
 def flatten(prefix: str, value: Metadata) -> Metadata:
+    """Разворачивает вложенные счётчики для сравнения.
+
+    Args:
+        prefix: Префикс идентификатора.
+        value: Исходное значение.
+
+    Returns:
+        Пары составных имён и значений.
+    """
     result: Metadata = {}
     for key, item in value.items():
         name = f"{prefix}.{key}" if prefix else key
@@ -27,6 +36,15 @@ def flatten(prefix: str, value: Metadata) -> Metadata:
 def summarize(
     meta: Metadata, results: list[AnalysisResult]
 ) -> tuple[Metadata, Metadata, Metadata]:
+    """Собирает статистику снимков одного запуска.
+
+    Args:
+        meta: Метаданные запуска.
+        results: Снимки запуска.
+
+    Returns:
+        Метрики, инциденты и значимые параметры.
+    """
     numbers = flatten(
         "",
         {
@@ -100,16 +118,23 @@ def summarize(
                 "log",
                 "database",
                 "runs",
-                "visualization",
                 "console",
-                "charts",
-                "extended",
             ):
                 conditions[k] = v
     return numbers, cases, conditions
 
 
 def compare(db: sqlite3.Connection, left: Metadata, right: Metadata) -> Metadata:
+    """Сопоставляет проверенные снимки, сохраняя различия параметров.
+
+    Args:
+        db: Открытое соединение SQLite.
+        left: Первая запись каталога.
+        right: Вторая запись каталога.
+
+    Returns:
+        Сводка и различия результатов.
+    """
     a, x, c = summarize(left, load_results(db, left))
     b, y, d = summarize(right, load_results(db, right))
     warnings = [
@@ -169,6 +194,12 @@ def compare(db: sqlite3.Connection, left: Metadata, right: Metadata) -> Metadata
 
 
 def export_comparison(output: str, data: Metadata) -> Path:
+    """Сохраняет сравнение отдельно от исходных запусков.
+
+    Args:
+        output: Каталог вывода.
+        data: Данные операции.
+    """
     target = local(Path(output) / "comparisons" / uuid4().hex)
     target.mkdir(parents=True)
     write_json(target / "comparison.json", data)

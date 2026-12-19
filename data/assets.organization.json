@@ -1,0 +1,2999 @@
+[
+  {
+    "asset_id": "LAB-001",
+    "name": "АРМ 001",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.20.1.80"
+    ],
+    "hostname": "lab-1",
+    "fqdn": "lab-1.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-002",
+    "name": "АРМ 002",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.20.1.81"
+    ],
+    "hostname": "lab-2",
+    "fqdn": "lab-2.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-003",
+    "name": "АРМ 003",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.20.1.201"
+    ],
+    "hostname": "lab-3",
+    "fqdn": "lab-3.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-004",
+    "name": "АРМ 004",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.20.1.202"
+    ],
+    "hostname": "lab-4",
+    "fqdn": "lab-4.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-005",
+    "name": "АРМ 005",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.20.1.203"
+    ],
+    "hostname": "lab-5",
+    "fqdn": "lab-5.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-006",
+    "name": "АРМ 006",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.20.1.204"
+    ],
+    "hostname": "lab-6",
+    "fqdn": "lab-6.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-007",
+    "name": "АРМ 007",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.20.1.210"
+    ],
+    "hostname": "lab-7",
+    "fqdn": "lab-7.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-008",
+    "name": "АРМ 008",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.20.1.220"
+    ],
+    "hostname": "lab-8",
+    "fqdn": "lab-8.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-009",
+    "name": "АРМ 009",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.20.1.221"
+    ],
+    "hostname": "lab-9",
+    "fqdn": "lab-9.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-010",
+    "name": "АРМ 010",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.20.1.222"
+    ],
+    "hostname": "lab-10",
+    "fqdn": "lab-10.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-011",
+    "name": "АРМ 011",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.20.1.11"
+    ],
+    "hostname": "lab-11",
+    "fqdn": "lab-11.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-012",
+    "name": "АРМ 012",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.20.1.12"
+    ],
+    "hostname": "lab-12",
+    "fqdn": "lab-12.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-013",
+    "name": "АРМ 013",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.20.1.13"
+    ],
+    "hostname": "lab-13",
+    "fqdn": "lab-13.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-014",
+    "name": "АРМ 014",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.20.1.14"
+    ],
+    "hostname": "lab-14",
+    "fqdn": "lab-14.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-015",
+    "name": "АРМ 015",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.20.1.15"
+    ],
+    "hostname": "lab-15",
+    "fqdn": "lab-15.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-016",
+    "name": "АРМ 016",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.20.1.16"
+    ],
+    "hostname": "lab-16",
+    "fqdn": "lab-16.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-017",
+    "name": "АРМ 017",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.20.1.17"
+    ],
+    "hostname": "lab-17",
+    "fqdn": "lab-17.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-018",
+    "name": "АРМ 018",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.20.1.18"
+    ],
+    "hostname": "lab-18",
+    "fqdn": "lab-18.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-019",
+    "name": "АРМ 019",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.20.1.19"
+    ],
+    "hostname": "lab-19",
+    "fqdn": "lab-19.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-020",
+    "name": "АРМ 020",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.20.1.20"
+    ],
+    "hostname": "lab-20",
+    "fqdn": "lab-20.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-021",
+    "name": "АРМ 021",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.20.1.21"
+    ],
+    "hostname": "lab-21",
+    "fqdn": "lab-21.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-022",
+    "name": "АРМ 022",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.20.1.22"
+    ],
+    "hostname": "lab-22",
+    "fqdn": "lab-22.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-023",
+    "name": "АРМ 023",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.20.1.23"
+    ],
+    "hostname": "lab-23",
+    "fqdn": "lab-23.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-024",
+    "name": "АРМ 024",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.20.1.24"
+    ],
+    "hostname": "lab-24",
+    "fqdn": "lab-24.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-025",
+    "name": "АРМ 025",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.20.1.25"
+    ],
+    "hostname": "lab-25",
+    "fqdn": "lab-25.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-026",
+    "name": "АРМ 026",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.42.0.91"
+    ],
+    "hostname": "lab-26",
+    "fqdn": "lab-26.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-027",
+    "name": "АРМ 027",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.42.0.143"
+    ],
+    "hostname": "lab-27",
+    "fqdn": "lab-27.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-028",
+    "name": "АРМ 028",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.42.0.1"
+    ],
+    "hostname": "lab-28",
+    "fqdn": "lab-28.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-029",
+    "name": "АРМ 029",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.42.0.2"
+    ],
+    "hostname": "lab-29",
+    "fqdn": "lab-29.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-030",
+    "name": "АРМ 030",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.42.0.3"
+    ],
+    "hostname": "lab-30",
+    "fqdn": "lab-30.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-031",
+    "name": "АРМ 031",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.42.0.4"
+    ],
+    "hostname": "lab-31",
+    "fqdn": "lab-31.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-032",
+    "name": "АРМ 032",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.42.0.5"
+    ],
+    "hostname": "lab-32",
+    "fqdn": "lab-32.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-033",
+    "name": "АРМ 033",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.42.0.6"
+    ],
+    "hostname": "lab-33",
+    "fqdn": "lab-33.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-034",
+    "name": "АРМ 034",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.42.0.7"
+    ],
+    "hostname": "lab-34",
+    "fqdn": "lab-34.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-035",
+    "name": "АРМ 035",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.42.0.8"
+    ],
+    "hostname": "lab-35",
+    "fqdn": "lab-35.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-036",
+    "name": "АРМ 036",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.42.0.9"
+    ],
+    "hostname": "lab-36",
+    "fqdn": "lab-36.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-037",
+    "name": "АРМ 037",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.42.0.10"
+    ],
+    "hostname": "lab-37",
+    "fqdn": "lab-37.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-038",
+    "name": "АРМ 038",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.42.0.11"
+    ],
+    "hostname": "lab-38",
+    "fqdn": "lab-38.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-039",
+    "name": "АРМ 039",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.42.0.12"
+    ],
+    "hostname": "lab-39",
+    "fqdn": "lab-39.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-040",
+    "name": "АРМ 040",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.42.0.13"
+    ],
+    "hostname": "lab-40",
+    "fqdn": "lab-40.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-041",
+    "name": "АРМ 041",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.42.0.14"
+    ],
+    "hostname": "lab-41",
+    "fqdn": "lab-41.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-042",
+    "name": "АРМ 042",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.42.0.15"
+    ],
+    "hostname": "lab-42",
+    "fqdn": "lab-42.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-043",
+    "name": "АРМ 043",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.42.0.16"
+    ],
+    "hostname": "lab-43",
+    "fqdn": "lab-43.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-044",
+    "name": "АРМ 044",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.42.0.17"
+    ],
+    "hostname": "lab-44",
+    "fqdn": "lab-44.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-045",
+    "name": "АРМ 045",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.42.0.18"
+    ],
+    "hostname": "lab-45",
+    "fqdn": "lab-45.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-046",
+    "name": "АРМ 046",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.42.0.19"
+    ],
+    "hostname": "lab-46",
+    "fqdn": "lab-46.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-047",
+    "name": "АРМ 047",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.42.0.20"
+    ],
+    "hostname": "lab-47",
+    "fqdn": "lab-47.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-048",
+    "name": "АРМ 048",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.42.0.21"
+    ],
+    "hostname": "lab-48",
+    "fqdn": "lab-48.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-049",
+    "name": "АРМ 049",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.42.0.22"
+    ],
+    "hostname": "lab-49",
+    "fqdn": "lab-49.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-050",
+    "name": "АРМ 050",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.42.0.23"
+    ],
+    "hostname": "lab-50",
+    "fqdn": "lab-50.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-051",
+    "name": "АРМ 051",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.42.0.24"
+    ],
+    "hostname": "lab-51",
+    "fqdn": "lab-51.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-052",
+    "name": "АРМ 052",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.42.0.25"
+    ],
+    "hostname": "lab-52",
+    "fqdn": "lab-52.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-053",
+    "name": "АРМ 053",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.42.0.26"
+    ],
+    "hostname": "lab-53",
+    "fqdn": "lab-53.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-054",
+    "name": "АРМ 054",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.42.0.27"
+    ],
+    "hostname": "lab-54",
+    "fqdn": "lab-54.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-055",
+    "name": "АРМ 055",
+    "type": "АРМ",
+    "ip_addresses": [
+      "10.42.0.28"
+    ],
+    "hostname": "lab-55",
+    "fqdn": "lab-55.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "MEDIUM",
+      "A": "MEDIUM"
+    },
+    "software": [
+      {
+        "vendor": "mozilla",
+        "product": "firefox",
+        "category": "APPLICATION",
+        "version": "128.0"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-056",
+    "name": "Администратор 056",
+    "type": "Администратор",
+    "ip_addresses": [
+      "10.42.0.101"
+    ],
+    "hostname": "lab-56",
+    "fqdn": "lab-56.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "HIGH",
+      "A": "HIGH"
+    },
+    "software": [
+      {
+        "vendor": "canonical",
+        "product": "ubuntu_linux",
+        "category": "OS",
+        "version": "22.04"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-057",
+    "name": "Администратор 057",
+    "type": "Администратор",
+    "ip_addresses": [
+      "10.42.0.102"
+    ],
+    "hostname": "lab-57",
+    "fqdn": "lab-57.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "HIGH",
+      "A": "HIGH"
+    },
+    "software": [
+      {
+        "vendor": "canonical",
+        "product": "ubuntu_linux",
+        "category": "OS",
+        "version": "22.04"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-058",
+    "name": "Администратор 058",
+    "type": "Администратор",
+    "ip_addresses": [
+      "10.42.0.103"
+    ],
+    "hostname": "lab-58",
+    "fqdn": "lab-58.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "HIGH",
+      "A": "HIGH"
+    },
+    "software": [
+      {
+        "vendor": "canonical",
+        "product": "ubuntu_linux",
+        "category": "OS",
+        "version": "22.04"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-059",
+    "name": "Администратор 059",
+    "type": "Администратор",
+    "ip_addresses": [
+      "10.42.0.104"
+    ],
+    "hostname": "lab-59",
+    "fqdn": "lab-59.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "HIGH",
+      "A": "HIGH"
+    },
+    "software": [
+      {
+        "vendor": "canonical",
+        "product": "ubuntu_linux",
+        "category": "OS",
+        "version": "22.04"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-060",
+    "name": "Администратор 060",
+    "type": "Администратор",
+    "ip_addresses": [
+      "10.42.0.105"
+    ],
+    "hostname": "lab-60",
+    "fqdn": "lab-60.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "HIGH",
+      "A": "HIGH"
+    },
+    "software": [
+      {
+        "vendor": "canonical",
+        "product": "ubuntu_linux",
+        "category": "OS",
+        "version": "22.04"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-061",
+    "name": "Приложение 061",
+    "type": "Приложение",
+    "ip_addresses": [
+      "10.42.0.152"
+    ],
+    "hostname": "lab-61",
+    "fqdn": "lab-61.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "HIGH",
+      "A": "HIGH"
+    },
+    "software": [
+      {
+        "vendor": "apache",
+        "product": "log4j",
+        "version": "2.14.1",
+        "category": "LIBRARY"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-062",
+    "name": "Приложение 062",
+    "type": "Приложение",
+    "ip_addresses": [
+      "10.42.0.153"
+    ],
+    "hostname": "lab-62",
+    "fqdn": "lab-62.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "HIGH",
+      "A": "HIGH"
+    },
+    "software": [
+      {
+        "vendor": "apache",
+        "product": "log4j",
+        "version": "2.17.1",
+        "category": "LIBRARY"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-063",
+    "name": "Приложение 063",
+    "type": "Приложение",
+    "ip_addresses": [
+      "10.42.0.154"
+    ],
+    "hostname": "lab-63",
+    "fqdn": "lab-63.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "HIGH",
+      "A": "HIGH"
+    },
+    "software": [
+      {
+        "vendor": "apache",
+        "product": "log4j",
+        "version": "2.14.1",
+        "category": "LIBRARY"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-064",
+    "name": "Приложение 064",
+    "type": "Приложение",
+    "ip_addresses": [
+      "10.42.0.155"
+    ],
+    "hostname": "lab-64",
+    "fqdn": "lab-64.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "HIGH",
+      "A": "HIGH"
+    },
+    "software": [
+      {
+        "vendor": "apache",
+        "product": "log4j",
+        "version": "2.17.1",
+        "category": "LIBRARY"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-065",
+    "name": "Приложение 065",
+    "type": "Приложение",
+    "ip_addresses": [
+      "10.42.0.156"
+    ],
+    "hostname": "lab-65",
+    "fqdn": "lab-65.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "HIGH",
+      "A": "HIGH"
+    },
+    "software": [
+      {
+        "vendor": "apache",
+        "product": "log4j",
+        "version": "2.14.1",
+        "category": "LIBRARY"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-066",
+    "name": "Приложение 066",
+    "type": "Приложение",
+    "ip_addresses": [
+      "10.42.0.157"
+    ],
+    "hostname": "lab-66",
+    "fqdn": "lab-66.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "HIGH",
+      "A": "HIGH"
+    },
+    "software": [
+      {
+        "vendor": "apache",
+        "product": "log4j",
+        "version": "2.17.1",
+        "category": "LIBRARY"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-067",
+    "name": "БД 067",
+    "type": "БД",
+    "ip_addresses": [
+      "10.87.0.1"
+    ],
+    "hostname": "lab-67",
+    "fqdn": "lab-67.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "HIGH",
+      "A": "HIGH"
+    },
+    "software": [
+      {
+        "vendor": "postgresql",
+        "product": "postgresql",
+        "version": "16.3",
+        "category": "DATABASE"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-068",
+    "name": "БД 068",
+    "type": "БД",
+    "ip_addresses": [
+      "10.87.0.2"
+    ],
+    "hostname": "lab-68",
+    "fqdn": "lab-68.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "HIGH",
+      "A": "HIGH"
+    },
+    "software": [
+      {
+        "vendor": "postgresql",
+        "product": "postgresql",
+        "version": "16.3",
+        "category": "DATABASE"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-069",
+    "name": "БД 069",
+    "type": "БД",
+    "ip_addresses": [
+      "10.87.0.3"
+    ],
+    "hostname": "lab-69",
+    "fqdn": "lab-69.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "HIGH",
+      "A": "HIGH"
+    },
+    "software": [
+      {
+        "vendor": "postgresql",
+        "product": "postgresql",
+        "version": "16.3",
+        "category": "DATABASE"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-070",
+    "name": "БД 070",
+    "type": "БД",
+    "ip_addresses": [
+      "10.87.0.4"
+    ],
+    "hostname": "lab-70",
+    "fqdn": "lab-70.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "HIGH",
+      "A": "HIGH"
+    },
+    "software": [
+      {
+        "vendor": "postgresql",
+        "product": "postgresql",
+        "version": "16.3",
+        "category": "DATABASE"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-071",
+    "name": "Контроллер 071",
+    "type": "Контроллер",
+    "ip_addresses": [
+      "10.87.0.10"
+    ],
+    "hostname": "lab-71",
+    "fqdn": "lab-71.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "CRITICAL",
+      "A": "CRITICAL"
+    },
+    "software": [
+      {
+        "vendor": "canonical",
+        "product": "ubuntu_linux",
+        "category": "OS",
+        "version": "22.04"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-072",
+    "name": "Контроллер 072",
+    "type": "Контроллер",
+    "ip_addresses": [
+      "10.87.0.11"
+    ],
+    "hostname": "lab-72",
+    "fqdn": "lab-72.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "CRITICAL",
+      "A": "CRITICAL"
+    },
+    "software": [
+      {
+        "vendor": "canonical",
+        "product": "ubuntu_linux",
+        "category": "OS",
+        "version": "22.04"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-073",
+    "name": "DNS 073",
+    "type": "DNS",
+    "ip_addresses": [
+      "10.20.0.53"
+    ],
+    "hostname": "lab-73",
+    "fqdn": "lab-73.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "HIGH",
+      "A": "HIGH"
+    },
+    "software": [
+      {
+        "vendor": "canonical",
+        "product": "ubuntu_linux",
+        "category": "OS",
+        "version": "22.04"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-074",
+    "name": "DNS 074",
+    "type": "DNS",
+    "ip_addresses": [
+      "10.42.0.180",
+      "fd42:8e1:2026::14"
+    ],
+    "hostname": "lab-74",
+    "fqdn": "lab-74.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "HIGH",
+      "A": "HIGH"
+    },
+    "software": [
+      {
+        "vendor": "canonical",
+        "product": "ubuntu_linux",
+        "category": "OS",
+        "version": "22.04"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-075",
+    "name": "Файловый 075",
+    "type": "Файловый",
+    "ip_addresses": [
+      "10.20.2.100"
+    ],
+    "hostname": "lab-75",
+    "fqdn": "lab-75.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "HIGH",
+      "A": "HIGH"
+    },
+    "software": [
+      {
+        "vendor": "canonical",
+        "product": "ubuntu_linux",
+        "category": "OS",
+        "version": "22.04"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-076",
+    "name": "Файловый 076",
+    "type": "Файловый",
+    "ip_addresses": [
+      "10.20.2.101"
+    ],
+    "hostname": "lab-76",
+    "fqdn": "lab-76.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "HIGH",
+      "A": "HIGH"
+    },
+    "software": [
+      {
+        "vendor": "canonical",
+        "product": "ubuntu_linux",
+        "category": "OS",
+        "version": "22.04"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-077",
+    "name": "Файловый 077",
+    "type": "Файловый",
+    "ip_addresses": [
+      "10.20.2.102"
+    ],
+    "hostname": "lab-77",
+    "fqdn": "lab-77.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "HIGH",
+      "A": "HIGH"
+    },
+    "software": [
+      {
+        "vendor": "canonical",
+        "product": "ubuntu_linux",
+        "category": "OS",
+        "version": "22.04"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-078",
+    "name": "Веб 078",
+    "type": "Веб",
+    "ip_addresses": [
+      "10.20.2.10"
+    ],
+    "hostname": "lab-78",
+    "fqdn": "lab-78.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "HIGH",
+      "A": "HIGH"
+    },
+    "software": [
+      {
+        "vendor": "canonical",
+        "product": "ubuntu_linux",
+        "category": "OS",
+        "version": "22.04"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-079",
+    "name": "Веб 079",
+    "type": "Веб",
+    "ip_addresses": [
+      "10.42.0.173"
+    ],
+    "hostname": "lab-79",
+    "fqdn": "lab-79.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "HIGH",
+      "A": "HIGH"
+    },
+    "software": [
+      {
+        "vendor": "canonical",
+        "product": "ubuntu_linux",
+        "category": "OS",
+        "version": "22.04"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-080",
+    "name": "Веб 080",
+    "type": "Веб",
+    "ip_addresses": [
+      "10.42.0.176"
+    ],
+    "hostname": "lab-80",
+    "fqdn": "lab-80.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "HIGH",
+      "A": "HIGH"
+    },
+    "software": [
+      {
+        "vendor": "canonical",
+        "product": "ubuntu_linux",
+        "category": "OS",
+        "version": "22.04"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-081",
+    "name": "Веб 081",
+    "type": "Веб",
+    "ip_addresses": [
+      "10.42.0.177"
+    ],
+    "hostname": "lab-81",
+    "fqdn": "lab-81.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "HIGH",
+      "A": "HIGH"
+    },
+    "software": [
+      {
+        "vendor": "canonical",
+        "product": "ubuntu_linux",
+        "category": "OS",
+        "version": "22.04"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-082",
+    "name": "Почта 082",
+    "type": "Почта",
+    "ip_addresses": [
+      "10.87.0.12"
+    ],
+    "hostname": "lab-82",
+    "fqdn": "lab-82.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "HIGH",
+      "A": "HIGH"
+    },
+    "software": [
+      {
+        "vendor": "canonical",
+        "product": "ubuntu_linux",
+        "category": "OS",
+        "version": "22.04"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-083",
+    "name": "Почта 083",
+    "type": "Почта",
+    "ip_addresses": [
+      "10.87.0.13"
+    ],
+    "hostname": "lab-83",
+    "fqdn": "lab-83.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "HIGH",
+      "A": "HIGH"
+    },
+    "software": [
+      {
+        "vendor": "canonical",
+        "product": "ubuntu_linux",
+        "category": "OS",
+        "version": "22.04"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-084",
+    "name": "Сеть 084",
+    "type": "Сеть",
+    "ip_addresses": [
+      "10.20.2.11"
+    ],
+    "hostname": "lab-84",
+    "fqdn": "lab-84.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "HIGH",
+      "A": "HIGH"
+    },
+    "software": [
+      {
+        "vendor": "canonical",
+        "product": "ubuntu_linux",
+        "category": "OS",
+        "version": "22.04"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-085",
+    "name": "Сеть 085",
+    "type": "Сеть",
+    "ip_addresses": [
+      "10.87.0.20"
+    ],
+    "hostname": "lab-85",
+    "fqdn": "lab-85.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "HIGH",
+      "A": "HIGH"
+    },
+    "software": [
+      {
+        "vendor": "canonical",
+        "product": "ubuntu_linux",
+        "category": "OS",
+        "version": "22.04"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-086",
+    "name": "Сеть 086",
+    "type": "Сеть",
+    "ip_addresses": [
+      "10.87.0.21"
+    ],
+    "hostname": "lab-86",
+    "fqdn": "lab-86.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "HIGH",
+      "A": "HIGH"
+    },
+    "software": [
+      {
+        "vendor": "canonical",
+        "product": "ubuntu_linux",
+        "category": "OS",
+        "version": "22.04"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-087",
+    "name": "Сеть 087",
+    "type": "Сеть",
+    "ip_addresses": [
+      "10.87.0.22"
+    ],
+    "hostname": "lab-87",
+    "fqdn": "lab-87.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "HIGH",
+      "A": "HIGH"
+    },
+    "software": [
+      {
+        "vendor": "canonical",
+        "product": "ubuntu_linux",
+        "category": "OS",
+        "version": "22.04"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-088",
+    "name": "Сеть 088",
+    "type": "Сеть",
+    "ip_addresses": [
+      "10.87.0.23"
+    ],
+    "hostname": "lab-88",
+    "fqdn": "lab-88.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "HIGH",
+      "A": "HIGH"
+    },
+    "software": [
+      {
+        "vendor": "canonical",
+        "product": "ubuntu_linux",
+        "category": "OS",
+        "version": "22.04"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-089",
+    "name": "Сеть 089",
+    "type": "Сеть",
+    "ip_addresses": [
+      "10.87.0.24"
+    ],
+    "hostname": "lab-89",
+    "fqdn": "lab-89.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "HIGH",
+      "A": "HIGH"
+    },
+    "software": [
+      {
+        "vendor": "canonical",
+        "product": "ubuntu_linux",
+        "category": "OS",
+        "version": "22.04"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-090",
+    "name": "Защита 090",
+    "type": "Защита",
+    "ip_addresses": [
+      "10.87.0.25"
+    ],
+    "hostname": "lab-90",
+    "fqdn": "lab-90.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "HIGH",
+      "A": "HIGH"
+    },
+    "software": [
+      {
+        "vendor": "canonical",
+        "product": "ubuntu_linux",
+        "category": "OS",
+        "version": "22.04"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-091",
+    "name": "Защита 091",
+    "type": "Защита",
+    "ip_addresses": [
+      "10.87.0.26"
+    ],
+    "hostname": "lab-91",
+    "fqdn": "lab-91.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "HIGH",
+      "A": "HIGH"
+    },
+    "software": [
+      {
+        "vendor": "canonical",
+        "product": "ubuntu_linux",
+        "category": "OS",
+        "version": "22.04"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-092",
+    "name": "Защита 092",
+    "type": "Защита",
+    "ip_addresses": [
+      "10.87.0.27"
+    ],
+    "hostname": "lab-92",
+    "fqdn": "lab-92.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "HIGH",
+      "A": "HIGH"
+    },
+    "software": [
+      {
+        "vendor": "canonical",
+        "product": "ubuntu_linux",
+        "category": "OS",
+        "version": "22.04"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-093",
+    "name": "Защита 093",
+    "type": "Защита",
+    "ip_addresses": [
+      "10.87.0.28"
+    ],
+    "hostname": "lab-93",
+    "fqdn": "lab-93.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "HIGH",
+      "A": "HIGH"
+    },
+    "software": [
+      {
+        "vendor": "canonical",
+        "product": "ubuntu_linux",
+        "category": "OS",
+        "version": "22.04"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-094",
+    "name": "Защита 094",
+    "type": "Защита",
+    "ip_addresses": [
+      "10.87.0.29"
+    ],
+    "hostname": "lab-94",
+    "fqdn": "lab-94.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "HIGH",
+      "A": "HIGH"
+    },
+    "software": [
+      {
+        "vendor": "canonical",
+        "product": "ubuntu_linux",
+        "category": "OS",
+        "version": "22.04"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-095",
+    "name": "МФУ 095",
+    "type": "МФУ",
+    "ip_addresses": [
+      "10.87.0.30"
+    ],
+    "hostname": "lab-95",
+    "fqdn": "lab-95.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "LOW",
+      "A": "LOW"
+    },
+    "software": [
+      {
+        "vendor": "hp",
+        "product": "laserjet",
+        "category": "FIRMWARE"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-096",
+    "name": "МФУ 096",
+    "type": "МФУ",
+    "ip_addresses": [
+      "10.87.0.31"
+    ],
+    "hostname": "lab-96",
+    "fqdn": "lab-96.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "LOW",
+      "A": "LOW"
+    },
+    "software": [
+      {
+        "vendor": "hp",
+        "product": "laserjet",
+        "category": "FIRMWARE"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-097",
+    "name": "МФУ 097",
+    "type": "МФУ",
+    "ip_addresses": [
+      "10.87.0.32"
+    ],
+    "hostname": "lab-97",
+    "fqdn": "lab-97.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "LOW",
+      "A": "LOW"
+    },
+    "software": [
+      {
+        "vendor": "hp",
+        "product": "laserjet",
+        "category": "FIRMWARE"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-098",
+    "name": "МФУ 098",
+    "type": "МФУ",
+    "ip_addresses": [
+      "10.87.0.33"
+    ],
+    "hostname": "lab-98",
+    "fqdn": "lab-98.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "LOW",
+      "A": "LOW"
+    },
+    "software": [
+      {
+        "vendor": "hp",
+        "product": "laserjet",
+        "category": "FIRMWARE"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-099",
+    "name": "Архив 099",
+    "type": "Архив",
+    "ip_addresses": [
+      "10.87.0.35"
+    ],
+    "hostname": "lab-99",
+    "fqdn": "lab-99.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "CRITICAL",
+      "A": "CRITICAL"
+    },
+    "software": [
+      {
+        "vendor": "canonical",
+        "product": "ubuntu_linux",
+        "category": "OS",
+        "version": "22.04"
+      }
+    ]
+  },
+  {
+    "asset_id": "LAB-100",
+    "name": "Архив 100",
+    "type": "Архив",
+    "ip_addresses": [
+      "10.87.0.36"
+    ],
+    "hostname": "lab-100",
+    "fqdn": "lab-100.ispytanie.test",
+    "purpose": "Учебный контур",
+    "department": "Лаборатория",
+    "owner": "АО Полярная линия",
+    "location": "Корпус 2",
+    "responsible": "Дежурный инженер",
+    "network_zone": "Учебная",
+    "exposure": "internal",
+    "cia": {
+      "C": "LOW",
+      "I": "CRITICAL",
+      "A": "CRITICAL"
+    },
+    "software": [
+      {
+        "vendor": "canonical",
+        "product": "ubuntu_linux",
+        "category": "OS",
+        "version": "22.04"
+      }
+    ]
+  }
+]

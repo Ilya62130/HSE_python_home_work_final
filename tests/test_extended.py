@@ -9,7 +9,6 @@ from unittest.mock import Mock
 
 import pytest
 import requests
-from openpyxl import load_workbook
 
 from monitor.cli import cli
 from monitor.firewall import manual
@@ -22,6 +21,7 @@ from monitor.intelligence import (
 )
 from monitor.notify import Notifier, post
 from monitor.pipeline import ApplicationPipeline, connect
+from monitor.profiles import profile_json
 from monitor.reporting import export
 from monitor.risk import RiskScorer
 from monitor.settings import Settings
@@ -36,7 +36,6 @@ def cfg(tmp_path):
         log=str(tmp_path / "events"),
         database=str(tmp_path / "state.sqlite"),
         output=str(tmp_path / "out"),
-        charts=False,
     )
 
 
@@ -73,7 +72,7 @@ def test_watch_interrupted_export(cfg):
 def test_lifecycle_and_cli(cfg, tmp_path):
     cfg.log = "data/demo.jsonl"
     p = tmp_path / "config.json"
-    p.write_text(cfg.model_dump_json())
+    p.write_text(profile_json(cfg))
 
     def command(cmd, *args):
         return cli([cmd, "--config", str(p), "--plain", *args])
@@ -84,7 +83,6 @@ def test_lifecycle_and_cli(cfg, tmp_path):
         "analyze",
         "status",
         "incidents",
-        "report",
         "cache",
     ):
         assert command(cmd) == 0
@@ -105,23 +103,19 @@ def test_lifecycle_and_cli(cfg, tmp_path):
         assert command("incident", "--id", "' OR 1=1 --") == 2
 
 
-def test_extended_report(cfg):
+def test_csv_safe(cfg):
     cfg.log = "data/demo.jsonl"
-    cfg.charts = True
-    cfg.extended = True
     r = ApplicationPipeline(cfg, {}).run()
     r["incidents"][0]["asset"] = "<script>alert(1)</script>"
     r["incidents"][1]["asset"] = "=SUM(1)"
     export(r, cfg)
     p = Path(cfg.output)
-    assert len(list(p.glob("*.png"))) == 14
-    assert (p / "analysis.pdf").read_bytes().startswith(b"%PDF")
-    assert "<script>" not in (p / "analysis.html").read_text(encoding="utf8")
-    book = load_workbook(p / "analysis.xlsx")
-    assert book.active["B3"].data_type == "s" and book.active["B3"].value.startswith(
-        "'"
-    )
-    book.close()
+    html = (p / "analysis.html").read_text(encoding="utf8")
+    assert "&lt;script&gt;" in html and "<script" not in html
+    assert html.count("<h2") == 12 and html.count("<details") == len(r["incidents"])
+    assert html.count("data:image/png") == len(list(p.glob("charts/*.png")))
+    assert (p / "charts" / "events.png").is_file()
+    assert "'=SUM(1)" in (p / "incidents.csv").read_text(encoding="utf-8-sig")
 
 
 def test_firewall_only_mock(cfg):
@@ -206,7 +200,7 @@ def test_vulners(cfg, monkeypatch):
         }
     ]
     stub = Mock(return_value=raw)
-    monkeypatch.setattr("monitor.intelligence.bounded", stub)
+    monkeypatch.setattr("monitor.vulners.bounded", stub)
     assert VulnersClient.lookup(item, cfg, "fake", 0) == raw
     assert stub.call_args.kwargs["json"]["software"] == [product]
     cfg.mode = "ONLINE"

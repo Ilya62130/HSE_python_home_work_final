@@ -1,5 +1,6 @@
 """Внешним каналам доступны только краткий ID и уровень."""
 
+import json
 import re
 import time
 from urllib.parse import urlsplit
@@ -11,6 +12,14 @@ from .risk import LEVELS
 
 
 def post(channel, text, c, env):
+    """Передаёт текст в разрешённый канал с ограничением размера ответа.
+
+    Args:
+        channel: Канал доставки.
+        text: Текст сообщения.
+        c: Проверенные настройки.
+        env: Локальные параметры каналов без записи в журнал.
+    """
     if channel == "telegram":
         token = env.get("TELEGRAM_TOKEN", "")
         if not re.fullmatch(r"[0-9]+:[A-Za-z0-9_-]+", token):
@@ -32,6 +41,20 @@ def post(channel, text, c, env):
         ):
             raise ValueError("Адрес")
         body = {"text": text}
+    error: requests.RequestException
+    try:
+        return _send(channel, url, body, c)
+    except requests.ConnectTimeout:
+        error = requests.ConnectTimeout("Нет соединения с каналом")
+    except requests.Timeout:
+        error = requests.Timeout("Истекло время доставки")
+    except requests.RequestException:
+        error = requests.RequestException("Ошибка доставки")
+    raise error
+
+
+def _send(channel, url, body, c):
+    """Читает ответ в пределах лимита, не передавая адрес в диагностику."""
     with requests.Session() as s:
         s.trust_env = False
         with s.post(
@@ -42,20 +65,43 @@ def post(channel, text, c, env):
             stream=True,
         ) as resp:
             if channel == "telegram" and 200 <= resp.status_code < 300:
-                payload = resp.json()
+                buf = bytearray()
+                for part in resp.iter_content(min(c.response_bytes + 1, 16384)):
+                    if len(buf) + len(part) > c.response_bytes:
+                        return 400
+                    buf.extend(part)
+                payload = json.loads(buf)
                 if not isinstance(payload, dict) or payload.get("ok") is not True:
                     return 400
             return resp.status_code
 
 
 class Notifier:
+    """Контролирует порог, лимиты и повторную доставку по каналам."""
+
     def __init__(self, db, c, env, send=post):
+        """Принимает зависимости Notifier для текущей операции.
+
+        Args:
+            db: Открытое соединение SQLite.
+            c: Проверенные настройки.
+            env: Локальные параметры каналов без записи в журнал.
+            send: Функция доставки.
+        """
         self.db = db
         self.c = c
         self.env = env
         self.send = send
 
     def deliver(self, item):
+        """Проверяет допустимость доставки и сохраняет исход каждой попытки.
+
+        Args:
+            item: Карточка инцидента.
+
+        Returns:
+            Состояния каналов.
+        """
         c = self.c
         db = self.db
         results = {}
@@ -69,6 +115,11 @@ class Notifier:
             return results
         for channel in ("telegram", "webhook"):
             if not getattr(c, channel):
+                continue
+            try:
+                msg = c.template.format(id=item["id"][:12], level=level)
+            except ValueError, KeyError, IndexError:
+                results[channel] = "FAILED"
                 continue
             key = digest(item["id"], level, channel)
             now = time.time()
@@ -91,7 +142,6 @@ class Notifier:
             state = "FAILED"
             for attempt in range(c.notify_retries + 1):
                 try:
-                    msg = c.template.format(id=item["id"][:12], level=level)
                     code = self.send(channel, msg, c, self.env)
                     if 200 <= code < 300:
                         state = "SENT"

@@ -13,6 +13,7 @@ from monitor.cli import API_KEYS, cli, load_secrets
 from monitor.events import DEFAULTS
 from monitor.indicators import canonical
 from monitor.intelligence import vt_lookup
+from monitor.profiles import load_profile, profile_json
 from monitor.settings import Settings, read_json
 from monitor.vulners import VulnersClient
 
@@ -27,13 +28,13 @@ def workspace(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     for key in (*API_KEYS.values(), "TELEGRAM_TOKEN", "TELEGRAM_CHAT", "WEBHOOK_URL"):
         monkeypatch.delenv(key, raising=False)
-    raw = read_json(ROOT / "config.example.json")
+    raw = load_profile(ROOT / "config.full.example.json")
     event = json.loads((ROOT / "data/demo.jsonl").read_text().splitlines()[0])
     event["src_ip"] = IP
     event["alert"]["signature"] = CVE
     Path("event.jsonl").write_text(json.dumps(event) + "\n")
-    raw.update(log="event.jsonl", charts=False, allowlist=[IP, CVE], retries=0)
-    Path("config.json").write_text(json.dumps(raw))
+    raw.update(log="event.jsonl", allowlist=[IP, CVE], retries=0)
+    Path("config.json").write_text(profile_json(Settings(**raw)))
     return raw
 
 
@@ -200,10 +201,15 @@ def test_cfg15_independent(workspace, providers, monkeypatch):
 
 
 def test_cfg16_demo(workspace):
-    c = read_json(ROOT / "demo.json")
+    c = {
+        "log": "data/demo.jsonl",
+        "synthetic": True,
+        "fixture": "data/mock-vt.json",
+        "output": "output/demo",
+    }
     for key in ("log", "fixture"):
         c[key] = str(ROOT / c[key])
-    Path("demo.json").write_text(json.dumps(c))
+    Path("demo.json").write_text(profile_json(Settings(**c)))
     assert cli(["analyze", "--config", "demo.json", "--plain"]) == 0
     assert (
         len(
@@ -216,7 +222,7 @@ def test_cfg16_demo(workspace):
 
 
 def test_cfg17_migration(workspace):
-    c = Settings.model_validate(read_json(ROOT / "config.example.json"))
+    c = Settings.model_validate(load_profile(ROOT / "config.full.example.json"))
     assert c.log == "data/eve_training_v3.json" and (ROOT / c.log).exists()
     assert (ROOT / "data/eve_threat_intelligence_v3.json").exists()
     keys = {
@@ -283,8 +289,23 @@ def test_cfg19_cfg20_offline(workspace, monkeypatch):
 def test_cfg18_single_request_profile(workspace, monkeypatch, provider):
     for key in API_KEYS.values():
         monkeypatch.setenv(key, MARK)
-    conf = ROOT / f"config.{provider}.example.json"
-    c = Settings.model_validate(read_json(conf))
+    conf = Path("provider.json")
+    params = {
+        key: {"minute": 1, "day": 10, "run": 1, "enabled": key == provider}
+        for key in API_KEYS
+    }
+    conf.write_text(
+        profile_json(
+            Settings(
+                log="data/api-check.jsonl",
+                synthetic=True,
+                allowlist=[IP if provider == "vt" else CVE],
+                retries=0,
+                **params,
+            )
+        )
+    )
+    c = Settings.model_validate(load_profile(conf))
     assert c.mode == "OFFLINE" and c.retries == 0 and c.synthetic
     assert len(c.allowlist) == 1 and getattr(c, provider).run == 1
     assert getattr(c, provider).day <= 10

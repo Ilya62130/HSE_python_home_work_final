@@ -30,6 +30,9 @@ config.local*.json
 reports/*
 !reports/analysis.json
 !reports/incidents.csv
-!reports/events.png
-!reports/risk.png
+!reports/analysis.html
+!reports/charts/
+!reports/charts/*.png
 !reports/SHA256SUMS
+
+/assets.json

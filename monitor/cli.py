@@ -12,16 +12,28 @@ from logging.handlers import RotatingFileHandler
 from dotenv import dotenv_values
 
 from .commands import admin
+from .demo import SCENARIOS, prepare
 from .models import run_id, utc
 from .pipeline import ApplicationPipeline
 from .presentation import RISK, Diagnostics, Presentation, terminal
+from .profiles import load_profile
 from .runs import RunError, RunManager
-from .settings import Settings, local, read_json
+from .settings import ConfigurationError, Settings, local
 from .watch import monitor
 
 
 class SafeFormatter(logging.Formatter):
+    """Формат журнала с ID запуска для разбора отказов."""
+
     def format(self, record):
+        """Кодирует запись журнала как JSON.
+
+        Args:
+            record: Запись журнала.
+
+        Returns:
+            Одна строка журнала.
+        """
         return json.dumps(
             {
                 "time": utc(),
@@ -35,6 +47,12 @@ class SafeFormatter(logging.Formatter):
 
 
 def configure(c, diagnostics=None):
+    """Настраивает ротацию файлов и вывод безопасных диагностик.
+
+    Args:
+        c: Проверенные настройки.
+        diagnostics: Обработчик диагностик.
+    """
     out = local(c.output)
     out.mkdir(parents=True, exist_ok=True)
     log = logging.getLogger("monitor")
@@ -68,6 +86,11 @@ class Parser(argparse.ArgumentParser):
     """Исключаем повторный вывод недоверенных значений аргументов."""
 
     def error(self, message):
+        """Скрывает недоверенные значения аргументов при ошибке разбора.
+
+        Args:
+            message: Диагностика argparse.
+        """
         self.print_usage(file=sys.stderr)
         self.exit(2, "Ошибка аргументов. Проверьте параметры через --help.\n")
 
@@ -91,10 +114,60 @@ def load_secrets() -> dict[str, str]:
 
 
 def cli(argv=None):
-    parser = Parser(prog="main.py", color=False, description="Анализ Suricata EVE")
+    """Выполняет одну команду и преобразует ошибки в код завершения.
+
+    Args:
+        argv: Аргументы без имени программы.
+
+    Returns:
+        Код процесса, включая 130 при прерывании.
+    """
+    argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == "assets":
+        from .assets import arguments, run_assets
+
+        sub = Parser(prog="main.py assets", color=False)
+        arguments(sub)
+        opts = sub.parse_args(argv[1:])
+        display = Presentation(terminal(opts.plain))
+        try:
+            values = load_profile(
+                opts.config
+                or (
+                    "config.json"
+                    if local("config.json").exists()
+                    else "config.example.json"
+                )
+            )
+            if getattr(opts, "mode", None):
+                values["mode"] = opts.mode
+            settings = Settings(**values)
+            secrets = (
+                load_secrets()
+                if opts.operation == "audit" and settings.mode in ("ONLINE", "REFRESH")
+                else {}
+            )
+            return run_assets(
+                opts,
+                settings,
+                display,
+                {k: secrets.get(v) for k, v in API_KEYS.items()},
+            )
+        except ConfigurationError as exc:
+            display.console.print(display.text(str(exc)))
+        except (ValueError, TypeError, OSError, sqlite3.Error, RecursionError) as exc:
+            display.section("Проверьте реестр и путь файла. " + type(exc).__name__)
+        return 2
+    parser = Parser(
+        prog="main.py",
+        color=False,
+        description="Анализ Suricata EVE. Реестр: main.py assets --help",
+    )
     parser.add_argument(
         "command",
         choices=[
+            "demo",
+            "risk",
             "compare",
             "runs",
             "run",
@@ -105,7 +178,6 @@ def cli(argv=None):
             "incident",
             "monitor",
             "cache",
-            "report",
             "response",
             "status",
         ],
@@ -124,9 +196,6 @@ def cli(argv=None):
         "--plain", help="Статический вывод без цвета и анимации", action="store_true"
     )
     parser.add_argument("--once", help="Один цикл мониторинга", action="store_true")
-    parser.add_argument(
-        "--extended", help="Все графики и дополнительные отчёты", action="store_true"
-    )
     parser.add_argument("--id", help="Полный идентификатор инцидента")
     parser.add_argument("--set-status", help="Новый статус инцидента")
     parser.add_argument("--backup", help="Новый путь для резервной копии SQLite")
@@ -149,7 +218,7 @@ def cli(argv=None):
     )
     parser.add_argument("--port", help="Локальный порт TCP", type=int)
     parser.add_argument("ids", nargs="*", help="ID запусков")
-    parser.add_argument("--run-id", help="Исходный запуск для report")
+
     parser.add_argument(
         "--export", action="store_true", help="Сохранить сравнение в JSON и CSV"
     )
@@ -163,48 +232,77 @@ def cli(argv=None):
     parser.add_argument(
         "--verify", action="store_true", help="Код 1 при неподтверждённой целостности"
     )
-    parser.add_argument("--limit", type=int, default=20)
+    parser.add_argument(
+        "--limit",
+        type=int,
+        default=20,
+        help="Число записей runs или incidents, по умолчанию 20",
+    )
     parser.add_argument("--since", help="Начало периода ISO 8601, по умолчанию UTC")
     parser.add_argument("--until", help="Конец периода ISO 8601 включительно")
     parser.add_argument(
-        "--status", choices=["RUNNING", "FAILED", "INTERRUPTED", "COMPLETED", "LEGACY"]
+        "--status", choices=["RUNNING", "FAILED", "INTERRUPTED", "COMPLETED"]
     )
     parser.add_argument("--synthetic", action=argparse.BooleanOptionalAction)
+    parser.add_argument(
+        "--scenario", choices=SCENARIOS, help="Сценарий автономной демонстрации"
+    )
+    parser.add_argument(
+        "--open", action="store_true", help="Открыть новый HTML демонстрации"
+    )
     args = parser.parse_args(argv)
+    if args.command not in ("runs", "incidents") and any(
+        x == "--limit" or x.startswith("--limit=") for x in argv
+    ):
+        parser.error("Лимит списка")
+    demo = args.command == "demo"
+    if not demo and (args.scenario or args.open):
+        parser.error("Только для demo")
+
+    if args.command == "risk":
+        if args.ids != ["explain"] or not args.id or args.set_status:
+            parser.error("risk explain --id")
+        args.command = "incident"
+        args.ids = []
     if len(args.ids) != {"run": 1, "compare": 2}.get(args.command, 0):
         parser.error("ID")
     console = terminal(args.plain)
     view = Presentation(console)
     try:
-        path = args.config or (
-            "config.json" if local("config.json").exists() else "config.example.json"
-        )
-        with view.busy("Загрузка конфигурации"):
-            raw = read_json(path)
-        if not isinstance(raw, dict):
-            raise TypeError("Ожидается объект JSON")
-        for k in ("log", "output", "mode"):
-            if getattr(args, k) and not (k == "mode" and args.command == "runs"):
-                raw[k] = getattr(args, k)
-        if args.threshold is not None:
-            if args.threshold <= 0:
-                raise ValueError()
-            detectors = raw.setdefault("detectors", {})
-            if not isinstance(detectors, dict):
-                raise TypeError("detectors")
-            rule = detectors.setdefault("long_dns_names", {})
-            if not isinstance(rule, dict):
-                raise TypeError("long_dns_names")
-            rule["threshold"] = args.threshold
-        if args.extended:
-            raw["extended"] = True
-        c = Settings.model_validate(raw)
+        if demo:
+            c = prepare(args.scenario or "full")
+            args.command = "analyze"
+            view.section("Демонстрация · синтетические данные и локальные ответы API")
+        else:
+            path = args.config or (
+                "config.json"
+                if local("config.json").exists()
+                else "config.example.json"
+            )
+            with view.busy("Загрузка конфигурации"):
+                raw = load_profile(path)
+            if not isinstance(raw, dict):
+                raise TypeError("Ожидается объект JSON")
+            for k in ("log", "output", "mode"):
+                if getattr(args, k) and not (k == "mode" and args.command == "runs"):
+                    raw[k] = getattr(args, k)
+            if args.threshold is not None:
+                if args.threshold <= 0:
+                    raise ValueError()
+                detectors = raw.setdefault("detectors", {})
+                if not isinstance(detectors, dict):
+                    raise TypeError("detectors")
+                rule = detectors.setdefault("long_dns_names", {})
+                if not isinstance(rule, dict):
+                    raise TypeError("long_dns_names")
+                rule["threshold"] = args.threshold
+            c = Settings.model_validate(raw)
         plain = args.plain or not c.color
         console = terminal(plain)
         if args.command == "config":
             Presentation(console).section("Конфигурация корректна")
             return 0
-        env = load_secrets()
+        env = {} if demo else load_secrets()
         view = Presentation(console, env.values())
         keys = {provider: env.get(name) for provider, name in API_KEYS.items()}
         if args.command == "doctor":
@@ -244,6 +342,11 @@ def cli(argv=None):
                     if c.console:
                         view.summary(result)
                         view.reports(str(session.last))
+                        if result.get("skipped_charts"):
+                            view.fields(
+                                "Пропущенные графики",
+                                list(result["skipped_charts"].items()),
+                            )
 
                 result = monitor(app, args.once, on_result=completed, session=session)
                 if args.once and result is None and c.console:
@@ -258,9 +361,30 @@ def cli(argv=None):
         if c.console:
             if not watch:
                 view.reports(str(session.path))
+                if result and result.get("skipped_charts"):
+                    view.fields(
+                        "Пропущенные графики", list(result["skipped_charts"].items())
+                    )
             view.finished(session.meta)
+        if demo:
+            if (
+                not result
+                or not result["count"]
+                or session.meta["status"] != "COMPLETED"
+            ):
+                return 1
+            if args.open:
+                import webbrowser
+
+                report = local(session.path / "analysis.html")
+                if not report.is_file():
+                    raise RunError("HTML текущего запуска отсутствует")
+                if sys.platform == "win32":
+                    os.startfile(str(report.resolve()))
+                elif not webbrowser.open(report.resolve().as_uri()):
+                    raise RunError("Не удалось открыть браузер")
         return int(session.meta["status"] == "FAILED")
-    except RunError as exc:
+    except (RunError, ConfigurationError) as exc:
         console.print(view.text(str(exc), RISK["HIGH"]))
         return 2
     except KeyboardInterrupt:

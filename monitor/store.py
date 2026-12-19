@@ -33,7 +33,15 @@ TRANSITIONS = {
 
 
 class IncidentRepository:
+    """Транзакционное хранение инцидентов и истории оператора."""
+
     def __init__(self, db, c):
+        """Принимает зависимости IncidentRepository для текущей операции.
+
+        Args:
+            db: Открытое соединение SQLite.
+            c: Проверенные настройки.
+        """
         self.db = db
         self.c = c
         self.source = None
@@ -42,6 +50,18 @@ class IncidentRepository:
         db.executescript(SCHEMA)
 
     def previous(self, iid, asset, start, keys, rules):
+        """Исключает тот же вход, совпадающие свидетельства и будущие события.
+
+        Args:
+            iid: ID инцидента.
+            asset: Адрес цели.
+            start: Начало инцидента.
+            keys: Ключи по поставщикам.
+            rules: Сработавшие правила.
+
+        Returns:
+            Число связанных и недавних инцидентов.
+        """
         end = datetime.fromisoformat(start).timestamp()
         rows = self.db.execute(
             "SELECT id,body,stamp FROM incidents WHERE id NOT IN (SELECT id FROM incident_sources WHERE source=?) AND sensor=? AND asset=? AND stamp>=? AND stamp<?",
@@ -66,6 +86,11 @@ class IncidentRepository:
         return related, recent
 
     def save(self, r):
+        """Сохраняет инциденты без сброса операторского статуса.
+
+        Args:
+            r: Снимок результата.
+        """
         db = self.db
         with db:
             for item in r["incidents"]:
@@ -120,6 +145,11 @@ class IncidentRepository:
             )
 
     def latest(self):
+        """Выбирает последний записанный результат.
+
+        Returns:
+            Сохранённый анализ при его наличии.
+        """
         row = self.db.execute(
             "SELECT result FROM analysis_runs ORDER BY rowid DESC LIMIT 1"
         ).fetchone()
@@ -128,6 +158,12 @@ class IncidentRepository:
         return json.loads(row[0])
 
     def change(self, iid, status):
+        """Проверяет допустимость перехода состояния и пишет историю.
+
+        Args:
+            iid: ID инцидента.
+            status: Код состояния.
+        """
         with self.db:
             row = self.db.execute(
                 "SELECT status FROM incidents WHERE id=?", (iid,)
@@ -143,6 +179,11 @@ class IncidentRepository:
             )
 
     def backup(self, path):
+        """Копирует согласованное состояние SQLite в новый файл.
+
+        Args:
+            path: Локальный путь.
+        """
         p = local(path)
         with p.open("xb"):
             pass
@@ -150,6 +191,7 @@ class IncidentRepository:
             self.db.backup(dest)
 
     def cleanup(self):
+        """Очищает устаревшие данные в пределах политики хранения."""
         with self.db:
             self.db.execute(
                 "DELETE FROM analysis_runs WHERE julianday(stamp)<julianday('now')-?",

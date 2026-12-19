@@ -20,6 +20,7 @@ from monitor.intelligence import (
 )
 from monitor.notify import Notifier
 from monitor.pipeline import ApplicationPipeline, connect
+from monitor.profiles import profile_json
 from monitor.settings import Settings, local
 from monitor.vulners import VulnersNormalizer
 from monitor.watch import tick
@@ -31,7 +32,6 @@ def cfg(tmp_path):
         log=str(tmp_path / "input"),
         output=str(tmp_path / "out"),
         database=str(tmp_path / "db"),
-        charts=False,
     )
 
 
@@ -254,7 +254,7 @@ def test_notify_failures(cfg, monkeypatch):
 def test_cli_modes(cfg, tmp_path):
     cfg.log = "data/demo.jsonl"
     p = tmp_path / "config.json"
-    p.write_text(cfg.model_dump_json())
+    p.write_text(profile_json(cfg))
     assert cli(["monitor", "--config", str(p), "--once", "--plain"]) == 0
     assert cli(["analyze", "--config", str(p), "--threshold", "0"]) == 2
     assert (

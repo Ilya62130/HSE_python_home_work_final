@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from monitor.pipeline import connect
+from monitor.profiles import profile_json
 from monitor.runs import RunManager, verify
 from monitor.settings import Settings
 
@@ -17,7 +18,6 @@ def cfg(tmp_path):
         output=str(tmp_path / "мои отчёты"),
         database=str(tmp_path / "state.sqlite"),
         log="data/demo.jsonl",
-        charts=False,
         synthetic=True,
     )
 
@@ -63,14 +63,18 @@ def invoke(cfg, *args):
     from monitor.cli import cli
 
     p = Path(cfg.database).with_suffix(".json")
-    p.write_text(cfg.model_dump_json(), encoding="utf8")
+    p.write_text(profile_json(cfg), encoding="utf8")
     return cli([*args, "--config", str(p), "--plain"])
 
 
 def test_repeat(cfg):
     assert invoke(cfg, "analyze", "--threshold", "90") == 0
     first = next((Path(cfg.output) / "runs").iterdir())
-    before = {f.name: f.read_bytes() for f in first.iterdir()}
+    before = {
+        str(f.relative_to(first)): f.read_bytes()
+        for f in first.rglob("*")
+        if f.is_file()
+    }
     m = json.loads(before["run.json"])
     assert (
         m["event_count"] == 4
@@ -84,7 +88,11 @@ def test_repeat(cfg):
     )
     assert invoke(cfg, "analyze") == 0
     assert len(list(first.parent.iterdir())) == 2
-    assert before == {f.name: f.read_bytes() for f in first.iterdir()}
+    assert before == {
+        str(f.relative_to(first)): f.read_bytes()
+        for f in first.rglob("*")
+        if f.is_file()
+    }
 
 
 def test_watch_session(cfg):
@@ -143,15 +151,10 @@ def test_history(cfg, capsys):
     assert invoke(cfg, "runs", "--no-synthetic") == 0
     assert rid not in capsys.readouterr().out
     assert invoke(cfg, "run", rid[:6], "--verify") == 0
-    assert invoke(cfg, "report", "--run-id", rid) == 0
-    assert (
-        next(root.parent.parent.glob("exports/*/analysis.json")).read_bytes()
-        == (root / "analysis.json").read_bytes()
-    )
     assert invoke(cfg, "run", rid, "--verify") == 0
     (root / "incidents.csv").write_text("bad")
     assert invoke(cfg, "run", rid, "--verify") == 1
-    assert invoke(cfg, "report", "--run-id", rid) == 2
+    assert not (root.parent.parent / "exports").exists()
 
 
 def test_compare(cfg, tmp_path, capsys):
@@ -250,18 +253,16 @@ def test_profiles(cfg, tmp_path):
     assert invoke(cfg, "analyze") == 2
 
 
-def test_legacy(cfg):
+def test_catalog_excludes_unmanaged_results(cfg):
     from monitor.pipeline import ApplicationPipeline
-    from monitor.runs import load_results, records
+    from monitor.runs import records
 
-    r = ApplicationPipeline(cfg, {}).run()
+    ApplicationPipeline(cfg, {}).run()
     with closing(connect(cfg)) as db:
-        old = records(db)[0]
-        assert old["status"] == "LEGACY"
-        assert load_results(db, old)[0]["run"] == r["run"]
+        assert not records(db)
     assert invoke(cfg, "analyze") == 0
     with closing(connect(cfg)) as db:
-        assert len(records(db)) == 2
+        assert len(records(db)) == 1
 
 
 @pytest.mark.parametrize("provider", ["vt", "vulners"])
@@ -362,8 +363,7 @@ def test_batches(cfg, monkeypatch):
     assert len(m["snapshots"]) == 2 and m["status"] == "COMPLETED"
     assert m["snapshots"][0]["end"] == m["snapshots"][1]["begin"]
     assert invoke(cfg, "run", m["run_id"], "--verify") == 0
-    assert invoke(cfg, "report", "--run-id", m["run_id"]) == 0
-    assert len(list(Path(cfg.output).glob("exports/*/snapshots/*/analysis.json"))) == 2
+    assert len(list(root.glob("snapshots/*/analysis.json"))) == 2
 
 
 def test_secret_snapshot(cfg, monkeypatch):

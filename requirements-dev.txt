@@ -1,0 +1,14 @@
+-r requirements.txt
+# Тесты, анализ и сборка
+pandas-stubs
+ruff>=0.17.7
+pytest
+coverage
+mypy
+types-requests
+bandit
+pip-audit
+pre-commit
+cyclonedx-bom
+build
+setuptools>=77

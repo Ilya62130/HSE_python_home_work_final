@@ -13,16 +13,26 @@ from uuid import uuid4
 import pandas as pd
 
 from . import VERSION
+from .context import enrich
 from .correlation import CorrelationEngine
 from .events import analyze, candidates, normalize, read_batch
 from .intelligence import ThreatIntelligenceManager, vt_lookup
 from .models import AnalysisResult, ProcessingStatistics, run_id, utc
 from .notify import Notifier
+from .response import ResponseManager
 from .settings import inventory, local
 from .store import IncidentRepository
 
 
 def connect(c):
+    """Открывает локальное хранилище с проверкой внешних ключей.
+
+    Args:
+        c: Проверенные настройки.
+
+    Returns:
+        Соединение SQLite, закрываемое вызывающей стороной.
+    """
     p = local(c.database)
     p.parent.mkdir(parents=True, exist_ok=True)
     db = sqlite3.connect(p)
@@ -31,7 +41,18 @@ def connect(c):
 
 
 class ApplicationPipeline:
+    """Организует анализ пакета до сохранения решений и статусов доставки."""
+
     def __init__(self, c, keys, lookup=vt_lookup, env=None, *, stage=None):
+        """Принимает зависимости ApplicationPipeline для текущей операции.
+
+        Args:
+            c: Проверенные настройки.
+            keys: Ключи по поставщикам.
+            lookup: Функция запроса VirusTotal.
+            env: Локальные параметры каналов без записи в журнал.
+            stage: Обработчик смены этапа.
+        """
         self.stage = stage or (lambda title: None)
         self.env = env or {}
         self.usage = {}
@@ -44,6 +65,16 @@ class ApplicationPipeline:
     def run(
         self, batch=None, context=None, *, identifier: str | None = None
     ) -> AnalysisResult:
+        """Анализирует новый пакет, исключая повторные сигналы из перекрытия.
+
+        Args:
+            batch: Источник и строки нового пакета.
+            context: Строки перекрытия для оконных детекторов.
+            identifier: Идентификатор запуска.
+
+        Returns:
+            Снимок анализа со статистикой и инцидентами.
+        """
         c = self.c
         start = time.perf_counter()
         run = identifier or uuid4().hex
@@ -84,7 +115,7 @@ class ApplicationPipeline:
                 if self.breakers:
                     ti.breakers = self.breakers
                 self.breakers = ti.breakers
-            obs = {i.key: ti.lookup(i) for i in items}
+            obs = enrich(ti, items, ev)
             self.usage = {name: limit.used for name, limit in ti.limits.items()}
             repo = IncidentRepository(db, c)
             repo.source = source if batch is None else None
@@ -92,6 +123,8 @@ class ApplicationPipeline:
             cases = CorrelationEngine(c, assets, repo.previous).correlate(
                 signals, ev, obs
             )
+            for case in cases:
+                case.response = ResponseManager.execute(case.id, case.response.decision)
             for o in obs.values():
                 if o["status"] in (
                     "ERROR",
@@ -116,7 +149,8 @@ class ApplicationPipeline:
                         if k in attrs and isinstance(attrs[k], (int, str))
                     }
             result: AnalysisResult = {
-                "schema": 1,
+                "schema": 2,
+                "log_name": local(c.log).name,
                 "correlation_version": "1",
                 "limitations": ["Эвристическая оценка", "Имитация действий"],
                 "version": VERSION,

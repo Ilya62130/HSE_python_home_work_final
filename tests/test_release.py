@@ -1,5 +1,7 @@
 from pathlib import Path
 
+from monitor.profiles import profile_json
+
 """Приёмка двухисточникового конвейера только на локальных данных."""
 
 import sqlite3
@@ -26,7 +28,11 @@ from virustotal.normalizer import VirusTotalNormalizer
 def demo(tmp_path):
     return Settings(
         **(
-            read_json("demo.json")
+            {
+                "log": "data/demo.jsonl",
+                "synthetic": True,
+                "fixture": "data/mock-vt.json",
+            }
             | {"output": str(tmp_path), "database": str(tmp_path / "test.sqlite")}
         )
     )
@@ -34,7 +40,7 @@ def demo(tmp_path):
 
 def test_cli_demo(demo, tmp_path):
     p = tmp_path / "settings.json"
-    p.write_text(demo.model_dump_json())
+    p.write_text(profile_json(demo))
     assert cli(["analyze", "--plain", "--config", str(p)]) == 0
     tmp_path = next((tmp_path / "runs").iterdir())
     r = read_json(tmp_path / "analysis.json")

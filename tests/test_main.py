@@ -34,7 +34,7 @@ def test_main_reads_local_log_and_prints_detector_results(
     log_path.write_text("\n".join(map(json.dumps, records)), encoding="utf-8")
 
     monkeypatch.chdir(tmp_path)
-    Path("config.json").write_text(json.dumps({"log": str(log_path), "charts": False}))
+    Path("config.json").write_text(json.dumps({"analysis": {"log": str(log_path)}}))
     assert main.main() == 0
     assert "Событий" in capsys.readouterr().out
     r = json.loads(next(Path("output/runs").glob("*/analysis.json")).read_bytes())
@@ -61,7 +61,7 @@ def test_main_script_guard_invokes_cli_with_local_config(tmp_path, monkeypatch, 
     Path("eve.json").write_text(
         '{"event_type":"alert","timestamp":"2026-01-01T00:00:00Z"}'
     )
-    Path("config.json").write_text('{"log":"eve.json","charts":false}')
+    Path("config.json").write_text('{"analysis":{"log":"eve.json"}}')
     monkeypatch.setattr(sys, "argv", ["main.py", "analyze", "--plain"])
     with pytest.raises(SystemExit) as result:
         runpy.run_module("main", run_name="__main__")

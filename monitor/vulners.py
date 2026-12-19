@@ -5,8 +5,18 @@ from dataclasses import dataclass
 
 import requests
 
+from .transport import bounded
+
 
 def product(i):
+    """Выделяет описание версии из индикатора.
+
+    Args:
+        i: Канонический индикатор.
+
+    Returns:
+        Поля для поиска продукта.
+    """
     if i.kind == "cpe":
         return i.value
     vendor, name, version = i.value.split(":")
@@ -14,10 +24,21 @@ def product(i):
 
 
 class VulnersClient:
+    """Клиент проверки общедоступных CVE и версий."""
+
     @staticmethod
     def lookup(i, c, key, end):
-        from .intelligence import bounded
+        """Запрашивает отчёт только по переданному индикатору.
 
+        Args:
+            i: Канонический индикатор.
+            c: Проверенные настройки.
+            key: Ключ операции.
+            end: Предельное время операции.
+
+        Returns:
+            Ответ Vulners.
+        """
         if i.kind == "cve":
             endpoint = "cve"
             body = {"cve": i.value}
@@ -42,6 +63,8 @@ class VulnersClient:
 
 @dataclass(frozen=True, slots=True)
 class Vulnerability:
+    """Оценки одной CVE с отдельным признаком применимости."""
+
     cve: str
     applicable: bool
     cvss: float | None
@@ -53,10 +76,21 @@ class Vulnerability:
 
 @dataclass(frozen=True, slots=True)
 class VulnersReport:
+    """Нормализованный набор сведений о продукте."""
+
     vulnerabilities: tuple[Vulnerability, ...]
 
 
 def number(x, limit):
+    """Отбрасывает числа вне диапазона.
+
+    Args:
+        x: Проверяемое число.
+        limit: Верхняя граница.
+
+    Returns:
+        Проверенное число или пропуск.
+    """
     if x is None:
         return None
     if type(x) not in (int, float) or not 0 <= x <= limit:
@@ -83,6 +117,14 @@ def epss_for(code, raw):
 
 def per_cve(rows):
     # Прямой бюллетень CVE приоритетнее косвенного упоминания.
+    """Объединяет повторные сведения об одной CVE.
+
+    Args:
+        rows: Последовательность записей.
+
+    Returns:
+        Сведения по идентификаторам.
+    """
     seen = set()
 
     def direct(row):
@@ -112,8 +154,19 @@ def per_cve(rows):
 
 
 class VulnersNormalizer:
+    """Согласует ответы проверки версии и отдельной CVE."""
+
     @staticmethod
     def normalize(i, payload):
+        """Проверяет ответ поставщика и отделяет пропущенные оценки.
+
+        Args:
+            i: Канонический индикатор.
+            payload: Ответ поставщика.
+
+        Returns:
+            Нормализованный отчёт.
+        """
         if i.kind == "cve":
             row = payload["result"]
             if row["cve"] != i.value:

@@ -21,55 +21,21 @@ from .indicators import IOCPolicy
 from .models import SourceStatus as Status
 from .models import ThreatIntelligence, utc
 from .settings import local, read_json
+from .transport import HTTPFailure, bounded
 from .vulners import VulnersClient, VulnersNormalizer
 
 
-class HTTPFailure(Exception):
-    def __init__(self, status, after=None):
-        super().__init__(str(status))
-        self.status = status
-        self.after = after
-
-
-def bounded(session, method, url, c, deadline, **kwargs):
-    left = deadline - time.monotonic()
-    if left <= 0:
-        raise requests.Timeout()
-    with session.request(
-        method,
-        url,
-        stream=True,
-        allow_redirects=False,
-        verify=True,
-        timeout=(min(left, c.connect), min(left, c.read)),
-        **kwargs,
-    ) as r:
-        if r.status_code != 200 and r.status_code != 404:
-            raise HTTPFailure(r.status_code, r.headers.get("Retry-After"))
-        body = bytearray()
-        for part in r.iter_content(16384):
-            if time.monotonic() > deadline:
-                raise requests.Timeout()
-            if len(body) + len(part) > c.response_bytes:
-                raise ValueError("Размер ответа")
-            body.extend(part)
-        from .events import finite_float, unique_pairs
-
-        data = json.loads(
-            body,
-            object_pairs_hook=unique_pairs,
-            parse_constant=finite_float,
-            parse_float=finite_float,
-        )
-        if r.status_code == 404:
-            if data.get("error", {}).get("code") == "NotFoundError":
-                return None
-            raise HTTPFailure(404)
-        return data
-
-
 class ReportClient(VirusTotalClient):
+    """Клиент отчётов VirusTotal с общим предельным временем запроса."""
+
     def __init__(self, c, key, end):
+        """Принимает зависимости ReportClient для текущей операции.
+
+        Args:
+            c: Проверенные настройки.
+            key: Ключ операции.
+            end: Предельное время операции.
+        """
         base = c.vt_url
         super().__init__(
             VirusTotalConfiguration(
@@ -81,11 +47,23 @@ class ReportClient(VirusTotalClient):
         self.end = end
 
     def _request(self, url):
+        """Выполняет ограниченный запрос к заданному ресурсу."""
         self._parse_api_url(url)
         return bounded(self._session, "GET", url, self.c, self.end)
 
 
 def vt_lookup(i, c, key, end):
+    """Выбирает публичный метод VirusTotal по виду индикатора.
+
+    Args:
+        i: Канонический индикатор.
+        c: Проверенные настройки.
+        key: Ключ операции.
+        end: Предельное время операции.
+
+    Returns:
+        Ответ сервиса либо отсутствие отчёта.
+    """
     with ReportClient(c, key, end) as client:
         return {
             "ip": client.get_ip_report,
@@ -95,11 +73,26 @@ def vt_lookup(i, c, key, end):
 
 
 def quota_path() -> Path:
+    """Определяет общий для локальных профилей путь учёта.
+
+    Returns:
+        Путь к SQLite пользователя.
+    """
     return Path.home() / ".suricataloganalyzer" / "quotas.sqlite"
 
 
 class RateLimiter:
+    """Лимиты запуска и скользящих окон учётной записи."""
+
     def __init__(self, db, name, budget, token=None):
+        """Принимает зависимости RateLimiter для текущей операции.
+
+        Args:
+            db: Открытое соединение SQLite.
+            name: Имя объекта.
+            budget: Ограничения числа попыток.
+            token: Секрет для привязки общего лимита.
+        """
         self.account = (
             sha256((name + ":" + token).encode()).hexdigest() if token else None
         )
@@ -142,6 +135,11 @@ class RateLimiter:
             return True
 
     def reserve(self):
+        """Учитывает попытку до обращения к сети.
+
+        Returns:
+            Удалось ли зарезервировать запрос.
+        """
         now = time.time()
         with self.db:
             self.db.execute("DELETE FROM api_usage WHERE at<?", (now - 86400,))
@@ -162,7 +160,15 @@ class RateLimiter:
 
 
 class ThreatIntelligenceCache:
+    """Ограниченный кеш с отдельным сроком отрицательных ответов."""
+
     def __init__(self, db, c):
+        """Принимает зависимости ThreatIntelligenceCache для текущей операции.
+
+        Args:
+            db: Открытое соединение SQLite.
+            c: Проверенные настройки.
+        """
         self.db = db
         self.c = c
         db.execute(
@@ -170,6 +176,14 @@ class ThreatIntelligenceCache:
         )
 
     def get(self, key):
+        """Читает также устаревшие данные для обработки отказа.
+
+        Args:
+            key: Ключ операции.
+
+        Returns:
+            Признак свежести и сохранённый результат.
+        """
         row = self.db.execute(
             "SELECT expires,value FROM intelligence_cache WHERE key=? AND version=1",
             (key,),
@@ -177,6 +191,13 @@ class ThreatIntelligenceCache:
         return (row[0] > time.time(), json.loads(row[1])) if row else (False, None)
 
     def put(self, key, value, kind):
+        """Записывает нормализованный ответ с TTL по типу данных.
+
+        Args:
+            key: Ключ операции.
+            value: Исходное значение.
+            kind: Тип данных.
+        """
         with self.db:
             self.db.execute(
                 "INSERT OR REPLACE INTO intelligence_cache VALUES(?,?,?,1)",
@@ -192,6 +213,7 @@ class ThreatIntelligenceCache:
             )
 
     def purge(self):
+        """Убирает просроченные записи."""
         with self.db:
             return self.db.execute(
                 "DELETE FROM intelligence_cache WHERE expires<=?", (time.time(),)
@@ -199,12 +221,20 @@ class ThreatIntelligenceCache:
 
 
 class CircuitBreaker:
+    """Пауза при повторных ошибках источника."""
+
     def __init__(self, c):
+        """Принимает зависимости CircuitBreaker для текущей операции.
+
+        Args:
+            c: Проверенные настройки.
+        """
         self.c = c
         self.errors = 0
         self.until = 0.0
 
     def fail(self):
+        """Регистрирует ошибку для временного отключения источника."""
         self.errors += 1
         if self.errors >= self.c.failures:
             self.until = time.monotonic() + self.c.recovery
@@ -212,8 +242,20 @@ class CircuitBreaker:
 
 
 class RetryPolicy:
+    """Ограничение повторов по времени и ответу сервиса."""
+
     @staticmethod
     def delay(c, k, after):
+        """Вычисляет паузу с учётом номера попытки и Retry-After.
+
+        Args:
+            c: Проверенные настройки.
+            k: Номер попытки.
+            after: Значение Retry-After.
+
+        Returns:
+            Задержка в секундах.
+        """
         if after:
             try:
                 return max(0, int(after))
@@ -230,7 +272,17 @@ class RetryPolicy:
 
 
 class ThreatIntelligenceManager:
+    """Согласует локальные ответы, кеш, разрешения, квоты и источники."""
+
     def __init__(self, c, db, keys, lookup=vt_lookup):
+        """Принимает зависимости ThreatIntelligenceManager для текущей операции.
+
+        Args:
+            c: Проверенные настройки.
+            db: Открытое соединение SQLite.
+            keys: Ключи по поставщикам.
+            lookup: Функция запроса VirusTotal.
+        """
         self.c = c
         self.keys = keys
         self.policy = IOCPolicy(c)
@@ -247,7 +299,16 @@ class ThreatIntelligenceManager:
         }
         self.breakers = {n: CircuitBreaker(c) for n in self.limits}
 
-    def lookup(self, i):
+    def lookup(self, i, *, cache_only=False):
+        """Применяет политику до запроса и помечает устаревшие ответы.
+
+        Args:
+            i: Канонический индикатор.
+            cache_only: Разрешены только локальные данные.
+
+        Returns:
+            Состояние, данные, время получения и происхождение.
+        """
         c = self.c
         name = "vt" if i.kind in ("ip", "hash", "domain") else "vulners"
         key = i.key
@@ -277,7 +338,7 @@ class ThreatIntelligenceManager:
                 return result(Status.INVALID)
         fresh, old = self.cache.get(key)
         self.stats["hit" if fresh else "miss"] += 1
-        if fresh and c.mode != "REFRESH":
+        if fresh and (cache_only or c.mode != "REFRESH"):
             return old | {"origin": "cache"}
 
         def fallback(status):
@@ -289,7 +350,12 @@ class ThreatIntelligenceManager:
                 }
             return result(status)
 
-        if c.mode in ("OFFLINE", "CACHE_ONLY") or not self.policy.allowed(i):
+        if (
+            cache_only
+            or c.mode in ("OFFLINE", "CACHE_ONLY")
+            or not self.policy.allowed(i)
+        ):
+            self.stats["skipped"] += 1
             return fallback(Status.SKIPPED)
         token = self.keys.get(name)
         if not token:
@@ -302,8 +368,10 @@ class ThreatIntelligenceManager:
             if time.monotonic() >= end or breaker.until > time.monotonic():
                 return fallback(Status.UNAVAILABLE)
             if not self.policy.allowed(i):
+                self.stats["skipped"] += 1
                 return fallback(Status.SKIPPED)
             if not self.limits[name].reserve():
+                self.stats["local_quota"] += 1
                 return fallback(Status.RATE_LIMITED)
             self.stats[name + "_requests"] += 1
             status = Status.UNAVAILABLE

@@ -39,6 +39,7 @@ class SuricataLogAnalyzer:
 
     @staticmethod
     def _isolated(frame: pd.DataFrame) -> pd.DataFrame:
+        """Изолирует данные детектора от мутаций исходной таблицы."""
         result = frame.copy()
         col: str
         for col in result.select_dtypes(
