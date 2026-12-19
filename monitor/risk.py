@@ -10,17 +10,41 @@ LEVELS = ("LOW", "MEDIUM", "HIGH", "CRITICAL")
 
 
 def weighted(parts, weights):
+    """Перераспределяет веса по известным компонентам пропорционально их сумме.
+
+    Args:
+        parts: Оценки, включая неизвестные.
+        weights: Веса компонентов.
+
+    Returns:
+        Вклады по формуле значение × вес / сумма доступных весов.
+    """
     known = {k: v for k, v in parts.items() if v is not None}
     total = sum(weights[k] for k in known)
     return {k: v * weights[k] / total for k, v in known.items()}
 
 
 class RiskScorer:
+    """Вычисляет риск и качество исходных данных в диапазоне от 0 до 100."""
+
     def __init__(self, c):
+        """Принимает зависимости RiskScorer для текущей операции.
+
+        Args:
+            c: Проверенные настройки.
+        """
         self.c = c
 
     @staticmethod
     def vt(data):
+        """Масштабирует корень доли вредоносных и половины подозрительных вердиктов.
+
+        Args:
+            data: Данные операции.
+
+        Returns:
+            Балл 0–100 или пропуск при отсутствии успешных проверок.
+        """
         n = data.get("successful")
         if not n:
             return None
@@ -29,6 +53,15 @@ class RiskScorer:
 
     @staticmethod
     def vulnerability(v, weights=None):
+        """Объединяет CVSS, EPSS и признаки эксплуатации по известным весам.
+
+        Args:
+            v: Исходное значение.
+            weights: Веса компонентов.
+
+        Returns:
+            Балл 0–100 или отсутствие данных.
+        """
         parts = {
             "B": v.get("cvss"),
             "E": v.get("epss"),
@@ -49,6 +82,15 @@ class RiskScorer:
         )
 
     def local(self, d, duration):
+        """Учитывает тяжесть Alert или величину превышения порога детектора.
+
+        Args:
+            d: Решение или сигнал текущего этапа.
+            duration: Продолжительность в секундах.
+
+        Returns:
+            Балл до 100 либо пропуск для неполного Alert.
+        """
         if d.rule == "alert":
             n = d.metrics.get("alert.severity")
             if not isinstance(n, int) or n < 1:
@@ -73,6 +115,17 @@ class RiskScorer:
         )
 
     def assess(self, factors, applicable, quality, *, estimate_alert=False):
+        """Складывает вклады и применяет границы уровней до округления.
+
+        Args:
+            factors: Значения S, T, V, A, C, H.
+            applicable: Применимые факторы.
+            quality: Компоненты уверенности от 0 до 100.
+            estimate_alert: Использовать медиану для отсутствующей тяжести.
+
+        Returns:
+            Риск, уверенность, полнота и основания расчёта.
+        """
         w = self.c.weights
         parts = {k: factors.get(k) for k in w if k in applicable}
         estimated = {}

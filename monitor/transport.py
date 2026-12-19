@@ -7,13 +7,37 @@ import requests
 
 
 class HTTPFailure(Exception):
+    """Код сбоя HTTP и необязательная рекомендация о повторе."""
+
     def __init__(self, status, after=None):
+        """Принимает зависимости HTTPFailure для текущей операции.
+
+        Args:
+            status: Код состояния.
+            after: Значение Retry-After.
+        """
         super().__init__(str(status))
         self.status = status
         self.after = after
 
 
 def bounded(session, method, url, c, deadline, **kwargs):
+    """Читает поток частями без редиректов и превышения срока.
+
+    Args:
+        session: Объект сеанса.
+        method: Метод HTTP.
+        url: Адрес сервиса.
+        c: Проверенные настройки.
+        deadline: Предельное время запроса.
+        kwargs: Параметры запроса.
+
+    Returns:
+        Проверенный ответ.
+
+    Raises:
+        HTTPFailure: Неприемлемый статус сервиса.
+    """
     left = deadline - time.monotonic()
     if left <= 0:
         raise requests.Timeout()

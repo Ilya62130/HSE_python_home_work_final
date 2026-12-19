@@ -109,6 +109,11 @@ def lock(stream: BinaryIO) -> None:
 
 @contextmanager
 def lease(root: Path) -> Iterator[None]:
+    """Удерживает блокировку на время публикации.
+
+    Args:
+        root: Корень каталога запуска.
+    """
     path = local(root / ".active")
     stream = path.open("xb")
     try:
@@ -120,6 +125,14 @@ def lease(root: Path) -> Iterator[None]:
 
 
 def activity(root: Path) -> str:
+    """Проверяет занятость каталога без удаления файлов.
+
+    Args:
+        root: Корень каталога запуска.
+
+    Returns:
+        Состояние владельца блокировки.
+    """
     try:
         with local(root / ".active").open("r+b") as stream:
             lock(stream)
@@ -131,6 +144,11 @@ def activity(root: Path) -> str:
 
 
 def commit_id() -> str | None:
+    """Читает локальную ревизию без запуска внешнего процесса.
+
+    Returns:
+        SHA при наличии доступной ссылки Git.
+    """
     git = Path(__file__).resolve().parents[1] / ".git"
     try:
         ref = (git / "HEAD").read_text().strip()
@@ -142,6 +160,12 @@ def commit_id() -> str | None:
 
 
 def atomic(path: Path, data: str) -> None:
+    """Заменяет файл только после успешной записи временной копии.
+
+    Args:
+        path: Локальный путь.
+        data: Данные операции.
+    """
     local(path)
     tmp = path.with_name("." + uuid4().hex + ".tmp")
     f = tmp.open("x", encoding="utf-8", newline="\n")
@@ -154,15 +178,37 @@ def atomic(path: Path, data: str) -> None:
 
 
 def write_json(path: Path, data: object) -> None:
+    """Атомарно сохраняет объект в UTF-8.
+
+    Args:
+        path: Локальный путь.
+        data: Данные операции.
+    """
     atomic(path, json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False))
 
 
 def checksum(path: Path) -> str:
+    """Вычисляет контрольную сумму файла.
+
+    Args:
+        path: Локальный путь.
+
+    Returns:
+        Шестнадцатеричный SHA-256.
+    """
     with local(path).open("rb") as f:
         return file_digest(f, "sha256").hexdigest()
 
 
 def files(root: Path) -> list[Path]:
+    """Проверяет пути при рекурсивном обходе.
+
+    Args:
+        root: Корень каталога запуска.
+
+    Returns:
+        Отсортированные файлы комплекта.
+    """
     result = []
     for p in local(root).iterdir():
         local(p)
@@ -176,6 +222,14 @@ def files(root: Path) -> list[Path]:
 
 
 def manifest(root: Path) -> str:
+    """Строит перечень сумм, исключая сам манифест.
+
+    Args:
+        root: Корень каталога запуска.
+
+    Returns:
+        Строки SHA-256 с относительными путями.
+    """
     return "".join(
         f"{checksum(p)}  {p.relative_to(root).as_posix()}\n"
         for p in files(root)
@@ -184,12 +238,29 @@ def manifest(root: Path) -> str:
 
 
 def seal(root: Path) -> str:
+    """Фиксирует состав завершённого запуска.
+
+    Args:
+        root: Корень каталога запуска.
+
+    Returns:
+        Отпечаток манифеста.
+    """
     target = root / "SHA256SUMS"
     atomic(target, manifest(root))
     return checksum(target)
 
 
 def verify(root: Path, expected: str) -> bool:
+    """Сопоставляет фактические файлы и доверенную сумму из базы.
+
+    Args:
+        root: Корень каталога запуска.
+        expected: Доверенная контрольная сумма.
+
+    Returns:
+        Совпадают ли оба представления.
+    """
     path = root / "SHA256SUMS"
     try:
         return (
@@ -223,6 +294,11 @@ def snapshot(c: Settings, secrets: tuple[str, ...]) -> Metadata:
 
 
 def initialize(db: sqlite3.Connection) -> None:
+    """Подготавливает таблицу каталога запусков.
+
+    Args:
+        db: Открытое соединение SQLite.
+    """
     schema = """CREATE TABLE IF NOT EXISTS run_catalog(
         id TEXT PRIMARY KEY, started TEXT NOT NULL, directory TEXT UNIQUE NOT NULL,
         metadata TEXT NOT NULL, digest TEXT)"""
@@ -230,6 +306,13 @@ def initialize(db: sqlite3.Connection) -> None:
 
 
 def save(db: sqlite3.Connection, meta: Metadata, digest: str | None = None) -> None:
+    """Сохраняет метаданные и контрольный отпечаток в каталоге.
+
+    Args:
+        db: Открытое соединение SQLite.
+        meta: Метаданные запуска.
+        digest: Контрольный отпечаток.
+    """
     with db:
         db.execute(
             """INSERT INTO run_catalog VALUES(?,?,?,?,?)
@@ -246,6 +329,14 @@ def save(db: sqlite3.Connection, meta: Metadata, digest: str | None = None) -> N
 
 
 def metrics(r: AnalysisResult) -> Metadata:
+    """Объединяет показатели инцидентов и доставки.
+
+    Args:
+        r: Снимок результата.
+
+    Returns:
+        Сводка запуска.
+    """
     cases = r["incidents"]
     stats = r["statistics"]
     return {
@@ -281,7 +372,16 @@ def render(result: AnalysisResult, c: Settings, path: Path) -> None:
 
 
 class RunManager:
+    """Управляет уникальным каталогом и фиксацией статуса запуска."""
+
     def __init__(self, c: Settings, command: str, secrets: tuple[str, ...] = ()):
+        """Принимает зависимости RunManager для текущей операции.
+
+        Args:
+            c: Проверенные настройки.
+            command: Имя команды.
+            secrets: Значения для маскирования.
+        """
         self.config = c
         self.id = uuid4().hex
         started = utc()
@@ -319,10 +419,21 @@ class RunManager:
         self.last = self.path
 
     def persist(self, db: sqlite3.Connection) -> None:
+        """Синхронизирует сведения о запуске с каталогом.
+
+        Args:
+            db: Открытое соединение SQLite.
+        """
         write_json(self.path / "run.json", self.meta)
         save(db, self.meta)
 
     def publish(self, r: AnalysisResult, c: Settings) -> None:
+        """Сохраняет анализ или очередной снимок и обновляет показатели.
+
+        Args:
+            r: Снимок результата.
+            c: Проверенные настройки.
+        """
         start = time.perf_counter()
         m = self.meta
         values = metrics(r)
@@ -370,11 +481,19 @@ class RunManager:
                 self.persist(db)
 
     def interval(self, generation: str, begin: int, end: int) -> None:
+        """Фиксирует границы пакета до начала обработки.
+
+        Args:
+            generation: Поколение журнала.
+            begin: Начальное смещение.
+            end: Предельное время операции.
+        """
         self.active = True
         self.batch = {"generation": generation, "begin": begin, "end": end}
 
     @contextmanager
     def lifecycle(self) -> Iterator[RunManager]:
+        """Завершает запуск с учётом исключения или прерывания пользователя."""
         c = self.config
         with closing(connect(c)) as db:
             IncidentRepository(db, c)
@@ -455,6 +574,18 @@ def records(db: sqlite3.Connection) -> list[Metadata]:
 
 
 def resolve(rows: list[Metadata], prefix: str) -> Metadata:
+    """Исключает неоднозначность сокращённых идентификаторов.
+
+    Args:
+        rows: Последовательность записей.
+        prefix: Префикс идентификатора.
+
+    Returns:
+        Выбранная запись.
+
+    Raises:
+        RunError: Запись отсутствует либо префикс неоднозначен.
+    """
     if not prefix:
         raise RunError("Укажите ID запуска")
     matches = [m for m in rows if m["run_id"].startswith(prefix.lower())]
@@ -469,6 +600,14 @@ def resolve(rows: list[Metadata], prefix: str) -> Metadata:
 
 
 def integrity(m: Metadata) -> str:
+    """Проверяет сохранённый отпечаток завершённого запуска.
+
+    Args:
+        m: Запись каталога.
+
+    Returns:
+        Текстовое состояние проверки.
+    """
     if m["status"] == "RUNNING":
         return activity(Path(m["directory"]))
     if not verify(Path(m["directory"]), m["_digest"]):
@@ -477,6 +616,15 @@ def integrity(m: Metadata) -> str:
 
 
 def load_results(db: sqlite3.Connection, m: Metadata) -> list[AnalysisResult]:
+    """Загружает только полные наборы проверенных снимков.
+
+    Args:
+        db: Открытое соединение SQLite.
+        m: Запись каталога.
+
+    Returns:
+        Снимки в порядке обработки.
+    """
     if integrity(m) != "Проверено":
         raise RunError("Невозможно прочитать непроверенный запуск")
     root = Path(m["directory"])
@@ -491,6 +639,16 @@ def load_results(db: sqlite3.Connection, m: Metadata) -> list[AnalysisResult]:
 
 
 def select_runs(rows: list[Metadata], args: Any) -> list[Metadata]:
+    """Применяет фильтры времени, состояния, режима и лимита.
+
+    Args:
+        rows: Последовательность записей.
+        args: Проверенные параметры CLI.
+
+    Returns:
+        Отобранные метаданные.
+    """
+
     def instant(text: str) -> float:
         from datetime import UTC
 

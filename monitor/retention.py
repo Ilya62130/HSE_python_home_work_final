@@ -11,6 +11,15 @@ from .settings import Settings, local
 
 
 def candidates(db: sqlite3.Connection, c: Settings) -> list[Metadata]:
+    """Проверяет возраст и лимит хранения в текущем каталоге.
+
+    Args:
+        db: Открытое соединение SQLite.
+        c: Проверенные настройки.
+
+    Returns:
+        Кандидаты на удаление с объяснением.
+    """
     selected = []
     root = local(Path(c.output) / c.runs.directory).absolute()
     saved = [
@@ -47,6 +56,13 @@ def candidates(db: sqlite3.Connection, c: Settings) -> list[Metadata]:
 
 
 def remove(db: sqlite3.Connection, c: Settings, identifier: str) -> None:
+    """Перепроверяет принадлежность файлов и целостность перед удалением.
+
+    Args:
+        db: Открытое соединение SQLite.
+        c: Проверенные настройки.
+        identifier: Идентификатор запуска.
+    """
     with db:
         db.execute("BEGIN IMMEDIATE")
         item = next((m for m in candidates(db, c) if m["run_id"] == identifier), None)

@@ -12,6 +12,14 @@ from .risk import LEVELS
 
 
 def post(channel, text, c, env):
+    """Передаёт текст в разрешённый канал с ограничением размера ответа.
+
+    Args:
+        channel: Канал доставки.
+        text: Текст сообщения.
+        c: Проверенные настройки.
+        env: Локальные параметры каналов без записи в журнал.
+    """
     if channel == "telegram":
         token = env.get("TELEGRAM_TOKEN", "")
         if not re.fullmatch(r"[0-9]+:[A-Za-z0-9_-]+", token):
@@ -55,13 +63,31 @@ def post(channel, text, c, env):
 
 
 class Notifier:
+    """Контролирует порог, лимиты и повторную доставку по каналам."""
+
     def __init__(self, db, c, env, send=post):
+        """Принимает зависимости Notifier для текущей операции.
+
+        Args:
+            db: Открытое соединение SQLite.
+            c: Проверенные настройки.
+            env: Локальные параметры каналов без записи в журнал.
+            send: Функция доставки.
+        """
         self.db = db
         self.c = c
         self.env = env
         self.send = send
 
     def deliver(self, item):
+        """Проверяет допустимость доставки и сохраняет исход каждой попытки.
+
+        Args:
+            item: Карточка инцидента.
+
+        Returns:
+            Состояния каналов.
+        """
         c = self.c
         db = self.db
         results = {}

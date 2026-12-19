@@ -11,13 +11,31 @@ from .risk import RiskScorer
 
 
 class CorrelationEngine:
+    """Формирует группы свидетельств и оценивает их без доставки уведомлений."""
+
     def __init__(self, c, assets, history=None):
+        """Принимает зависимости CorrelationEngine для текущей операции.
+
+        Args:
+            c: Проверенные настройки.
+            assets: Реестр по каноническому IP.
+            history: Предыдущие связанные события.
+        """
         self.c = c
         self.assets = assets
         self.history = history
         self.scorer = RiskScorer(c)
 
     def groups(self, signals, ev):
+        """Соединяет сигналы общих потоков и близких событий транзитивно.
+
+        Args:
+            signals: Срабатывания правил.
+            ev: Свидетельства по ID.
+
+        Returns:
+            Компоненты связности с детерминированным порядком.
+        """
         parent = list(range(len(signals)))
 
         def root(x):

@@ -14,6 +14,17 @@ from .settings import local
 
 
 def unique_pairs(items):
+    """Проверяет отсутствие повторяющихся имён в объекте JSON.
+
+    Args:
+        items: Входные элементы.
+
+    Returns:
+        Словарь уникальных полей.
+
+    Raises:
+        ValueError: Обнаружен повтор.
+    """
     d = {}
     for k, v in items:
         if k in d:
@@ -23,6 +34,17 @@ def unique_pairs(items):
 
 
 def finite_float(s):
+    """Ограничивает числа JSON конечными значениями.
+
+    Args:
+        s: Числовая строка.
+
+    Returns:
+        Конечное число.
+
+    Raises:
+        ValueError: Число выходит за диапазон.
+    """
     import math
 
     n = float(s)
@@ -32,6 +54,17 @@ def finite_float(s):
 
 
 def read_batch(c):
+    """Читает журнал в пределах ограничений и сохраняет смещения.
+
+    Args:
+        c: Проверенные настройки.
+
+    Returns:
+        SHA-256 и пары смещений с исходными строками.
+
+    Raises:
+        ValueError: Превышен лимит.
+    """
     path = local(c.log)
     if not path.is_file():
         raise FileNotFoundError()
@@ -55,6 +88,17 @@ def read_batch(c):
 
 
 def normalize(c, source, rows, errors):
+    """Проверяет структуру EVE и учитывает брак отдельно от принятых событий.
+
+    Args:
+        c: Проверенные настройки.
+        source: Отпечаток источника.
+        rows: Последовательность записей.
+        errors: Счётчик отклонённых записей.
+
+    Returns:
+        Нормализованный набор событий.
+    """
     events = []
     columns = set()
     for pos, line in rows:
@@ -154,6 +198,17 @@ def normalize(c, source, rows, errors):
 
 
 def match_group(df, rule, row, opts):
+    """Находит строки, объясняющие результат агрегатного детектора.
+
+    Args:
+        df: Нормализованные события.
+        rule: Имя правила.
+        row: Исходная запись.
+        opts: Пороги детектора.
+
+    Returns:
+        Идентификаторы исходных событий.
+    """
     scan = rule.endswith("scan")
     t = "flow.start" if scan else "timestamp"
     key = "dest_ip" if rule == "dns_nxdomain" else "src_ip"
@@ -183,6 +238,16 @@ def match_group(df, rule, row, opts):
 
 
 def analyze(df, c, assets):
+    """Применяет правила к временному окну и связывает их с EVE.
+
+    Args:
+        df: Нормализованные события.
+        c: Проверенные настройки.
+        assets: Реестр по каноническому IP.
+
+    Returns:
+        Сигналы, свидетельства и число срабатываний.
+    """
     signals = []
     evidence = {}
     counts = dict.fromkeys([*DEFAULTS, "alert"], 0)
@@ -304,6 +369,16 @@ def analyze(df, c, assets):
 
 
 def candidates(signals, evidence, c):
+    """Упорядочивает индикаторы по приоритету, исключая повторные запросы.
+
+    Args:
+        signals: Срабатывания правил.
+        evidence: Свидетельства по ID.
+        c: Проверенные настройки.
+
+    Returns:
+        Индекс упоминаний и очередь проверки.
+    """
     tags = {}
     for s in signals:
         if (c.extraction == "ALERTS" and s.rule != "alert") or (

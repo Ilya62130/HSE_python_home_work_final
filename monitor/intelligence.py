@@ -26,7 +26,16 @@ from .vulners import VulnersClient, VulnersNormalizer
 
 
 class ReportClient(VirusTotalClient):
+    """Клиент отчётов VirusTotal с общим предельным временем запроса."""
+
     def __init__(self, c, key, end):
+        """Принимает зависимости ReportClient для текущей операции.
+
+        Args:
+            c: Проверенные настройки.
+            key: Ключ операции.
+            end: Предельное время операции.
+        """
         base = c.vt_url
         super().__init__(
             VirusTotalConfiguration(
@@ -38,11 +47,23 @@ class ReportClient(VirusTotalClient):
         self.end = end
 
     def _request(self, url):
+        """Выполняет ограниченный запрос к заданному ресурсу."""
         self._parse_api_url(url)
         return bounded(self._session, "GET", url, self.c, self.end)
 
 
 def vt_lookup(i, c, key, end):
+    """Выбирает публичный метод VirusTotal по виду индикатора.
+
+    Args:
+        i: Канонический индикатор.
+        c: Проверенные настройки.
+        key: Ключ операции.
+        end: Предельное время операции.
+
+    Returns:
+        Ответ сервиса либо отсутствие отчёта.
+    """
     with ReportClient(c, key, end) as client:
         return {
             "ip": client.get_ip_report,
@@ -52,11 +73,26 @@ def vt_lookup(i, c, key, end):
 
 
 def quota_path() -> Path:
+    """Определяет общий для локальных профилей путь учёта.
+
+    Returns:
+        Путь к SQLite пользователя.
+    """
     return Path.home() / ".suricataloganalyzer" / "quotas.sqlite"
 
 
 class RateLimiter:
+    """Лимиты запуска и скользящих окон учётной записи."""
+
     def __init__(self, db, name, budget, token=None):
+        """Принимает зависимости RateLimiter для текущей операции.
+
+        Args:
+            db: Открытое соединение SQLite.
+            name: Имя объекта.
+            budget: Ограничения числа попыток.
+            token: Секрет для привязки общего лимита.
+        """
         self.account = (
             sha256((name + ":" + token).encode()).hexdigest() if token else None
         )
@@ -99,6 +135,11 @@ class RateLimiter:
             return True
 
     def reserve(self):
+        """Учитывает попытку до обращения к сети.
+
+        Returns:
+            Удалось ли зарезервировать запрос.
+        """
         now = time.time()
         with self.db:
             self.db.execute("DELETE FROM api_usage WHERE at<?", (now - 86400,))
@@ -119,7 +160,15 @@ class RateLimiter:
 
 
 class ThreatIntelligenceCache:
+    """Ограниченный кеш с отдельным сроком отрицательных ответов."""
+
     def __init__(self, db, c):
+        """Принимает зависимости ThreatIntelligenceCache для текущей операции.
+
+        Args:
+            db: Открытое соединение SQLite.
+            c: Проверенные настройки.
+        """
         self.db = db
         self.c = c
         db.execute(
@@ -127,6 +176,14 @@ class ThreatIntelligenceCache:
         )
 
     def get(self, key):
+        """Читает также устаревшие данные для обработки отказа.
+
+        Args:
+            key: Ключ операции.
+
+        Returns:
+            Признак свежести и сохранённый результат.
+        """
         row = self.db.execute(
             "SELECT expires,value FROM intelligence_cache WHERE key=? AND version=1",
             (key,),
@@ -134,6 +191,13 @@ class ThreatIntelligenceCache:
         return (row[0] > time.time(), json.loads(row[1])) if row else (False, None)
 
     def put(self, key, value, kind):
+        """Записывает нормализованный ответ с TTL по типу данных.
+
+        Args:
+            key: Ключ операции.
+            value: Исходное значение.
+            kind: Тип данных.
+        """
         with self.db:
             self.db.execute(
                 "INSERT OR REPLACE INTO intelligence_cache VALUES(?,?,?,1)",
@@ -149,6 +213,7 @@ class ThreatIntelligenceCache:
             )
 
     def purge(self):
+        """Убирает просроченные записи."""
         with self.db:
             return self.db.execute(
                 "DELETE FROM intelligence_cache WHERE expires<=?", (time.time(),)
@@ -156,12 +221,20 @@ class ThreatIntelligenceCache:
 
 
 class CircuitBreaker:
+    """Пауза при повторных ошибках источника."""
+
     def __init__(self, c):
+        """Принимает зависимости CircuitBreaker для текущей операции.
+
+        Args:
+            c: Проверенные настройки.
+        """
         self.c = c
         self.errors = 0
         self.until = 0.0
 
     def fail(self):
+        """Регистрирует ошибку для временного отключения источника."""
         self.errors += 1
         if self.errors >= self.c.failures:
             self.until = time.monotonic() + self.c.recovery
@@ -169,8 +242,20 @@ class CircuitBreaker:
 
 
 class RetryPolicy:
+    """Ограничение повторов по времени и ответу сервиса."""
+
     @staticmethod
     def delay(c, k, after):
+        """Вычисляет паузу с учётом номера попытки и Retry-After.
+
+        Args:
+            c: Проверенные настройки.
+            k: Номер попытки.
+            after: Значение Retry-After.
+
+        Returns:
+            Задержка в секундах.
+        """
         if after:
             try:
                 return max(0, int(after))
@@ -187,7 +272,17 @@ class RetryPolicy:
 
 
 class ThreatIntelligenceManager:
+    """Согласует локальные ответы, кеш, разрешения, квоты и источники."""
+
     def __init__(self, c, db, keys, lookup=vt_lookup):
+        """Принимает зависимости ThreatIntelligenceManager для текущей операции.
+
+        Args:
+            c: Проверенные настройки.
+            db: Открытое соединение SQLite.
+            keys: Ключи по поставщикам.
+            lookup: Функция запроса VirusTotal.
+        """
         self.c = c
         self.keys = keys
         self.policy = IOCPolicy(c)
@@ -205,6 +300,15 @@ class ThreatIntelligenceManager:
         self.breakers = {n: CircuitBreaker(c) for n in self.limits}
 
     def lookup(self, i, *, cache_only=False):
+        """Применяет политику до запроса и помечает устаревшие ответы.
+
+        Args:
+            i: Канонический индикатор.
+            cache_only: Разрешены только локальные данные.
+
+        Returns:
+            Состояние, данные, время получения и происхождение.
+        """
         c = self.c
         name = "vt" if i.kind in ("ip", "hash", "domain") else "vulners"
         key = i.key

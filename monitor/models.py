@@ -12,16 +12,31 @@ run_id: ContextVar[str] = ContextVar("run_id", default="")
 
 
 def utc() -> str:
+    """Фиксирует время операции.
+
+    Returns:
+        Момент UTC в ISO 8601.
+    """
     return datetime.now(UTC).isoformat()
 
 
 def digest(*values) -> str:
+    """Строит устойчивый отпечаток сериализуемых значений.
+
+    Args:
+        values: Части идентификатора.
+
+    Returns:
+        SHA-256 в шестнадцатеричном виде.
+    """
     return sha256(
         json.dumps(values, sort_keys=True, ensure_ascii=True, allow_nan=False).encode()
     ).hexdigest()
 
 
 class SourceStatus(StrEnum):
+    """Доступность источника отдельно от вердикта об угрозе."""
+
     SUCCESS = "SUCCESS"
     NOT_FOUND = "NOT_FOUND"
     INSUFFICIENT_DATA = "INSUFFICIENT_DATA"
@@ -37,6 +52,8 @@ class SourceStatus(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class Indicator:
+    """Каноническое значение и его роль в свидетельстве."""
+
     kind: str
     value: str
     role: str
@@ -44,11 +61,18 @@ class Indicator:
 
     @property
     def key(self):
+        """Строит ключ дедупликации без сетевой роли.
+
+        Returns:
+            Тип и значение индикатора.
+        """
         return self.kind + ":" + self.value
 
 
 @dataclass(frozen=True, slots=True)
 class Evidence:
+    """Свидетельство EVE с временем, направлением и привязкой к потоку."""
+
     id: str
     time: str
     flow: str
@@ -64,6 +88,8 @@ class Evidence:
 
 @dataclass(frozen=True, slots=True)
 class Detection:
+    """Срабатывание с порогами, измерениями и ссылками на события."""
+
     rule: str
     evidence: tuple[str, ...]
     metrics: dict
@@ -74,6 +100,8 @@ class Detection:
 
 @dataclass(frozen=True, slots=True)
 class ThreatIntelligence:
+    """Ответ с источником, временем и статусом."""
+
     provider: str
     key: str
     status: str
@@ -84,6 +112,8 @@ class ThreatIntelligence:
 
 @dataclass(frozen=True, slots=True)
 class RiskAssessment:
+    """Снимок факторов до округления, включая оценки вместо пропусков."""
+
     score: float | None
     level: str
     confidence: float
@@ -104,6 +134,8 @@ class RiskAssessment:
 
 @dataclass(frozen=True, slots=True)
 class ResponseDecision:
+    """Рекомендация, не подтверждающая исполнение."""
+
     level: str
     action: str
     recommendation: str
@@ -111,6 +143,8 @@ class ResponseDecision:
 
 @dataclass(frozen=True, slots=True)
 class ResponseResult:
+    """Итог регистрации или имитации."""
+
     decision: ResponseDecision
     outcome: str
     dry_run: bool = True
@@ -118,6 +152,8 @@ class ResponseResult:
 
 @dataclass(slots=True)
 class Incident:
+    """Связанные свидетельства, участники и сохранённая оценка."""
+
     id: str
     asset: str
     start: str
@@ -136,6 +172,8 @@ class Incident:
 
 
 class ProcessingStatistics(TypedDict, total=False):
+    """Счётчики попыток, попаданий в кеш и отказов по квоте."""
+
     local_quota: int
     skipped: int
     hit: int
@@ -145,6 +183,8 @@ class ProcessingStatistics(TypedDict, total=False):
 
 
 class AnalysisResult(TypedDict):
+    """Сериализуемый результат одного пакета с диагностикой."""
+
     skipped_charts: NotRequired[dict]
     log_name: NotRequired[str]
     schema: int

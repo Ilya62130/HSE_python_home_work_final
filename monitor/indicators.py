@@ -13,6 +13,19 @@ with open(PSL_FILE, encoding="utf-8") as psl_file:
 
 
 def canonical(kind: str, value: str, role: str = "") -> Indicator:
+    """Нормализует значение с учётом типа индикатора.
+
+    Args:
+        kind: Тип данных.
+        value: Исходное значение.
+        role: Роль в событии.
+
+    Returns:
+        Индикатор с ролью в событии.
+
+    Raises:
+        ValueError: Неподдерживаемое значение.
+    """
     if not isinstance(value, str) or not value.strip() or len(value) > 512:
         raise ValueError("Формат IOC")
     v = value.strip()
@@ -51,10 +64,25 @@ def canonical(kind: str, value: str, role: str = "") -> Indicator:
 
 
 class IOCPolicy:
+    """Правила передачи индикаторов, включая безусловные исключения."""
+
     def __init__(self, c):
+        """Принимает зависимости IOCPolicy для текущей операции.
+
+        Args:
+            c: Проверенные настройки.
+        """
         self.c = c
 
     def allowed(self, i: Indicator) -> bool:
+        """Применяет разрешающий список вместе с запретами и адресными ограничениями.
+
+        Args:
+            i: Канонический индикатор.
+
+        Returns:
+            Разрешена ли передача поставщику.
+        """
         c = self.c
         try:
             i = canonical(i.kind, i.value)
@@ -114,8 +142,19 @@ class IOCPolicy:
 
 
 class IOCExtractor:
+    """Преобразование полей события и инвентаря в индикаторы."""
+
     @staticmethod
     def extract(row: dict, assets: dict) -> tuple[Indicator, ...]:
+        """Связывает признаки с источником и назначением.
+
+        Args:
+            row: Исходная запись.
+            assets: Реестр по каноническому IP.
+
+        Returns:
+            Индикаторы события.
+        """
         found = {}
 
         def add(k, v, r):

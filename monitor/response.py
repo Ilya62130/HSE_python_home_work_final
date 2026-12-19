@@ -6,8 +6,18 @@ from .models import ResponseDecision, ResponseResult
 
 
 class ResponseManager:
+    """Разделяет выбор решения и его регистрацию."""
+
     @staticmethod
     def decide(r):
+        """Выбирает рекомендацию по уровню, включая неопределённый.
+
+        Args:
+            r: Снимок результата.
+
+        Returns:
+            План реагирования.
+        """
         action, advice = {
             "LOW": ("LOG", "Сохранить свидетельства"),
             "MEDIUM": ("RECOMMEND", "Сверить актив и журнал"),
@@ -27,6 +37,15 @@ class ResponseManager:
 
     @staticmethod
     def execute(iid, d):
+        """Записывает решение без управления сетевыми устройствами.
+
+        Args:
+            iid: ID инцидента.
+            d: Решение или сигнал текущего этапа.
+
+        Returns:
+            Результат регистрации или имитации.
+        """
         log = logging.getLogger("monitor")
         emit = log.warning if d.level in ("HIGH", "CRITICAL") else log.info
         emit(

@@ -23,7 +23,17 @@ from .watch import monitor
 
 
 class SafeFormatter(logging.Formatter):
+    """Формат журнала с ID запуска для разбора отказов."""
+
     def format(self, record):
+        """Кодирует запись журнала как JSON.
+
+        Args:
+            record: Запись журнала.
+
+        Returns:
+            Одна строка журнала.
+        """
         return json.dumps(
             {
                 "time": utc(),
@@ -37,6 +47,12 @@ class SafeFormatter(logging.Formatter):
 
 
 def configure(c, diagnostics=None):
+    """Настраивает ротацию файлов и вывод безопасных диагностик.
+
+    Args:
+        c: Проверенные настройки.
+        diagnostics: Обработчик диагностик.
+    """
     out = local(c.output)
     out.mkdir(parents=True, exist_ok=True)
     log = logging.getLogger("monitor")
@@ -70,6 +86,11 @@ class Parser(argparse.ArgumentParser):
     """Исключаем повторный вывод недоверенных значений аргументов."""
 
     def error(self, message):
+        """Скрывает недоверенные значения аргументов при ошибке разбора.
+
+        Args:
+            message: Диагностика argparse.
+        """
         self.print_usage(file=sys.stderr)
         self.exit(2, "Ошибка аргументов. Проверьте параметры через --help.\n")
 
@@ -93,6 +114,14 @@ def load_secrets() -> dict[str, str]:
 
 
 def cli(argv=None):
+    """Выполняет одну команду и преобразует ошибки в код завершения.
+
+    Args:
+        argv: Аргументы без имени программы.
+
+    Returns:
+        Код процесса, включая 130 при прерывании.
+    """
     argv = sys.argv[1:] if argv is None else argv
     if argv and argv[0] == "assets":
         from .assets import arguments, run_assets

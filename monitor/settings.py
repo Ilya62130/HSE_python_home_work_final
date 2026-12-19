@@ -19,6 +19,8 @@ from .indicators import canonical
 
 
 class Strict(BaseModel):
+    """Общие ограничения схемы без автоматического приведения типов."""
+
     model_config = ConfigDict(
         extra="forbid", allow_inf_nan=False, strict=True, hide_input_in_errors=True
     )
@@ -175,6 +177,8 @@ class Asset(Strict):
 
 
 class Budget(Strict):
+    """Независимые лимиты запросов по времени и запуску."""
+
     minute: PositiveInt = 4
     day: PositiveInt = 500
     run: PositiveInt = 1
@@ -182,11 +186,15 @@ class Budget(Strict):
 
 
 class RunOptions(Strict):
+    """Имя каталога и предел хранения запусков."""
+
     directory: str = Field(default="runs", pattern=r"^[a-zA-Z0-9_-]{1,48}$")
     max_saved_runs: PositiveInt = 100
 
 
 class Settings(Strict):
+    """Проверенные параметры конвейера после разбора профиля."""
+
     runs: RunOptions = Field(default_factory=RunOptions)
     overlap: int = Field(default=2000, ge=0, le=50000)
     batch: PositiveInt = 5000
@@ -329,6 +337,7 @@ class Settings(Strict):
 
     @model_validator(mode="after")
     def validate_options(self):
+        """Проверяет согласованность порогов и политик."""
         if not all(path.strip() for path in (self.log, self.output, self.database)):
             raise ValueError("Пустой путь")
         if (
@@ -416,6 +425,17 @@ class Settings(Strict):
 
 
 def local(path: str | Path) -> Path:
+    """Проверяет каждый компонент локального пути.
+
+    Args:
+        path: Локальный путь.
+
+    Returns:
+        Путь без сетевого префикса, ссылок и переходов к родителю.
+
+    Raises:
+        ValueError: Запрещённый путь.
+    """
     p = Path(path)
     if (
         ".." in p.parts
@@ -427,6 +447,14 @@ def local(path: str | Path) -> Path:
 
 
 def read_json(path):
+    """Ограничивает размер входного JSON и проверяет ключи.
+
+    Args:
+        path: Локальный путь.
+
+    Returns:
+        Разобранный документ.
+    """
     p = local(path)
     if p.stat().st_size > 4194304:
         raise ValueError("Размер JSON")

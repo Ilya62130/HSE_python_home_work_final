@@ -14,6 +14,16 @@ from .store import IncidentRepository
 
 
 def admin(args, c, view: Presentation) -> int:
+    """Выбирает локальную операцию по истории, кешу или реагированию.
+
+    Args:
+        args: Проверенные параметры CLI.
+        c: Проверенные настройки.
+        view: Представление терминала.
+
+    Returns:
+        Код завершения команды.
+    """
     with closing(connect(c)) as db:
         repo = IncidentRepository(db, c)
         match args.command:

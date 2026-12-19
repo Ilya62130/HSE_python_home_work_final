@@ -106,10 +106,27 @@ def terminal(plain: bool, *, stderr: bool = False) -> Console:
 
 
 def metric(value: float | None, digits: int = 2) -> str:
+    """Форматирует число для терминала с заданной точностью.
+
+    Args:
+        value: Исходное значение.
+        digits: Точность вывода.
+
+    Returns:
+        Строка для отображения.
+    """
     return "—" if value is None else f"{value:.{digits}f}"
 
 
 def grid(*names: str) -> Table:
+    """Создаёт компактную таблицу для терминала.
+
+    Args:
+        names: Имена параметров.
+
+    Returns:
+        Таблица Rich.
+    """
     t = Table(
         box=box.SIMPLE_HEAD,
         expand=True,
@@ -133,11 +150,26 @@ class Presentation:
     """Отображает только выбранные поля снимка. Не запускает анализ и доставку."""
 
     def __init__(self, console: Console, secrets: Iterable[str] = ()):
+        """Принимает зависимости Presentation для текущей операции.
+
+        Args:
+            console: Терминал Rich.
+            secrets: Значения для маскирования.
+        """
         self.console = console
         self._hidden = tuple(sorted(filter(None, secrets), key=len, reverse=True))
         self._spinner: Status | None = None
 
     def clean(self, value: object, limit: int = 160) -> str:
+        """Убирает секреты, управляющие символы и слишком длинные значения.
+
+        Args:
+            value: Исходное значение.
+            limit: Верхняя граница.
+
+        Returns:
+            Безопасный текст.
+        """
         if value is None:
             return "—"
         if not isinstance(value, (str, int, float)):
@@ -150,12 +182,32 @@ class Presentation:
         return s[:limit] + "…" if len(s) > limit else s
 
     def text(self, value: object, style: str = "") -> Text:
+        """Создаёт текст без интерпретации внешних значений как разметки.
+
+        Args:
+            value: Исходное значение.
+            style: Стиль Rich.
+
+        Returns:
+            Объект Rich.
+        """
         return Text(self.clean(value), style=style, overflow="fold")
 
     def section(self, name: str) -> None:
+        """Отделяет смысловой блок консольного вывода.
+
+        Args:
+            name: Имя объекта.
+        """
         self.console.rule(Text(name, style="bold"), align="left", style=INFO)
 
     def fields(self, title: str, rows: Iterable[tuple[str, object]]) -> None:
+        """Выводит поля с учётом ширины терминала.
+
+        Args:
+            title: Заголовок.
+            rows: Последовательность записей.
+        """
         self.section(title)
         table = Table.grid(padding=(0, 2), expand=False)
         table.add_column(style="bold", max_width=max(8, self.console.width // 3))
@@ -165,11 +217,21 @@ class Presentation:
         self.console.print(table)
 
     def stage(self, title: str) -> None:
+        """Показывает текущую операцию анализа.
+
+        Args:
+            title: Заголовок.
+        """
         if self._spinner:
             self._spinner.update(status=Text(title))
 
     @contextmanager
     def busy(self, title: str) -> Iterator[None]:
+        """Отображает состояние работы на время длительной операции.
+
+        Args:
+            title: Заголовок.
+        """
         if (
             not self.console.is_terminal
             or self.console.no_color
@@ -185,6 +247,12 @@ class Presentation:
                 self._spinner = None
 
     def header(self, c: Settings, watch: bool) -> None:
+        """Объясняет режим и ограничения текущего запуска.
+
+        Args:
+            c: Проверенные настройки.
+            watch: Признак мониторинга.
+        """
         body = Text("Мониторинг угроз" if watch else "Анализ угроз", style="bold")
         body.append("  ·  Suricata EVE  ·  ")
         body.append(c.mode, style="bold " + INFO)
@@ -202,6 +270,11 @@ class Presentation:
         )
 
     def summary(self, r: AnalysisResult) -> None:
+        """Показывает счётчики и приоритетные инциденты.
+
+        Args:
+            r: Снимок результата.
+        """
         cases = r["incidents"]
         counts = r["detectors"]
         errors = r["errors"]
@@ -275,6 +348,11 @@ class Presentation:
         self.incidents(cases)
 
     def intelligence(self, r: AnalysisResult) -> None:
+        """Разделяет происхождение ответов, ошибки и попытки запросов.
+
+        Args:
+            r: Снимок результата.
+        """
         self.section("Threat Intelligence")
         grouped = Counter(
             (o["provider"], str(o["status"]), o.get("origin"), o.get("refresh_error"))
@@ -349,9 +427,22 @@ class Presentation:
             self.console.print(cache)
 
     def level(self, level: str) -> Text:
+        """Выделяет уровень цветом с сохранением текстовой метки.
+
+        Args:
+            level: Уровень риска.
+
+        Returns:
+            Метка риска.
+        """
         return self.text(level or "UNKNOWN", "bold " + RISK.get(level, RISK["UNKNOWN"]))
 
     def action(self, item: DictRow) -> Text:
+        """Различает рекомендацию и результат операции.
+
+        Args:
+            item: Карточка инцидента.
+        """
         response = item["response"]
         decision = response["decision"]
         action = decision["action"]
@@ -370,6 +461,11 @@ class Presentation:
         return text
 
     def incidents(self, cases: Sequence[dict]) -> None:
+        """Выводит инциденты по убыванию риска.
+
+        Args:
+            cases: Инциденты запуска.
+        """
         self.section(f"Инциденты · показано {min(len(cases), 20)} из {len(cases)}")
         if not cases:
             self.console.print("Инцидентов нет")
@@ -407,6 +503,11 @@ class Presentation:
             )
 
     def comparison(self, data: DictRow) -> None:
+        """Показывает различия условий и показателей.
+
+        Args:
+            data: Данные операции.
+        """
         self.fields("Сравнение", list(zip(("A", "B"), data["runs"], strict=True)))
         if data["warnings"]:
             self.fields(
@@ -449,6 +550,12 @@ class Presentation:
                 )
 
     def record(self, m: DictRow, check: str | None = None) -> None:
+        """Представляет запись истории вместе с итогом проверки.
+
+        Args:
+            m: Запись каталога.
+            check: Состояние проверки.
+        """
         risk = m.get("risk_distribution")
         self.fields(
             "Запуск " + m["run_id"],
@@ -501,6 +608,11 @@ class Presentation:
                 self.fields("Пакет", batch.items())
 
     def finished(self, m: DictRow) -> None:
+        """Показывает итог жизненного цикла запуска.
+
+        Args:
+            m: Запись каталога.
+        """
         self.fields(
             "Итог запуска",
             [
@@ -516,6 +628,11 @@ class Presentation:
         )
 
     def reports(self, output: str) -> None:
+        """Перечисляет созданные файлы по свежему манифесту.
+
+        Args:
+            output: Каталог вывода.
+        """
         directory = local(output)
         manifest = directory / "SHA256SUMS"
         try:
@@ -550,6 +667,13 @@ class Presentation:
     def doctor(
         self, names: Iterable[str], env: Mapping[str, str], available: bool
     ) -> None:
+        """Отображает наличие настроек без вывода секретов.
+
+        Args:
+            names: Имена параметров.
+            env: Локальные параметры каналов без записи в журнал.
+            available: Признак доступности журнала.
+        """
         self.section("Диагностика · локальная проверка")
         for key in names:
             self.console.print(
@@ -563,6 +687,11 @@ class Presentation:
         self.console.print("Журнал доступен" if available else "Журнал отсутствует")
 
     def listing(self, rows: Iterable[tuple[str, str, str]]) -> None:
+        """Выводит список инцидентов оператора.
+
+        Args:
+            rows: Последовательность записей.
+        """
         self.section("Реестр инцидентов · до 100 последних")
         if self.console.width < 86:
             found = False
@@ -588,6 +717,13 @@ class Presentation:
         history: Iterable[tuple[str, str]],
         notifications: Iterable[tuple[str, str]],
     ) -> None:
+        """Показывает факторы, историю состояния и результаты доставки.
+
+        Args:
+            item: Карточка инцидента.
+            history: Предыдущие связанные события.
+            notifications: История доставки.
+        """
         risk = item["risk"]
         self.fields(
             "Карточка инцидента",
@@ -637,6 +773,12 @@ class Presentation:
         self.fields("История статусов", history)
 
     def firewall(self, action: str, result: str) -> None:
+        """Отображает исход ручной операции.
+
+        Args:
+            action: Запрошенное действие.
+            result: Результат операции.
+        """
         dry = result.startswith("DRY_RUN ")
         label = (
             "Проверка без изменений"
@@ -653,11 +795,22 @@ class Diagnostics(logging.Handler):
     """Файловый обработчик получает исходную запись независимо от консоли."""
 
     def __init__(self, view: Presentation, watch: bool):
+        """Принимает зависимости Diagnostics для текущей операции.
+
+        Args:
+            view: Представление терминала.
+            watch: Признак мониторинга.
+        """
         super().__init__(logging.WARNING)
         self.view = view
         self.watch = watch
 
     def emit(self, record: logging.LogRecord) -> None:
+        """Исключает секреты из диагностик терминала.
+
+        Args:
+            record: Запись журнала.
+        """
         iid = getattr(record, "incident_id", None)
         if iid and isinstance(record.args, tuple) and len(record.args) == 4:
             if self.watch:

@@ -25,6 +25,14 @@ from .store import IncidentRepository
 
 
 def connect(c):
+    """Открывает локальное хранилище с проверкой внешних ключей.
+
+    Args:
+        c: Проверенные настройки.
+
+    Returns:
+        Соединение SQLite, закрываемое вызывающей стороной.
+    """
     p = local(c.database)
     p.parent.mkdir(parents=True, exist_ok=True)
     db = sqlite3.connect(p)
@@ -33,7 +41,18 @@ def connect(c):
 
 
 class ApplicationPipeline:
+    """Организует анализ пакета до сохранения решений и статусов доставки."""
+
     def __init__(self, c, keys, lookup=vt_lookup, env=None, *, stage=None):
+        """Принимает зависимости ApplicationPipeline для текущей операции.
+
+        Args:
+            c: Проверенные настройки.
+            keys: Ключи по поставщикам.
+            lookup: Функция запроса VirusTotal.
+            env: Локальные параметры каналов без записи в журнал.
+            stage: Обработчик смены этапа.
+        """
         self.stage = stage or (lambda title: None)
         self.env = env or {}
         self.usage = {}
@@ -46,6 +65,16 @@ class ApplicationPipeline:
     def run(
         self, batch=None, context=None, *, identifier: str | None = None
     ) -> AnalysisResult:
+        """Анализирует новый пакет, исключая повторные сигналы из перекрытия.
+
+        Args:
+            batch: Источник и строки нового пакета.
+            context: Строки перекрытия для оконных детекторов.
+            identifier: Идентификатор запуска.
+
+        Returns:
+            Снимок анализа со статистикой и инцидентами.
+        """
         c = self.c
         start = time.perf_counter()
         run = identifier or uuid4().hex

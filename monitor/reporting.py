@@ -12,12 +12,28 @@ from .visualization import charts
 
 
 def safe_cell(v):
+    """Защищает текст от интерпретации как табличной формулы.
+
+    Args:
+        v: Исходное значение.
+
+    Returns:
+        Значение для CSV или XLSX.
+    """
     if isinstance(v, str) and v.lstrip().startswith(("=", "+", "-", "@")):
         return "'" + v
     return v
 
 
 def table(r):
+    """Готовит строки реестра без повторного расчёта риска.
+
+    Args:
+        r: Снимок результата.
+
+    Returns:
+        Заголовок и строки инцидентов.
+    """
     yield [
         "id",
         "asset",
@@ -52,6 +68,12 @@ def table(r):
 
 
 def export(r, c):
+    """Создаёт комплект во временном каталоге и публикует манифест последним.
+
+    Args:
+        r: Снимок результата.
+        c: Проверенные настройки.
+    """
     out = local(c.output)
     out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out) as temp:

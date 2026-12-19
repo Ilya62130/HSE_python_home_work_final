@@ -13,6 +13,15 @@ from .store import IncidentRepository
 
 
 def anchor(f, pos):
+    """Проверяет непрерывность файла возле смещения.
+
+    Args:
+        f: Открытый журнал.
+        pos: Смещение чтения.
+
+    Returns:
+        Отпечаток конца прочитанного участка.
+    """
     f.seek(max(0, pos - 256))
     return sha256(f.read(min(pos, 256))).hexdigest()
 
@@ -25,6 +34,16 @@ def snapshot(result, c):
 
 
 def tick(app, writer=snapshot, *, interval=None):
+    """Обрабатывает полные строки и сдвигает позицию после успешной записи.
+
+    Args:
+        app: Конвейер анализа.
+        writer: Функция сохранения снимка.
+        interval: Обработчик границ пакета.
+
+    Returns:
+        Результат пакета или отсутствие новых строк.
+    """
     c = app.c
     path = local(c.log)
     key = c.sensor + ":" + str(path.absolute())
@@ -95,6 +114,17 @@ def tick(app, writer=snapshot, *, interval=None):
 
 
 def monitor(app, once=False, *, on_result=None, session=None):
+    """Повторяет чтение с сохранением контекста и остановкой по прерыванию.
+
+    Args:
+        app: Конвейер анализа.
+        once: Выполнить один цикл.
+        on_result: Обработчик завершённого снимка.
+        session: Объект сеанса.
+
+    Returns:
+        Результат одиночного цикла при наличии данных.
+    """
     try:
         while True:
             try:

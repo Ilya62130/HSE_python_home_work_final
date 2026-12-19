@@ -9,6 +9,8 @@ from monitor.models import Indicator
 
 @dataclass(frozen=True, slots=True)
 class VirusTotalReport:
+    """Сводка проверок движками и атрибутов индикатора."""
+
     id: str
     stats: dict
     successful: int | None
@@ -17,8 +19,19 @@ class VirusTotalReport:
 
 
 class VirusTotalNormalizer:
+    """Проверяет соответствие отчёта запрошенному индикатору."""
+
     @staticmethod
     def normalize(i: Indicator, payload: dict) -> VirusTotalReport:
+        """Проверяет ответ поставщика и отделяет пропущенные оценки.
+
+        Args:
+            i: Канонический индикатор.
+            payload: Ответ поставщика.
+
+        Returns:
+            Нормализованный отчёт.
+        """
         d = payload["data"]
         a = d["attributes"]
         if (
