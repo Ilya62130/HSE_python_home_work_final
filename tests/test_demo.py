@@ -18,8 +18,16 @@ def test_full(tmp_path, monkeypatch):
         raise AssertionError("Чтение секретов")
 
     monkeypatch.setattr("monitor.cli.load_secrets", forbidden)
-    assert cli(["demo", "--plain"]) == 0
+    import os
+    import webbrowser
+
+    opened = []
+    monkeypatch.setattr(os, "startfile", opened.append, raising=False)
+    monkeypatch.setattr(webbrowser, "open", lambda addr: opened.append(addr) or True)
+    assert cli(["demo", "--plain", "--open"]) == 0
     run = next(Path("output").glob("demos/*/runs/*"))
+    report = (run / "analysis.html").resolve()
+    assert opened in ([str(report)], [report.as_uri()])
     r = json.loads((run / "analysis.json").read_bytes())
     assert r["count"] == 2400 and not r["errors"]
     assert r["mode"] == "OFFLINE" and r["synthetic"]

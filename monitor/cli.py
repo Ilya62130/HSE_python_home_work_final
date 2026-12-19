@@ -368,10 +368,12 @@ def cli(argv=None):
                 import webbrowser
 
                 report = local(session.path / "analysis.html")
-                if not report.is_file() or not webbrowser.open(
-                    report.resolve().as_uri()
-                ):
-                    raise OSError("Браузер")
+                if not report.is_file():
+                    raise RunError("HTML текущего запуска отсутствует")
+                if sys.platform == "win32":
+                    os.startfile(str(report.resolve()))
+                elif not webbrowser.open(report.resolve().as_uri()):
+                    raise RunError("Не удалось открыть браузер")
         return int(session.meta["status"] == "FAILED")
     except (RunError, ConfigurationError) as exc:
         console.print(view.text(str(exc), RISK["HIGH"]))
