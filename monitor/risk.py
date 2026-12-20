@@ -191,6 +191,14 @@ def breakdown(risk: dict) -> list[tuple]:
 
 def calculations(item: dict) -> list[tuple]:
     """Возвращает формулы оценки, полноты, уверенности и решения."""
+
+    def display(value):
+        return (
+            "—"
+            if value is None
+            else f"{value:.2f}".rstrip("0").rstrip(".").replace(".", ",")
+        )
+
     r = item["risk"]
     w = r["weights"]
     known = sum(w[k] for k, v in r["factors"].items() if v is not None)
@@ -198,21 +206,26 @@ def calculations(item: dict) -> list[tuple]:
     parts = r["confidence_parts"]
     cw = r["confidence_weights"]
     expression = " + ".join(
-        f"{p}×{weight}" for p, weight in zip(parts, cw, strict=True)
+        f"{display(p)} × {display(weight)}" for p, weight in zip(parts, cw, strict=True)
     )
     return [
-        ("Итог", f"Сумма вкладов = {r['score']} · {r['level']}"),
+        ("Итог", f"Сумма вкладов = {display(r['score'])} · {r['level']}"),
         (
             "Границы",
-            f"LOW / MEDIUM / HIGH / CRITICAL при переходах {r['levels']}, равенство повышает уровень",
+            "Границы уровней MEDIUM, HIGH, CRITICAL — "
+            + " / ".join(display(level) for level in r["levels"])
+            + " баллов. Уровень определяется до округления.",
         ),
         (
             "Полнота",
-            f"{known} / {all_weights} × 100 = {r['completeness']}%"
+            f"{display(known)} / {display(all_weights)} × 100 = {display(r['completeness'])} %"
             if all_weights
             else "Нет применимых факторов",
         ),
-        ("Уверенность", f"({expression}) / {sum(cw)} = {r['confidence']}%"),
+        (
+            "Уверенность",
+            f"({expression}) / {display(sum(cw))} = {display(r['confidence'])} %",
+        ),
         (
             "Качество",
             "Заполненность потока, разнообразие, свежесть, согласованность, источник",

@@ -3,6 +3,8 @@
 from collections import Counter, defaultdict
 from textwrap import fill
 
+from .presentation import ACTIONS, DELIVERY, OUTCOMES, RULES
+
 RISK = {
     "LOW": "#34D399",
     "MEDIUM": "#FACC15",
@@ -23,6 +25,66 @@ METRICS = {
     "assets": ("Затронутые активы", "пары актив и инцидент"),
     "exposure": ("Критичность CVE на активах", "пары актив и применимая CVE"),
 }
+DETECTOR_LABELS = RULES | {
+    "high_entropy_domains": "Высокая энтропия DNS-метки",
+    "dns_dga": "Признаки алгоритмической генерации доменов (DGA)",
+    "dns_nxdomain": "Повышенная доля ответов NXDOMAIN",
+    "dns_beaconing": "Периодические DNS-запросы (Beaconing)",
+}
+EVENT_LABELS = {
+    "alert": "Сигнатурные срабатывания",
+    "dns": "DNS-сообщения",
+    "http": "HTTP-события",
+    "flow": "Сетевые потоки",
+    "tls": "TLS-события",
+    "anomaly": "Сетевые аномалии",
+    "fileinfo": "Сведения о файлах",
+}
+LEVEL_LABELS = {
+    "LOW": "Низкий",
+    "MEDIUM": "Средний",
+    "HIGH": "Высокий",
+    "CRITICAL": "Критический",
+    "UNKNOWN": "Неизвестный",
+    "NONE": "Отсутствует",
+}
+ACTION_LABELS = ACTIONS | {
+    "LOG": "Сохранить свидетельства",
+    "RECOMMEND": "Проверить актив и журнал",
+    "NOTIFY": "Уведомить администратора",
+}
+OUTCOME_LABELS = OUTCOMES | {"SIMULATED": "Имитация зарегистрирована"}
+INDICATOR_LABELS = {"ip": "IP-адрес", "domain": "Домен", "hash": "Хеш"}
+CHANNEL_LABELS = {"telegram": "Telegram", "webhook": "Webhook"}
+
+
+def chart_label(name, key, asset_names):
+    """Преобразует технический ключ в подпись для читателя диаграммы."""
+    if name == "detectors":
+        return DETECTOR_LABELS.get(key, key)
+    if name == "events":
+        return EVENT_LABELS.get(key, key)
+    if name in ("risk", "vulners"):
+        return LEVEL_LABELS.get(key, key)
+    if name == "response":
+        kind, separator, value = key.partition(" · ")
+        if not separator:
+            return key
+        if kind == "Рекомендация":
+            label = ACTION_LABELS.get(value, value)
+        elif kind == "Результат":
+            label = OUTCOME_LABELS.get(value, value)
+        else:
+            kind = CHANNEL_LABELS.get(kind, kind)
+            label = DELIVERY.get(value, value)
+        return f"{kind} · {label}"
+    if name == "indicators":
+        kind, separator, value = key.partition(":")
+        if separator and kind in INDICATOR_LABELS:
+            return f"{INDICATOR_LABELS[kind]} · {value}"
+    if name in ("assets", "exposure") and key in asset_names:
+        return f"{asset_names[key]} · {key}"
+    return key
 
 
 def severity(value):
@@ -131,7 +193,15 @@ def save_chart(path, name, counts, r):
     times = r["timeline"]
     period = f"{min(times)} — {max(times)} UTC" if times else "Период неизвестен"
     palette = RISK | {"NONE": "#7DD3FC"}
-    labels = [fill(" ".join(k.split())[:85], 32) for k, v in rows]
+    asset_names = {
+        member["asset_id"]: member["name"]
+        for incident in r["incidents"]
+        for member in incident["participants"]
+    }
+    labels = [
+        fill(" ".join(chart_label(name, k, asset_names).split())[:85], 32)
+        for k, v in rows
+    ]
     height = 2.3 + sum(0.45 + 0.19 * k.count("\n") for k in labels)
     with mpl.rc_context(
         {
@@ -167,7 +237,7 @@ def save_chart(path, name, counts, r):
                             values,
                             left=left,
                             color=color,
-                            label=category,
+                            label=LEVEL_LABELS.get(category, category),
                             height=0.65,
                         )
                         left = [a + b for a, b in zip(left, values, strict=True)]

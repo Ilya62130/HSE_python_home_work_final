@@ -114,6 +114,9 @@ def test_csv_safe(cfg):
     assert "&lt;script&gt;" in html and "<script" not in html
     assert html.count("<h2") == 12 and html.count("<details") == len(r["incidents"])
     assert html.count("data:image/png") == len(list(p.glob("charts/*.png")))
+    assert 'class="facts"' in html and "Тяжесть сигнатуры" in html
+    assert "&quot;alert.severity&quot;:" not in html
+    assert "Сигнатурные срабатывания Suricata" in html
     assert (p / "charts" / "events.png").is_file()
     assert "'=SUM(1)" in (p / "incidents.csv").read_text(encoding="utf-8-sig")
 
